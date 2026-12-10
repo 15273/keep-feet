@@ -1,0 +1,2 @@
+# Optional TLS material for Cloudflare Full (strict).
+# Place fullchain.pem + privkey.pem here and switch deploy/Caddyfile tls lines.

@@ -65,7 +65,100 @@ jobs:
         run: npm run typecheck
       - name: Migrate + seed
         run: npm run migrate && npm run seed
-      - name: Test
+      - name: Unit tests
         run: npm test
+      - name: KPI checks
+        run: npm run test:kpi
       - name: Build apps
         run: npm run build -w @avivfit/api && npm run build -w @avivfit/worker && npm run build -w @avivfit/web
+      - name: Lighthouse CI (graceful skip)
+        run: npm run lighthouse:ci
+        env:
+          LHCI_STRICT: "0"
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: build-test
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: avivfit
+          POSTGRES_PASSWORD: avivfit_dev_password
+          POSTGRES_DB: avivfit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U avivfit -d avivfit"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      mailpit:
+        image: axllent/mailpit:v1.21.8
+        ports:
+          - 1025:1025
+          - 8025:8025
+
+    env:
+      DATABASE_URL: postgres://avivfit:avivfit_dev_password@localhost:5432/avivfit
+      APP_DATABASE_URL: postgres://avivfit_app:avivfit_app_password@localhost:5432/avivfit
+      JWT_SECRET: ci-jwt-secret-not-for-production-use-32
+      SMTP_HOST: localhost
+      SMTP_PORT: 1025
+      SMTP_FROM: AVIVFIT <noreply@avivfit.local>
+      S3_ENDPOINT: http://127.0.0.1:9
+      NODE_ENV: development
+      WEB_ORIGIN: http://localhost:5173
+      PUBLIC_WEB_URL: http://localhost:5173
+      PUBLIC_API_URL: http://localhost:3000
+      E2E_BASE_URL: http://localhost:5173
+      E2E_API_URL: http://localhost:3000
+      MAILPIT_URL: http://localhost:8025
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install
+        run: npm install
+      - name: Create app DB role
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          PGPASSWORD=avivfit_dev_password psql -h localhost -U avivfit -d avivfit -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'avivfit_app') THEN
+              CREATE ROLE avivfit_app LOGIN PASSWORD 'avivfit_app_password';
+            END IF;
+          END $$;
+          ALTER ROLE avivfit BYPASSRLS;
+          GRANT CONNECT ON DATABASE avivfit TO avivfit_app;
+          SQL
+      - name: Build shared + migrate + seed
+        run: |
+          npm run build -w @avivfit/shared
+          npm run migrate
+          npm run seed
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Start API
+        run: npm run dev:api > /tmp/api.log 2>&1 &
+      - name: Start web
+        run: npm run dev:web > /tmp/web.log 2>&1 &
+      - name: Wait for health
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/health && curl -fsS -o /dev/null http://localhost:5173; then
+              echo ready
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "API log:"; tail -n 80 /tmp/api.log || true
+          echo "Web log:"; tail -n 80 /tmp/web.log || true
+          exit 1
+      - name: Playwright e2e
+        run: npm run test:e2e
+        continue-on-error: false

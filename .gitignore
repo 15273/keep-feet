@@ -17,3 +17,9 @@ playwright-report/
 test-results/
 minio-data/
 postgres-data/
+backups/
+.env.production
+.env.staging
+.lighthouseci/
+deploy/certs/*.pem
+deploy/certs/*.key
