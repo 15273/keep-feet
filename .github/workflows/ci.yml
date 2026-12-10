@@ -107,6 +107,11 @@ jobs:
       SMTP_PORT: 1025
       SMTP_FROM: AVIVFIT <noreply@avivfit.local>
       S3_ENDPOINT: http://127.0.0.1:9
+      S3_PUBLIC_ENDPOINT: http://127.0.0.1:9
+      S3_FORCE_PATH_STYLE: "true"
+      S3_ACCESS_KEY: any
+      S3_SECRET_KEY: any
+      OTP_COOLDOWN_SECONDS: "0"
       NODE_ENV: development
       WEB_ORIGIN: http://localhost:5173
       PUBLIC_WEB_URL: http://localhost:5173

@@ -184,11 +184,16 @@ export async function coachPhase2Routes(app: FastifyInstance) {
         const computed = await computeClientSummary(c, cl.id, start, end);
         if (!computed) continue;
         const sendText = fillTemplate(tpl, computed, "");
-        const png = await renderSummaryPng(computed, {
-          logoBuf,
-          brand: settings[0]?.brand_name || "AVIVFIT",
-        });
-        const imageKey = await storeSummaryImage(cl.id, start, png);
+        let imageKey: string | null = null;
+        try {
+          const png = await renderSummaryPng(computed, {
+            logoBuf,
+            brand: settings[0]?.brand_name || "AVIVFIT",
+          });
+          imageKey = await storeSummaryImage(cl.id, start, png);
+        } catch (err) {
+          req.log?.warn?.({ err, clientId: cl.id }, "weekly summary png/s3 failed — saving text only");
+        }
         await c.query(
           `DELETE FROM weekly_summaries
            WHERE client_id=$1 AND period_start=$2 AND period_end=$3 AND deleted_at IS NULL`,

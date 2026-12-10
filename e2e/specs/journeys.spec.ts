@@ -106,8 +106,11 @@ test("7. weekly summary generation and send-all links", async ({ page }) => {
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: "{}",
   });
+  const genBody = await gen.json().catch(() => ({}));
+  expect(gen.status, `generate failed: ${JSON.stringify(genBody)}`).toBeLessThan(500);
   expect([200, 201, 400, 404, 409]).toContain(gen.status);
   if (gen.ok) {
+    expect(Array.isArray((genBody as { summaries?: unknown[] }).summaries)).toBeTruthy();
     const send = await fetch(`${API}/coach/weekly-summaries/send-all`, {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
