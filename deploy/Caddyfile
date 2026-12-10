@@ -44,6 +44,10 @@
 	handle /health {
 		reverse_proxy api:3000
 	}
+	# OED / exercise media (API static) — same-origin /media for PWA + SW cache
+	handle /media/* {
+		reverse_proxy api:3000
+	}
 
 	# PWA / static web
 	handle {

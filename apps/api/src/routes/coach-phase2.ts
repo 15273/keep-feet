@@ -505,26 +505,54 @@ export async function coachPhase2Routes(app: FastifyInstance) {
   });
 
   app.get("/coach/exercises", async (req) => {
-    const q = z.object({ q: z.string().optional(), muscle: z.string().optional() }).parse(req.query);
+    const q = z
+      .object({
+        q: z.string().optional(),
+        muscle: z.string().optional(),
+        equipment: z.string().optional(),
+        limit: z.coerce.number().int().min(1).max(500).optional(),
+      })
+      .parse(req.query);
     return withRls(req.auth!, async (c) => {
+      const term = (q.q || "").trim();
       const { rows } = await c.query(
         `SELECT id, code, name_he, name_en, muscle_group, equipment, media_start_key, media_peak_key,
                 source, credit, bodyweight, default_sets, default_reps, default_rest_sec,
-                anim_key, primary_muscles, secondary_muscles
+                anim_key, primary_muscles, secondary_muscles, category, oed_id, media_webp_key
          FROM exercises
          WHERE deleted_at IS NULL AND active
-           AND ($1::text IS NULL OR name_he ILIKE '%'||$1||'%' OR name_en ILIKE '%'||$1||'%')
-           AND ($2::text IS NULL OR muscle_group=$2)
-         ORDER BY name_he
-         LIMIT 200`,
-        [q.q ?? null, q.muscle ?? null],
+           AND (
+             $1::text IS NULL OR $1 = ''
+             OR name_he ILIKE '%'||$1||'%' OR name_en ILIKE '%'||$1||'%'
+             OR name_he % $1
+           )
+           AND ($2::text IS NULL OR $2 = '' OR $2 = 'הכל' OR muscle_group=$2)
+           AND ($3::text IS NULL OR $3 = '' OR $3 = 'הכל' OR equipment=$3)
+         ORDER BY
+           CASE WHEN $1::text IS NULL OR $1 = '' THEN 0 WHEN name_he ILIKE $1||'%' THEN 0 ELSE 1 END,
+           name_he
+         LIMIT $4`,
+        [term || null, q.muscle ?? null, q.equipment ?? null, q.limit ?? 400],
       );
       return {
         exercises: rows.map((e) => ({
           ...e,
           mediaStartUrl: e.media_start_key ? publicObjectUrl(e.media_start_key) : null,
           mediaPeakUrl: e.media_peak_key ? publicObjectUrl(e.media_peak_key) : null,
-          credit: e.credit || (e.source === "RepDB" ? "Exercise data by RepDB (repdb.co)" : null),
+          mediaWebpUrl: e.media_webp_key
+            ? e.media_webp_key.startsWith("/")
+              ? e.media_webp_key
+              : `/media/${e.media_webp_key}`
+            : e.oed_id
+              ? `/media/exercises/oed/${e.oed_id}.webp`
+              : null,
+          credit:
+            e.credit ||
+            (e.source === "RepDB"
+              ? "Exercise data by RepDB (repdb.co)"
+              : e.source === "oed"
+                ? "Open Exercises Dataset by Laurent Wu, CC BY 4.0"
+                : null),
         })),
       };
     });

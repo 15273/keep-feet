@@ -24,6 +24,10 @@ type Seed = {
     bodyweight?: boolean;
     primary_muscles?: string[];
     secondary_muscles?: string[];
+    category?: string;
+    oed_id?: string;
+    source?: string;
+    credit?: string;
   }>;
   foods: Array<{
     name: string;
@@ -78,30 +82,94 @@ async function seed() {
     await ensureAppRoleGrants(c);
     const existing = await c.query(`SELECT 1 FROM users WHERE email = 'admin@avivfit.local'`);
     if (existing.rowCount) {
-      // Idempotent muscle-map backfill for already-seeded databases
+      // Idempotent library backfill for already-seeded databases (muscles + OED expansion)
       let updated = 0;
+      let inserted = 0;
       for (const e of data.exercises) {
+        const credit = e.credit || "Open Exercises Dataset by Laurent Wu, CC BY 4.0";
+        const source = e.source || "oed";
+        const mediaKey = e.oed_id ? `exercises/oed/${e.oed_id}.webp` : null;
         const r = await c.query(
           `UPDATE exercises
-           SET primary_muscles = $2::jsonb,
-               secondary_muscles = $3::jsonb
-           WHERE code = $1
-             AND (
-               primary_muscles IS NULL
-               OR primary_muscles = '[]'::jsonb
-               OR secondary_muscles IS DISTINCT FROM $3::jsonb
-               OR primary_muscles IS DISTINCT FROM $2::jsonb
-             )`,
+           SET name_he = $2,
+               name_en = $3,
+               muscle_group = $4,
+               equipment = $5,
+               instructions = $6::jsonb,
+               anim_key = $7,
+               default_sets = $8,
+               default_reps = $9,
+               default_rest_sec = $10,
+               default_weight = $11,
+               bodyweight = $12,
+               primary_muscles = $13::jsonb,
+               secondary_muscles = $14::jsonb,
+               category = COALESCE($15, category),
+               oed_id = COALESCE($16, oed_id),
+               media_webp_key = COALESCE($17, media_webp_key),
+               source = $18,
+               credit = $19,
+               active = true,
+               updated_at = now()
+           WHERE code = $1`,
           [
             e.code,
+            e.name_he,
+            e.name_en,
+            e.muscle,
+            e.equipment,
+            JSON.stringify(e.how ?? []),
+            e.anim,
+            e.sets,
+            e.reps,
+            e.rest,
+            e.weight,
+            !!e.bodyweight,
             JSON.stringify(e.primary_muscles ?? []),
             JSON.stringify(e.secondary_muscles ?? []),
+            e.category ?? "strength",
+            e.oed_id ?? null,
+            mediaKey,
+            source,
+            credit,
           ],
         );
-        updated += r.rowCount ?? 0;
+        if ((r.rowCount ?? 0) > 0) {
+          updated += r.rowCount ?? 0;
+          continue;
+        }
+        await c.query(
+          `INSERT INTO exercises (
+            code, name_he, name_en, muscle_group, equipment, instructions, anim_key,
+            default_sets, default_reps, default_rest_sec, default_weight, bodyweight,
+            source, credit, active, primary_muscles, secondary_muscles, category, oed_id, media_webp_key
+          ) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,$13,$14,true,$15::jsonb,$16::jsonb,$17,$18,$19)`,
+          [
+            e.code,
+            e.name_he,
+            e.name_en,
+            e.muscle,
+            e.equipment,
+            JSON.stringify(e.how ?? []),
+            e.anim,
+            e.sets,
+            e.reps,
+            e.rest,
+            e.weight,
+            !!e.bodyweight,
+            source,
+            credit,
+            JSON.stringify(e.primary_muscles ?? []),
+            JSON.stringify(e.secondary_muscles ?? []),
+            e.category ?? "strength",
+            e.oed_id ?? null,
+            mediaKey,
+          ],
+        );
+        inserted++;
       }
       console.log(
-        `seed already applied (admin@avivfit.local exists); muscle map backfill touched ${updated} rows`,
+        `seed already applied; exercise library upsert updated=${updated} inserted=${inserted}`,
       );
       return;
     }
@@ -156,12 +224,15 @@ async function seed() {
     // Exercises + same-muscle alternatives later
     const exIds: Record<string, string> = {};
     for (const e of data.exercises) {
+      const credit = e.credit || "Open Exercises Dataset by Laurent Wu, CC BY 4.0";
+      const source = e.source || "oed";
+      const mediaKey = e.oed_id ? `exercises/oed/${e.oed_id}.webp` : null;
       const { rows } = await c.query(
         `INSERT INTO exercises (
           code, name_he, name_en, muscle_group, equipment, instructions, anim_key,
           default_sets, default_reps, default_rest_sec, default_weight, bodyweight,
-          source, credit, active, primary_muscles, secondary_muscles
-        ) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,'prototype','AVIVFIT demo',true,$13::jsonb,$14::jsonb)
+          source, credit, active, primary_muscles, secondary_muscles, category, oed_id, media_webp_key
+        ) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,$13,$14,true,$15::jsonb,$16::jsonb,$17,$18,$19)
         RETURNING id`,
         [
           e.code,
@@ -176,8 +247,13 @@ async function seed() {
           e.rest,
           e.weight,
           !!e.bodyweight,
+          source,
+          credit,
           JSON.stringify(e.primary_muscles ?? []),
           JSON.stringify(e.secondary_muscles ?? []),
+          e.category ?? "strength",
+          e.oed_id ?? null,
+          mediaKey,
         ],
       );
       exIds[e.code] = rows[0].id;

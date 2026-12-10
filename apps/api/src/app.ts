@@ -4,6 +4,9 @@ import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import cookie from "@fastify/cookie";
 import multipart from "@fastify/multipart";
+import fastifyStatic from "@fastify/static";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { env } from "./config.js";
 import { authPlugin } from "./plugins/auth.js";
 import { authRoutes } from "./routes/auth.js";
@@ -17,6 +20,9 @@ import { coachPhase2Routes } from "./routes/coach-phase2.js";
 import { coachEditRoutes } from "./routes/coach-edit.js";
 import { reportServerError } from "./lib/error-report.js";
 
+const here = dirname(fileURLToPath(import.meta.url));
+const staticRoot = join(here, "..", "static");
+
 export async function buildApp() {
   const app = Fastify({
     logger: env.nodeEnv !== "test",
@@ -29,6 +35,15 @@ export async function buildApp() {
   });
 
   await app.register(cookie);
+
+  // OED WebP (+ other public exercise media) — keep out of the JS/PWA bundle.
+  await app.register(fastifyStatic, {
+    root: staticRoot,
+    prefix: "/media/",
+    decorateReply: false,
+    maxAge: env.nodeEnv === "production" ? 1000 * 60 * 60 * 24 * 30 : 0,
+    immutable: env.nodeEnv === "production",
+  });
 
   const origins = env.webOrigins.length ? env.webOrigins : [env.webOrigin];
   await app.register(cors, {

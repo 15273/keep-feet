@@ -426,11 +426,31 @@ export function wireExtendedActions(A: Avivfit) {
           }
           if (a === "brandup") {
             e.preventDefault();
-            pickAndUploadBranding(A);
+            const kind = (v === "splash" || v === "gallery" ? v : "logo") as "logo" | "splash" | "gallery";
+            pickAndUploadBranding(A, kind);
+          }
+          if (a === "brandingui") {
+            e.preventDefault();
+            showBrandingUi(A);
+          }
+          if (a === "brandsave") {
+            e.preventDefault();
+            const name = (document.getElementById("br-name") as HTMLInputElement | null)?.value?.trim();
+            const sub = (document.getElementById("br-sub") as HTMLInputElement | null)?.value?.trim();
+            api("/admin/settings", {
+              method: "PATCH",
+              json: { brandName: name || undefined, brandSubline: sub || undefined },
+            })
+              .then(() => A.toast("המיתוג נשמר"))
+              .catch((err) => A.toast((err as Error).message || "שמירת מיתוג נכשלה"));
           }
           if (a === "permsui") {
             e.preventDefault();
             showPermissionsUi(A);
+          }
+          if (a === "exportclient" && v) {
+            e.preventDefault();
+            downloadClientExport(A, v);
           }
           if (a === "sumgen") {
             // handled by __AVIVFIT_API__ but refresh sheet after
@@ -690,13 +710,27 @@ async function downloadExportCsv(A: Avivfit) {
     a.href = URL.createObjectURL(blob);
     a.download = "avivfit-clients.csv";
     a.click();
-    A.toast("הקובץ הורד");
+    A.toast("קובץ CSV של כל הלקוחות הורד");
   } catch (err) {
     A.toast((err as Error).message || "ייצוא CSV נכשל");
   }
 }
 
-function pickAndUploadBranding(A: Avivfit) {
+async function downloadClientExport(A: Avivfit, clientId: string) {
+  try {
+    const data = await api<Record<string, unknown>>(`/admin/clients/${clientId}/export`);
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `avivfit-client-${clientId}.json`;
+    a.click();
+    A.toast("ייצוא מלא של הלקוח הורד");
+  } catch (err) {
+    A.toast((err as Error).message || "ייצוא לקוח נכשל — נדרשת הרשאת אדמין");
+  }
+}
+
+function pickAndUploadBranding(A: Avivfit, kind: "logo" | "splash" | "gallery" = "logo") {
   const i = document.createElement("input");
   i.type = "file";
   i.accept = "image/*";
@@ -704,12 +738,14 @@ function pickAndUploadBranding(A: Avivfit) {
     const f = i.files?.[0];
     if (!f) return;
     try {
-      const blob = await compressImageFile(f, 700);
+      const blob = await compressImageFile(f, kind === "gallery" ? 1200 : 700);
       const form = new FormData();
-      form.append("file", blob, "brand.jpg");
-      form.append("kind", "logo");
+      form.append("file", blob, `${kind}.jpg`);
+      form.append("kind", kind);
       await apiUpload("/admin/branding/upload", form);
-      A.toast("המיתוג הועלה");
+      const labels = { logo: "לוגו", splash: "מסך פתיחה", gallery: "תמונת גלריה" } as const;
+      A.toast(`${labels[kind]} הועלה בהצלחה`);
+      await showBrandingUi(A);
     } catch (err) {
       A.toast((err as Error).message || "העלאת מיתוג נכשלה");
     }
@@ -717,24 +753,80 @@ function pickAndUploadBranding(A: Avivfit) {
   i.click();
 }
 
+async function showBrandingUi(A: Avivfit) {
+  try {
+    const r = await api<{
+      settings: {
+        brand_name?: string;
+        brand_subline?: string;
+        logoUrl?: string | null;
+        splashUrl?: string | null;
+        galleryUrls?: string[];
+        cancel_cutoff_minutes?: number;
+      };
+    }>("/admin/settings");
+    const s = r.settings || {};
+    const gal = (s.galleryUrls || [])
+      .map(
+        (u, i) =>
+          `<div class="gi"><img src="${u}" alt="גלריה ${i + 1}"><span class="small muted">#${i + 1}</span></div>`,
+      )
+      .join("");
+    A.sheet?.(
+      `<h3>מיתוג המועדון</h3>
+      <div class="small muted">לוגו, מסך פתיחה וגלריה (M26). התמונות נשמרות בשרת.</div>
+      <div class="field"><label>שם מותג</label><input id="br-name" value="${(s.brand_name || "AVIVFIT").replace(/"/g, "&quot;")}"></div>
+      <div class="field"><label>תת־כותרת</label><input id="br-sub" value="${(s.brand_subline || "").replace(/"/g, "&quot;")}"></div>
+      <section class="card"><b>לוגו</b>${s.logoUrl ? `<img class="pimg" src="${s.logoUrl}" alt="לוגו">` : '<div class="muted small">לא הועלה לוגו</div>'}
+        <button class="btn soft" data-a="brandup" data-v="logo">העלאת לוגו</button></section>
+      <section class="card"><b>מסך פתיחה</b>${s.splashUrl ? `<img class="pimg" src="${s.splashUrl}" alt="ספלאש">` : '<div class="muted small">לא הועלתה תמונת פתיחה</div>'}
+        <button class="btn soft" data-a="brandup" data-v="splash">העלאת ספלאש</button></section>
+      <section class="card"><b>גלריה</b>${gal || '<div class="muted small">הגלריה ריקה</div>'}
+        <button class="btn soft" data-a="brandup" data-v="gallery">הוספה לגלריה</button></section>
+      <button class="btn" data-a="brandsave">שמירת טקסט מיתוג</button>
+      <button class="btn ghost" data-a="closesheet">סגירה</button>`,
+    );
+  } catch (err) {
+    A.toast((err as Error).message || "טעינת מיתוג נכשלה — ודאו שיש הרשאת אדמין");
+  }
+}
+
+const PERM_LABELS: Array<[string, string]> = [
+  ["can_edit_library", "עריכת ספריית תרגילים"],
+  ["can_edit_menus", "עריכת תפריטים"],
+  ["can_edit_programs", "עריכת תוכניות אימון"],
+  ["can_manage_classes", "ניהול לוח זמנים"],
+  ["can_manage_memberships", "ניהול מנויים"],
+  ["can_send_summaries", "שליחת סיכומים שבועיים"],
+  ["can_invite_clients", "הזמנת לקוחות"],
+  ["can_view_finance", "צפייה בפיננסים"],
+  ["can_manage_shop", "ניהול חנות"],
+];
+
 async function showPermissionsUi(A: Avivfit) {
   try {
     const r = await api<{
-      coaches: Array<{ id: string; name: string; email: string; permissions?: Record<string, boolean> }>;
+      coaches: Array<Record<string, unknown> & { id: string; name: string; email: string }>;
     }>("/admin/coaches");
     const rows = (r.coaches || [])
       .map((c) => {
-        const p = c.permissions || {};
-        return `<div class="card"><b>${c.name}</b><div class="small muted" dir="ltr">${c.email}</div>
-          <label class="row"><input type="checkbox" data-perm="${c.id}|can_edit_library" ${p.can_edit_library !== false ? "checked" : ""}> ספרייה</label>
-          <label class="row"><input type="checkbox" data-perm="${c.id}|can_edit_menus" ${p.can_edit_menus !== false ? "checked" : ""}> תפריטים</label>
-          <label class="row"><input type="checkbox" data-perm="${c.id}|can_edit_programs" ${p.can_edit_programs !== false ? "checked" : ""}> תוכניות</label>
-          <button class="btn sm" data-a="permsave" data-v="${c.id}">שמירה</button></div>`;
+        const checks = PERM_LABELS.map(([key, label]) => {
+          const val = c[key];
+          const on = val === undefined || val === null ? !key.includes("finance") && !key.includes("shop") : !!val;
+          return `<label class="row" style="gap:8px"><input type="checkbox" data-perm="${c.id}|${key}" ${on ? "checked" : ""}> ${label}</label>`;
+        }).join("");
+        return `<div class="card"><b>${c.name}</b><div class="small muted" dir="ltr">${c.email}</div>${checks}
+          <button class="btn sm" data-a="permsave" data-v="${c.id}">שמירת הרשאות</button></div>`;
       })
       .join("");
-    A.sheet?.(`<h3>הרשאות מאמנים</h3>${rows || '<div class="muted">אין מאמנים</div>'}<button class="btn ghost" data-a="closesheet">סגירה</button>`);
+    A.sheet?.(
+      `<h3>הרשאות מאמנים</h3>
+      <div class="small muted">הגדירו מה כל מאמן יכול לראות ולערוך (M27).</div>
+      ${rows || '<div class="card muted" style="text-align:center">אין מאמנים במערכת</div>'}
+      <button class="btn ghost" data-a="closesheet">סגירה</button>`,
+    );
   } catch (err) {
-    A.toast((err as Error).message || "טעינת הרשאות נכשלה");
+    A.toast((err as Error).message || "טעינת הרשאות נכשלה — ודאו שיש הרשאת אדמין");
   }
 }
 
@@ -761,8 +853,44 @@ document.addEventListener(
   true,
 );
 
-export async function hydrateFoods(A: Avivfit) {
+async function hydrateOfflineFoods(A: Avivfit) {
   try {
+    const res = await fetch("/foods/seed.json", { cache: "force-cache" });
+    if (!res.ok) return;
+    const data = (await res.json()) as {
+      foods?: Array<{
+        name: string;
+        kcal: number;
+        p: number;
+        c: number;
+        fat: number;
+        unit_name?: string;
+        unit_grams?: number;
+      }>;
+    };
+    if (!data.foods?.length) return;
+    A.FOODS.length = 0;
+    for (const f of data.foods) {
+      (A.FOODS as unknown[]).push([
+        f.name,
+        Number(f.kcal),
+        Number(f.p),
+        Number(f.c),
+        Number(f.fat),
+        f.unit_name || "",
+        Number(f.unit_grams) || 0,
+      ]);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+export async function hydrateFoods(A: Avivfit, q?: string) {
+  try {
+    const qs = new URLSearchParams();
+    if (q?.trim()) qs.set("q", q.trim());
+    qs.set("limit", q?.trim() ? "40" : "100");
     const r = await api<{
       foods: Array<{
         id: string;
@@ -774,7 +902,7 @@ export async function hydrateFoods(A: Avivfit) {
         unit_name?: string;
         unit_grams?: number;
       }>;
-    }>("/client/foods");
+    }>(`/client/foods?${qs.toString()}`);
     if (r.foods?.length) {
       const mapped = r.foods.map((f) => [
         f.name,
@@ -788,9 +916,158 @@ export async function hydrateFoods(A: Avivfit) {
       ]);
       A.FOODS.length = 0;
       mapped.forEach((row) => (A.FOODS as unknown[]).push(row));
+      return;
     }
   } catch {
-    /* keep prototype FOODS */
+    /* fall through to offline seed */
+  }
+  await hydrateOfflineFoods(A);
+}
+
+type LibExRow = {
+  id: string;
+  n: string;
+  en: string;
+  m: string;
+  eq: string;
+  an: string;
+  w: number;
+  sets: number;
+  reps: string;
+  rest: number;
+  hist: number[];
+  how: string[];
+  bw: boolean;
+  primary: string[];
+  secondary: string[];
+  credit?: string;
+  oed_id?: string;
+};
+
+function libExArray(A: Avivfit): LibExRow[] | null {
+  const proto = window.__AVIVFIT__ as unknown as { LIB?: { ex: LibExRow[] } };
+  const lib = (A.LIB?.ex || proto?.LIB?.ex) as LibExRow[] | undefined;
+  if (!lib) return null;
+  if (!A.LIB) A.LIB = { ex: lib, plans: [], products: [] };
+  return lib;
+}
+
+function upsertLibExercises(lib: LibExRow[], rows: LibExRow[]) {
+  const byId = new Map(lib.map((x) => [String(x.id), x]));
+  for (const row of rows) {
+    const existing = byId.get(row.id);
+    if (existing) Object.assign(existing, row);
+    else {
+      lib.push(row);
+      byId.set(row.id, row);
+    }
+  }
+}
+
+/** Load full OED library from public JSON (demo / offline / before API hydrate). */
+export async function hydrateOfflineLibrary(A: Avivfit): Promise<number> {
+  try {
+    const res = await fetch("/exercises/library.json", { cache: "force-cache" });
+    if (!res.ok) return 0;
+    const data = (await res.json()) as {
+      exercises?: Array<{
+        id: string;
+        n: string;
+        en?: string;
+        m: string;
+        eq?: string;
+        an?: string;
+        w?: number;
+        sets?: number;
+        reps?: string;
+        rest?: number;
+        how?: string[];
+        bw?: boolean;
+        primary?: string[];
+        secondary?: string[];
+        credit?: string;
+        oed_id?: string;
+      }>;
+    };
+    const lib = libExArray(A);
+    if (!lib || !data.exercises?.length) return 0;
+    const rows: LibExRow[] = data.exercises.map((e) => ({
+      id: e.id,
+      n: e.n,
+      en: e.en || "",
+      m: e.m,
+      eq: e.eq || "",
+      an: e.an || e.oed_id || e.id,
+      w: Number(e.w) || 0,
+      sets: e.sets || 3,
+      reps: e.reps || "8-12",
+      rest: e.rest || 90,
+      hist: [],
+      how: e.how || [],
+      bw: !!e.bw,
+      primary: e.primary || [],
+      secondary: e.secondary || [],
+      credit: e.credit,
+      oed_id: e.oed_id,
+    }));
+    upsertLibExercises(lib, rows);
+    return lib.length;
+  } catch {
+    return 0;
+  }
+}
+
+export async function hydrateExerciseLibrary(A: Avivfit) {
+  // Always ensure offline catalog is present first (covers demo + API-down)
+  await hydrateOfflineLibrary(A);
+  try {
+    const r = await api<{
+      exercises: Array<{
+        code: string;
+        name_he: string;
+        name_en?: string;
+        muscle_group: string;
+        equipment?: string;
+        anim_key?: string;
+        default_sets?: number;
+        default_reps?: string;
+        default_rest_sec?: number;
+        default_weight?: number;
+        bodyweight?: boolean;
+        instructions?: string[];
+        primary_muscles?: string[];
+        secondary_muscles?: string[];
+        credit?: string | null;
+        oed_id?: string;
+      }>;
+    }>("/coach/exercises?limit=400");
+    if (!r.exercises?.length) return;
+    const lib = libExArray(A);
+    if (!lib) return;
+    upsertLibExercises(
+      lib,
+      r.exercises.map((e) => ({
+        id: e.code,
+        n: e.name_he,
+        en: e.name_en || "",
+        m: e.muscle_group,
+        eq: e.equipment || "",
+        an: e.anim_key || e.oed_id || e.code,
+        w: Number(e.default_weight) || 0,
+        sets: e.default_sets || 3,
+        reps: e.default_reps || "8-12",
+        rest: e.default_rest_sec || 90,
+        hist: [] as number[],
+        how: e.instructions || [],
+        bw: !!e.bodyweight,
+        primary: e.primary_muscles || [],
+        secondary: e.secondary_muscles || [],
+        credit: e.credit || undefined,
+        oed_id: e.oed_id,
+      })),
+    );
+  } catch {
+    /* offline library already applied */
   }
 }
 
