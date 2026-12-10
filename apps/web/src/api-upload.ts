@@ -1,16 +1,25 @@
 /** Multipart helpers for photo / branding uploads (JSON api() is unsuitable). */
 
-const API_BASE = (import.meta as ImportMeta & { env: Record<string, string> }).env.VITE_API_URL || "/api";
+import { API_BASE } from "./api-base";
 
 function token(): string | null {
   return localStorage.getItem("avivfit_token");
+}
+
+function useCredentials(): RequestCredentials {
+  return /^https?:\/\//i.test(API_BASE) ? "include" : "same-origin";
 }
 
 export async function apiUpload<T = unknown>(path: string, form: FormData): Promise<T> {
   const headers = new Headers();
   const t = token();
   if (t) headers.set("Authorization", `Bearer ${t}`);
-  const res = await fetch(`${API_BASE}${path}`, { method: "POST", headers, body: form });
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers,
+    body: form,
+    credentials: useCredentials(),
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error((data as { error?: string }).error || res.statusText || "העלאה נכשלה");

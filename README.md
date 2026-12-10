@@ -93,10 +93,21 @@ npm run lighthouse:ci  # Mobile perf budgets vs apps/web/dist (skips if Chrome m
 
 GitHub Actions: install → migrate → seed → unit test → KPI → build; separate `e2e` job with Postgres + Mailpit; Lighthouse step when possible.
 
+## iOS (TestFlight)
+
+Capacitor 9 wraps `apps/web` (`ios/`, bundle `com.avivfit.app`). Build-time API URL: `VITE_API_URL`. Allow `capacitor://localhost` in API `WEB_ORIGIN`. Full archive/upload steps: [docs/ios-testflight.md](docs/ios-testflight.md).
+
+```bash
+export VITE_API_URL="https://app.YOUR_DOMAIN/api"
+npm run ios:sync
+npm run ios:open
+```
+
 ## Ops & deploy docs
 
 | Doc | Topic |
 |-----|--------|
+| [docs/ios-testflight.md](docs/ios-testflight.md) | Capacitor iOS → Xcode archive / TestFlight |
 | [docs/deploy-netcup.md](docs/deploy-netcup.md) | Netcup VPS, Docker, Cloudflare DNS/WAF, R2, compose up, smoke |
 | [docs/backup-restore.md](docs/backup-restore.md) | Encrypted daily backups + monthly restore drill |
 | [docs/integrations-owner.md](docs/integrations-owner.md) | Keys / Meta / payments / AI / push — owner checklist |

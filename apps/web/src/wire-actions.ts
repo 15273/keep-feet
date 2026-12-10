@@ -1,4 +1,5 @@
 import { api, type SessionUser } from "./api";
+import { API_BASE } from "./api-base";
 import { apiUpload, compressImageFile, dataUrlToBlob } from "./api-upload";
 
 export type Avivfit = {
@@ -679,9 +680,9 @@ async function importMenuApi(A: Avivfit) {
 async function downloadExportCsv(A: Avivfit) {
   try {
     const t = localStorage.getItem("avivfit_token");
-    const base = (import.meta as ImportMeta & { env: Record<string, string> }).env.VITE_API_URL || "/api";
-    const res = await fetch(`${base}/admin/clients/export.csv`, {
+    const res = await fetch(`${API_BASE}/admin/clients/export.csv`, {
       headers: t ? { Authorization: `Bearer ${t}` } : {},
+      credentials: /^https?:\/\//i.test(API_BASE) ? "include" : "same-origin",
     });
     if (!res.ok) throw new Error(res.status === 403 ? "אין הרשאת אדמין לייצוא" : "ייצוא נכשל");
     const blob = await res.blob();

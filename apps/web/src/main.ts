@@ -1,4 +1,5 @@
 import { api, me, requestOtp, setToken, verifyOtp, type SessionUser } from "./api";
+import { initNativeShell } from "./native";
 import {
   enhanceSummaryApi,
   hydrateCoachClasses,
@@ -7,6 +8,8 @@ import {
   wireOptimisticBooking,
   type Avivfit,
 } from "./wire-actions";
+
+void initNativeShell();
 
 declare global {
   interface Window {
