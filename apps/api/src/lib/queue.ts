@@ -10,12 +10,18 @@ export async function getBoss(): Promise<PgBoss> {
   await boss.start();
   await boss.createQueue("notify");
   await boss.createQueue("cleanup");
+  await boss.createQueue("weekly-summary");
   return boss;
 }
 
 export async function enqueueNotify(payload: Record<string, unknown>) {
   const b = await getBoss();
   return b.send("notify", payload);
+}
+
+export async function enqueueWeeklySummary(payload: Record<string, unknown>) {
+  const b = await getBoss();
+  return b.send("weekly-summary", payload);
 }
 
 export async function stopBoss() {

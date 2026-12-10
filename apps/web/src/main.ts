@@ -9,11 +9,16 @@ type Avivfit = {
     health: { done: boolean; a: Record<string, unknown> };
     notifs: unknown[];
     run: string | null;
+    booked: Set<string>;
+    waitlist: Set<string>;
+    invoices: unknown[];
+    apiSchedule?: { days: string[]; byDate: Record<string, unknown[]> };
+    day: string | number;
   };
   MEALS: Array<{
     n: string;
     t: string;
-    items: Array<Record<string, unknown> & { eaten?: boolean; _id?: string }>;
+    items: Array<Record<string, unknown> & { eaten?: boolean; _id?: string; k?: number; p?: number; c?: number; f?: number; n?: string }>;
   }>;
   EXTRA: unknown[];
   PROG: {
@@ -27,6 +32,7 @@ type Avivfit = {
   toast: (m: string) => void;
   notify: (ty: string, txt: string, who?: string, cid?: string) => void;
   refreshTargets?: () => void;
+  closeSheet?: () => void;
 };
 
 declare global {
@@ -35,8 +41,21 @@ declare global {
     __API_MAP__?: {
       programIds: Record<string, string>;
       menuItemIds: Record<string, string>;
+      classKeyToId?: Record<string, string>;
+      classKeyToBookingId?: Record<string, string>;
+      planServerIds?: Record<string, string>;
+      productServerIds?: Record<string, string>;
       workoutLogId?: string;
       user?: SessionUser;
+    };
+    __AVIVFIT_API__?: {
+      book?: (key: string) => void;
+      cancel?: (key: string) => void;
+      wait?: (key: string) => void;
+      unwait?: (key: string) => void;
+      confirmBuy?: (id: string) => void;
+      sendSummaries?: () => void;
+      genSummaries?: () => void;
     };
   }
 }
@@ -187,19 +206,159 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
 
   // membership
   if (home.client.membership) {
-    const m = home.client.membership;
+    const m = home.client.membership as {
+      plan: string;
+      kind: string;
+      until: string;
+      entries: number | null;
+      status: string;
+      expired?: boolean;
+      limit: number;
+      perDay: number;
+      perMonth?: number;
+      perTotal?: number;
+    };
     A.S.member = {
       planId: "p1",
       plan: m.plan,
       kind: m.kind,
       limit: m.limit,
       perDay: m.perDay,
-      perMonth: 0,
+      perMonth: m.perMonth || 0,
       until: String(m.until).slice(0, 10).split("-").reverse().join("/"),
       entries: m.entries,
+      expired: !!m.expired || m.status === "expired",
     };
+    if (A.CL[0]) {
+      A.CL[0].until = A.S.member.until;
+      A.CL[0].frozen = !!m.expired;
+    }
   }
   A.S.health.done = home.client.healthDone;
+
+  // schedule + shop from API
+  try {
+    const schedule = await api<{
+      classes: Array<{
+        id: string;
+        date: string;
+        time: string;
+        type: string;
+        coach: string;
+        capacity: number;
+        confirmed: number;
+        free: number;
+        myStatus: string | null;
+        myBookingId: string | null;
+      }>;
+      membership: typeof home.client.membership;
+    }>("/client/schedule?days=7");
+    const byDate: Record<string, typeof schedule.classes> = {};
+    const classKeyToId: Record<string, string> = {};
+    const classKeyToBookingId: Record<string, string> = {};
+    const booked = new Set<string>();
+    const waitlist = new Set<string>();
+    for (const cl of schedule.classes) {
+      byDate[cl.date] = byDate[cl.date] || [];
+      byDate[cl.date].push(cl);
+      const key = `${cl.date}-${cl.time}`;
+      classKeyToId[key] = cl.id;
+      if (cl.myBookingId) classKeyToBookingId[key] = cl.myBookingId;
+      if (cl.myStatus === "confirmed" || cl.myStatus === "attended") booked.add(key);
+      if (cl.myStatus === "waitlist") waitlist.add(key);
+    }
+    const days = Object.keys(byDate).sort();
+    A.S.apiSchedule = { days, byDate };
+    A.S.booked = booked;
+    A.S.waitlist = waitlist;
+    if (days.length) A.S.day = days[0];
+    window.__API_MAP__ = {
+      ...(window.__API_MAP__ || { programIds: {}, menuItemIds: {} }),
+      classKeyToId,
+      classKeyToBookingId,
+      user,
+    };
+
+    const catalog = await api<{
+      plans: Array<{
+        id: string;
+        code: string;
+        name: string;
+        price_ils: string;
+        kind: string;
+        months: number;
+        entries: number;
+        limit_per_day: number;
+        limit_per_week: number;
+        limit_per_month: number;
+        imageUrl: string | null;
+      }>;
+      products: Array<{
+        id: string;
+        code: string;
+        name: string;
+        description: string;
+        price_ils: string;
+        stock: number;
+        imageUrl: string | null;
+      }>;
+    }>("/shop/catalog");
+    const lib = (A as unknown as { LIB: { plans: Array<Record<string, unknown>>; products: Array<Record<string, unknown>> } }).LIB;
+    const planServerIds: Record<string, string> = {};
+    const productServerIds: Record<string, string> = {};
+    lib.plans = catalog.plans.map((p, i) => {
+      const localId = p.code || `plan${i}`;
+      planServerIds[localId] = p.id;
+      planServerIds[p.id] = p.id;
+      return {
+        id: localId,
+        n: p.name,
+        kind: p.kind === "punch" ? "card" : "period",
+        price: Number(p.price_ils),
+        months: p.months,
+        entries: p.entries,
+        perWeek: p.limit_per_week,
+        perDay: p.limit_per_day,
+        perMonth: p.limit_per_month,
+        active: true,
+        img: p.imageUrl || undefined,
+        _serverId: p.id,
+      };
+    });
+    lib.products = catalog.products.map((p, i) => {
+      const localId = p.code || `prod${i}`;
+      productServerIds[localId] = p.id;
+      productServerIds[p.id] = p.id;
+      return {
+        id: localId,
+        n: p.name,
+        price: Number(p.price_ils),
+        stock: p.stock,
+        desc: p.description,
+        active: true,
+        img: p.imageUrl || undefined,
+        _serverId: p.id,
+      };
+    });
+    const orders = await api<{
+      orders: Array<{ amount_ils: string; created_at: string; items: Array<{ name: string }> }>;
+    }>("/client/orders");
+    A.S.invoices = orders.orders.map((o) => ({
+      d: String(o.created_at).slice(0, 10).split("-").reverse().join("/"),
+      t: o.items.map((i) => i.name).join(", ") || "הזמנה",
+      p: Number(o.amount_ils),
+    }));
+    window.__API_MAP__ = {
+      ...(window.__API_MAP__ || { programIds: {}, menuItemIds: {} }),
+      planServerIds,
+      productServerIds,
+      classKeyToId,
+      classKeyToBookingId,
+      user,
+    };
+  } catch (e) {
+    console.warn("schedule/shop hydrate failed", e);
+  }
 
   // program → prototype shape
   const programIds: Record<string, string> = {};
@@ -315,7 +474,12 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
     A.CL[0].live = true;
   }
 
-  window.__API_MAP__ = { programIds, menuItemIds, user };
+  window.__API_MAP__ = {
+    ...(window.__API_MAP__ || {}),
+    programIds,
+    menuItemIds,
+    user,
+  };
 }
 
 async function hydrateCoach(A: Avivfit, user: SessionUser) {
@@ -388,6 +552,162 @@ async function hydrateCoach(A: Avivfit, user: SessionUser) {
 }
 
 function wireApiActions(A: Avivfit) {
+  const refreshSchedule = async () => {
+    const schedule = await api<{
+      classes: Array<{
+        id: string;
+        date: string;
+        time: string;
+        capacity: number;
+        confirmed: number;
+        free: number;
+        myStatus: string | null;
+        myBookingId: string | null;
+        type: string;
+        coach: string;
+      }>;
+    }>("/client/schedule?days=7");
+    const byDate: Record<string, typeof schedule.classes> = {};
+    const classKeyToId: Record<string, string> = {};
+    const classKeyToBookingId: Record<string, string> = {};
+    const booked = new Set<string>();
+    const waitlist = new Set<string>();
+    for (const cl of schedule.classes) {
+      byDate[cl.date] = byDate[cl.date] || [];
+      byDate[cl.date].push(cl);
+      const key = `${cl.date}-${cl.time}`;
+      classKeyToId[key] = cl.id;
+      if (cl.myBookingId) classKeyToBookingId[key] = cl.myBookingId;
+      if (cl.myStatus === "confirmed" || cl.myStatus === "attended") booked.add(key);
+      if (cl.myStatus === "waitlist") waitlist.add(key);
+    }
+    A.S.apiSchedule = { days: Object.keys(byDate).sort(), byDate };
+    A.S.booked = booked;
+    A.S.waitlist = waitlist;
+    if (window.__API_MAP__) {
+      window.__API_MAP__.classKeyToId = classKeyToId;
+      window.__API_MAP__.classKeyToBookingId = classKeyToBookingId;
+    }
+  };
+
+  window.__AVIVFIT_API__ = {
+    book: async (key) => {
+      const id = window.__API_MAP__?.classKeyToId?.[key];
+      if (!id) return A.toast("שיעור לא נמצא");
+      try {
+        const r = await api<{ ok: boolean; status: string; error?: string; message?: string }>(
+          "/client/bookings",
+          { method: "POST", json: { classId: id } },
+        );
+        if ((r as { error?: string }).error) {
+          A.toast((r as { error: string }).error);
+          return;
+        }
+        await refreshSchedule();
+        A.toast(r.status === "waitlist" ? "נוספת להמתנה" : "נרשמת לשיעור");
+        A.render(true);
+      } catch (err) {
+        A.toast((err as Error).message || "הרשמה נכשלה");
+      }
+    },
+    wait: async (key) => {
+      const id = window.__API_MAP__?.classKeyToId?.[key];
+      if (!id) return;
+      try {
+        await api("/client/bookings", { method: "POST", json: { classId: id, waitlist: true } });
+        await refreshSchedule();
+        A.toast("נוספת לרשימת ההמתנה. נעדכן כשיתפנה מקום");
+        A.render(true);
+      } catch (err) {
+        A.toast((err as Error).message || "המתנה נכשלה");
+      }
+    },
+    unwait: async (key) => {
+      const bookingId = window.__API_MAP__?.classKeyToBookingId?.[key];
+      if (!bookingId) return;
+      try {
+        await api(`/client/bookings/${bookingId}/cancel`, { method: "POST" });
+        await refreshSchedule();
+        A.render(true);
+      } catch (err) {
+        A.toast((err as Error).message || "ביטול נכשל");
+      }
+    },
+    cancel: async (key) => {
+      const bookingId = window.__API_MAP__?.classKeyToBookingId?.[key];
+      if (!bookingId) return A.toast("הרשמה לא נמצאה");
+      try {
+        await api(`/client/bookings/${bookingId}/cancel`, { method: "POST" });
+        await refreshSchedule();
+        A.toast("ההרשמה בוטלה");
+        A.render(true);
+      } catch (err) {
+        A.toast((err as Error).message || "ביטול נכשל");
+      }
+    },
+    confirmBuy: async (localId) => {
+      const map = window.__API_MAP__;
+      const planId = map?.planServerIds?.[localId];
+      const productId = map?.productServerIds?.[localId];
+      try {
+        await api("/client/orders", {
+          method: "POST",
+          json: planId ? { planId } : { productId },
+        });
+        A.closeSheet?.();
+        A.toast("ההזמנה נרשמה והועברה למאמן (ללא חיוב)");
+        const home = await api<{
+          client: { membership: { plan: string; kind: string; until: string; entries: number | null; expired?: boolean; status: string; limit: number; perDay: number; perMonth?: number } | null };
+        }>("/client/home");
+        if (home.client.membership) {
+          const m = home.client.membership;
+          A.S.member = {
+            ...A.S.member,
+            plan: m.plan,
+            kind: m.kind,
+            until: String(m.until).slice(0, 10).split("-").reverse().join("/"),
+            entries: m.entries,
+            expired: !!m.expired || m.status === "expired",
+            limit: m.limit,
+            perDay: m.perDay,
+            perMonth: m.perMonth || 0,
+          };
+        }
+        A.render(true);
+      } catch (err) {
+        A.toast((err as Error).message || "הזמנה נכשלה");
+      }
+    },
+    sendSummaries: async () => {
+      try {
+        const r = await api<{ links: Array<{ url: string; name: string }> }>(
+          "/coach/weekly-summaries/send-all",
+          { method: "POST", json: {} },
+        );
+        A.toast(`פותח ${r.links.length} קישורי WhatsApp…`);
+        for (const link of r.links) {
+          window.open(link.url, "_blank", "noopener");
+          await new Promise((res) => setTimeout(res, 600));
+        }
+      } catch (err) {
+        A.toast((err as Error).message || "שליחה נכשלה");
+      }
+    },
+    genSummaries: async () => {
+      try {
+        A.toast("מייצר סיכומים…");
+        const r = await api<{ summaries: unknown[] }>("/coach/weekly-summaries/generate", {
+          method: "POST",
+          json: {},
+        });
+        A.toast(`נוצרו ${r.summaries.length} סיכומים`);
+        A.render(true);
+      } catch (err) {
+        A.toast((err as Error).message || "יצירה נכשלה");
+      }
+    },
+  };
+
   // Capture important client actions and persist to API, while keeping prototype UX.
   document.addEventListener(
     "click",
@@ -479,6 +799,22 @@ function wireApiActions(A: Avivfit) {
           }
           if (a === "nreadall") {
             await api("/coach/notifications/read-all", { method: "POST" }).catch(() => undefined);
+          }
+          if (a === "delclient" && v) {
+            if (map.user.role === "admin") {
+              await api(`/admin/clients/${v}`, { method: "DELETE" }).catch(() => undefined);
+            }
+          }
+          if (a === "invsend" && v) {
+            const inv = await api<{ invite?: { link: string; code: string; whatsappUrl?: string } }>(
+              `/coach/clients/${v}/invite`,
+            ).catch(() => null);
+            if (inv?.invite?.whatsappUrl) {
+              window.open(inv.invite.whatsappUrl, "_blank", "noopener");
+            } else if (inv?.invite?.link) {
+              await navigator.clipboard?.writeText(inv.invite.link).catch(() => undefined);
+              A.toast(`קישור הזמנה: ${inv.invite.code}`);
+            }
           }
         }
       } catch (err) {

@@ -47,6 +47,44 @@ export async function putPrivateObject(key: string, body: Buffer, contentType: s
   return key;
 }
 
+export async function putPublicObject(key: string, body: Buffer, contentType: string) {
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: env.s3.bucketMedia,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+    }),
+  );
+  return key;
+}
+
+export function publicObjectUrl(key: string) {
+  const base = env.s3.publicEndpoint.replace(/\/$/, "");
+  if (env.s3.forcePathStyle) {
+    return `${base}/${env.s3.bucketMedia}/${key}`;
+  }
+  return `${base}/${key}`;
+}
+
+export async function getPublicObjectBuffer(key: string): Promise<Buffer> {
+  const out = await s3.send(
+    new GetObjectCommand({ Bucket: env.s3.bucketMedia, Key: key }),
+  );
+  const bytes = await out.Body?.transformToByteArray();
+  if (!bytes) throw new Error("empty object");
+  return Buffer.from(bytes);
+}
+
+export async function getPrivateObjectBuffer(key: string): Promise<Buffer> {
+  const out = await s3.send(
+    new GetObjectCommand({ Bucket: env.s3.bucketPrivate, Key: key }),
+  );
+  const bytes = await out.Body?.transformToByteArray();
+  if (!bytes) throw new Error("empty object");
+  return Buffer.from(bytes);
+}
+
 export async function signedPrivateGetUrl(key: string) {
   return getSignedUrl(
     s3,

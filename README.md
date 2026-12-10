@@ -1,8 +1,8 @@
 # AVIVFIT
 
-Hebrew RTL gym client app + coach panel (phase 1 foundation).
+Hebrew RTL gym client app + coach panel (Phase 2 MVP pilot).
 
-The interactive prototype in `docs/prototype.html` is the **binding** visual/behavioural spec. This monorepo turns it into an installable PWA backed by a Node/TypeScript API, PostgreSQL (RLS), MinIO, Mailpit, and a pg-boss worker.
+The interactive prototype in `docs/prototype.html` is the **binding** visual/behavioural spec. This monorepo turns it into an installable PWA backed by a Node/TypeScript API, PostgreSQL (RLS), S3-compatible media, Mailpit, and a pg-boss worker.
 
 ## Quick start
 
@@ -37,7 +37,7 @@ On API boot: migrations + seed run automatically (`RUN_MIGRATE_ON_BOOT` / `RUN_S
 2. Copy the 6-digit code from Mailpit (or from the API JSON `devCode` in non-production)
 3. Enter the code → home / coach panel
 
-There is **no open self-signup**. Coaches create clients via `POST /coach/clients` (invite link/code).
+There is **no open self-signup**. Coaches create clients via `POST /coach/clients` (invite link/code). Invite UI: coach client card → שליחת הזמנה.
 
 ## Local development (without full compose)
 
@@ -56,33 +56,54 @@ npm run dev:web      # :5173 (proxies /api → :3000)
 
 ```
 apps/api       Fastify + TypeScript API (only door to data)
-apps/worker    pg-boss background worker (notify ack, OTP/invite cleanup)
+apps/worker    pg-boss jobs: cleanup, weekly-summary PNG, notify ack
 apps/web       Vite PWA (prototype UI + API hydration)
 packages/shared  Shared types / health-declaration text
-apps/api/migrations  Versioned SQL (schema + RLS)
-docs/          Prototype + condensed product spec
+apps/api/migrations  Versioned SQL (schema + RLS + phase2)
+docs/          Prototype, condensed spec, import formats + CSV samples
 ```
 
-## Architecture decisions (phase 1)
+## Phase 2 features
 
-- **pg-boss** (Postgres job queue) instead of Redis/BullMQ — keeps Compose aligned with the requested services (api, worker, postgres, S3, mail) without an extra broker.
-- **Mailpit** as the local mail catcher for invite + OTP emails.
-- **adobe/s3mock** as the local S3-compatible store (MinIO Hub images were not pullable here; any S3 API works in staging/prod). Body photos use a private bucket with short-lived signed URLs.
-- **RLS** via `SET LOCAL app.user_id` / `app.role` on role `avivfit_app` (FORCE RLS on tenant tables).
-- PWA reuses the prototype look/behaviour; phase-1 flows hydrate from the API, later-phase screens still render with demo data.
+- **Schedule / booking / memberships** — classes from recurring slots (cap ≤12), book/cancel with coach-set cutoff (default 60m), plan limits (day/week/month/total) with clear Hebrew block messages, waitlist + in-app notify on promote, attendance, membership expiry → inactive/red + excluded from broadcasts
+- **Weekly summary** — worker + API generate per active client (kcal, steps, workouts, weights, girths); PNG 1080px; editable template + note; send-all returns ordered `wa.me` links; `WeeklySummary` rows stored
+- **Shop** — plans + products catalog, order recorded (no payment), coach notification, purchase history; buying a plan renews membership
+- **Imports** — RepDB/free-exercise-db JSON + images (start/peak, RepDB credit); program/menu CSV (see `docs/import-formats.md`); auto food alternatives; free-text meal parse
+- **Admin** — invite resend/link, activate/deactivate + transfer coaches, branding upload, coach permissions, client CSV export + soft-delete, `AuditLog` on sensitive actions
+
+## Architecture decisions
+
+- **pg-boss** (Postgres job queue) instead of Redis/BullMQ
+- **adobe/s3mock** for local S3 (any S3 API in staging/prod)
+- Classes are **materialised on demand** from `class_slots` for a date window (not every occurrence pre-seeded forever)
+- Cancel cutoff lives in `gym_settings` + per-slot/class override (default **60 minutes**)
+- Waitlist promotion runs **synchronously on cancel** (API) and notifies the client in-app
+- Weekly PNG rendered with **sharp** (SVG → PNG); send-all opens `wa.me` one-by-one in the PWA (no WhatsApp Business API in MVP)
+- Shop records orders only — **no payment processor**
+- Secrets only via env (see `.env.example`)
 
 ## Tests / CI
 
 ```bash
-npm test   # RLS isolation + auth OTP flow (needs migrated+seeded DB)
+npm test   # RLS + auth OTP + booking limits + food parse
 ```
 
 GitHub Actions: install → migrate → seed → test → build.
 
-## Phase 1 status
+## Pilot deploy checklist (Netcup VPS + Cloudflare)
 
-**Works:** auth OTP + invite onboarding, schema/RLS/seed, client home/workouts/nutrition/progress/measurements/photos APIs, coach client list/card/notifications APIs, PWA wired for those flows, Compose stack, CI.
+Not automated in this repo (per scope). Needed before production pilot:
 
-**Stubbed / demo-only in UI:** class booking & memberships shop, weekly summary send, library import, admin branding/settings, real payments, WhatsApp/push.
+1. VPS with Docker Compose; point Cloudflare DNS + WAF at the host
+2. Real `JWT_SECRET`, Postgres passwords, SMTP provider with verified domain (replace Mailpit)
+3. S3-compatible bucket (Cloudflare R2 or similar) for media + private body photos
+4. Set `PUBLIC_WEB_URL` / `PUBLIC_API_URL` / `NODE_ENV=production`
+5. TLS termination (Cloudflare or Caddy/nginx)
+6. Daily off-host encrypted DB backups + restore drill
+7. Optional: WhatsApp Business API later (MVP uses `wa.me`)
 
-**Suggested next phases:** booking+memberships (C5–C9, C29–C31), weekly summary jobs (M16–M20), coach edit program/menu (M4/M8/M11), RepDB import (M7), admin export (M28).
+## Status
+
+**Works (pilot MVP):** everything in Phase 1 plus schedule/booking/memberships, shop orders, weekly summaries, imports, admin tooling, RLS coverage for new tables.
+
+**Still stubbed / later:** real payments & invoices, WhatsApp Business API, push, AI nutrition/photo, Google/Apple login, watch/Health steps, licensed exercise animations.
