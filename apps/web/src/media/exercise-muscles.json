@@ -1,0 +1,419 @@
+{
+  "e1": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "triceps",
+      "front-deltoids"
+    ],
+    "anim": "bench"
+  },
+  "e2": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "triceps",
+      "front-deltoids"
+    ],
+    "anim": "incline"
+  },
+  "e3": {
+    "primary": [
+      "triceps"
+    ],
+    "secondary": [],
+    "anim": "pushdown"
+  },
+  "e4": {
+    "primary": [
+      "triceps"
+    ],
+    "secondary": [],
+    "anim": "ovext"
+  },
+  "e5": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "lower-back"
+    ],
+    "anim": "row"
+  },
+  "e6": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps"
+    ],
+    "anim": "pulldown"
+  },
+  "e7": {
+    "primary": [
+      "biceps"
+    ],
+    "secondary": [
+      "forearm"
+    ],
+    "anim": "curl"
+  },
+  "e8": {
+    "primary": [
+      "biceps"
+    ],
+    "secondary": [
+      "forearm"
+    ],
+    "anim": "curl"
+  },
+  "e9": {
+    "primary": [
+      "quadriceps",
+      "gluteal"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "squat"
+  },
+  "e10": {
+    "primary": [
+      "hamstring",
+      "gluteal"
+    ],
+    "secondary": [
+      "lower-back"
+    ],
+    "anim": "rdl"
+  },
+  "e11": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "triceps"
+    ],
+    "anim": "ohp"
+  },
+  "e12": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [],
+    "anim": "fraise"
+  },
+  "e13": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "triceps",
+      "front-deltoids"
+    ],
+    "anim": "incline"
+  },
+  "e14": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "triceps"
+    ],
+    "anim": "bench"
+  },
+  "e15": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "chestfly"
+  },
+  "e16": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "cablefly"
+  },
+  "e17": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "triceps",
+      "front-deltoids"
+    ],
+    "anim": "pushup"
+  },
+  "e18": {
+    "primary": [
+      "chest",
+      "triceps"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "dips"
+  },
+  "e47": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "triceps",
+      "front-deltoids"
+    ],
+    "anim": "bench"
+  },
+  "e19": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps"
+    ],
+    "anim": "pullup"
+  },
+  "e20": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps"
+    ],
+    "anim": "row"
+  },
+  "e21": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "lower-back"
+    ],
+    "anim": "seatedrow"
+  },
+  "e22": {
+    "primary": [
+      "lower-back",
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "quadriceps",
+      "trapezius"
+    ],
+    "anim": "deadlift"
+  },
+  "e23": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps"
+    ],
+    "anim": "pulldown"
+  },
+  "e24": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "triceps"
+    ],
+    "anim": "ohp"
+  },
+  "e25": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [],
+    "anim": "latraise"
+  },
+  "e26": {
+    "primary": [
+      "back-deltoids",
+      "trapezius"
+    ],
+    "secondary": [],
+    "anim": "facepull"
+  },
+  "e27": {
+    "primary": [
+      "trapezius"
+    ],
+    "secondary": [],
+    "anim": "shrug"
+  },
+  "e28": {
+    "primary": [
+      "biceps"
+    ],
+    "secondary": [
+      "forearm"
+    ],
+    "anim": "curl"
+  },
+  "e29": {
+    "primary": [
+      "biceps"
+    ],
+    "secondary": [
+      "forearm"
+    ],
+    "anim": "curl"
+  },
+  "e30": {
+    "primary": [
+      "biceps"
+    ],
+    "secondary": [
+      "forearm"
+    ],
+    "anim": "curl"
+  },
+  "e31": {
+    "primary": [
+      "triceps"
+    ],
+    "secondary": [],
+    "anim": "skull"
+  },
+  "e32": {
+    "primary": [
+      "triceps",
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "bench"
+  },
+  "e33": {
+    "primary": [
+      "quadriceps",
+      "gluteal"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "lunge"
+  },
+  "e34": {
+    "primary": [
+      "quadriceps",
+      "gluteal"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "goblet"
+  },
+  "e35": {
+    "primary": [
+      "quadriceps"
+    ],
+    "secondary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "anim": "legpress"
+  },
+  "e36": {
+    "primary": [
+      "quadriceps"
+    ],
+    "secondary": [],
+    "anim": "legext"
+  },
+  "e37": {
+    "primary": [
+      "hamstring"
+    ],
+    "secondary": [],
+    "anim": "legcurl"
+  },
+  "e38": {
+    "primary": [
+      "quadriceps",
+      "gluteal"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "squat"
+  },
+  "e39": {
+    "primary": [
+      "quadriceps",
+      "gluteal"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "lunge"
+  },
+  "e46": {
+    "primary": [
+      "hamstring",
+      "gluteal"
+    ],
+    "secondary": [
+      "lower-back"
+    ],
+    "anim": "rdl"
+  },
+  "e40": {
+    "primary": [
+      "gluteal"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "hipthrust"
+  },
+  "e41": {
+    "primary": [
+      "calves"
+    ],
+    "secondary": [],
+    "anim": "calf"
+  },
+  "e42": {
+    "primary": [
+      "calves"
+    ],
+    "secondary": [],
+    "anim": "calf"
+  },
+  "e43": {
+    "primary": [
+      "abs"
+    ],
+    "secondary": [],
+    "anim": "crunch"
+  },
+  "e44": {
+    "primary": [
+      "abs",
+      "obliques"
+    ],
+    "secondary": [],
+    "anim": "plank"
+  },
+  "e45": {
+    "primary": [
+      "abs"
+    ],
+    "secondary": [],
+    "anim": "legraise"
+  }
+}

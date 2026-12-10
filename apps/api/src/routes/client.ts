@@ -171,7 +171,8 @@ export async function clientRoutes(app: FastifyInstance) {
       for (const p of programs) {
         const { rows: exs } = await c.query(
           `SELECT pe.*, e.code, e.name_he, e.name_en, e.muscle_group, e.equipment,
-                  e.instructions, e.anim_key, e.bodyweight
+                  e.instructions, e.anim_key, e.bodyweight,
+                  e.primary_muscles, e.secondary_muscles, e.credit, e.source
            FROM program_exercises pe
            JOIN exercises e ON e.id = pe.exercise_id
            WHERE pe.program_id=$1
@@ -260,7 +261,8 @@ export async function clientRoutes(app: FastifyInstance) {
       );
       if (!rows.length) return { error: "not_found" };
       const { rows: exs } = await c.query(
-        `SELECT le.*, e.name_he, e.anim_key, e.muscle_group, e.equipment, e.instructions, e.bodyweight
+        `SELECT le.*, e.name_he, e.anim_key, e.muscle_group, e.equipment, e.instructions, e.bodyweight,
+                e.primary_muscles, e.secondary_muscles, e.code, e.credit
          FROM workout_log_exercises le
          JOIN exercises e ON e.id = le.exercise_id
          WHERE le.workout_log_id=$1 ORDER BY le.sort_order`,

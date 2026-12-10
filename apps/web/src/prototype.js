@@ -367,7 +367,8 @@ const seg=(opts,cur,act)=>`<div class="seg" role="group">${opts.map(([k,l])=>`<b
 const ring=(frac,size,label,sub)=>{const R=size/2-8,C=2*Math.PI*R,f=Math.max(0,Math.min(1,frac));return `<div style="position:relative;width:${size}px;height:${size}px;flex:none"><svg width="${size}" height="${size}" style="transform:rotate(-90deg)" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${R}" fill="none" stroke="var(--surface2)" stroke-width="9"/><circle cx="${size/2}" cy="${size/2}" r="${R}" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}"/></svg><div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><div class="big" style="font-size:${size>110?26:20}px">${label}</div><div class="small muted">${sub}</div></div></div>`};
 const macroBar=(n,v,t)=>`<div><div class="row between small"><span>${n}</span><span class="muted">${ratioHtml(v,t,'גר׳')}</span></div><div class="bar"><i style="width:${Math.min(100,t?v/t*100:0)}%"></i></div></div>`;
 const MEDIA={};
-/* Licensed original SVG start/peak pairs (CC0) — see docs/media-licenses.md */
+/* Licensed original SVG start/peak pairs (CC0) — see docs/media-licenses.md.
+   Everkinetic CC BY-SA frames are resolved via window.__EXERCISE_MEDIA__ (media provider). */
 (function seedExerciseMedia(){
   const keys=['bench','incline','pushdown','ovext','row','pulldown','curl','squat','goblet','rdl','ohp','fraise','pushup','pullup','deadlift','lunge','hipthrust','legpress','legext','legcurl','calf','crunch','plank','shrug','facepull','seatedrow','chestfly','cablefly','skull','dips','legraise','latraise'];
   for(const k of keys){
@@ -375,9 +376,24 @@ const MEDIA={};
   }
 })();
 
-const mediaEl=(m,cls,alt='')=>m.type==='video'?`<video class="anim mediael ${cls}" src="${esc(m.src)}" autoplay loop muted playsinline aria-label="${esc(alt)}"></video>`:m.type==='flip'?`<div class="anim mediael flipbox ${cls}" role="img" aria-label="${esc(alt)}"><img src="${esc(m.srcs[0])}" alt=""><img class="b" src="${esc(m.srcs[1])}" alt=""></div>`:`<img class="anim mediael ${cls}" src="${esc(m.src)}" alt="${esc(alt)}">`;
-const anim=(key,cls='',alt='')=>MEDIA[key]?mediaEl(MEDIA[key],cls,alt||MUSLAB[key]||'תרגיל'):`<svg class="anim ${cls}" data-anim="${key}" viewBox="0 0 200 150" aria-label="${esc(alt||MUSLAB[key]||'תרגיל')}"></svg>`;
-const mediaCredit=(key)=>{const m=MEDIA[key];return m&&m.credit?`<div class="small muted media-credit">${esc(m.credit)}</div>`:''};
+const mediaApi=()=>typeof window!=='undefined'?window.__EXERCISE_MEDIA__:null;
+const mediaEl=(m,cls,alt='')=>m.type==='video'?`<video class="anim mediael ${cls}" src="${esc(m.src)}" autoplay loop muted playsinline aria-label="${esc(alt)}"></video>`:m.type==='flip'?`<div class="anim mediael flipbox ${cls}" role="img" aria-label="${esc(alt)}"><img class="a" src="${esc(m.srcs[0])}" alt="" loading="lazy" decoding="async"><img class="b" src="${esc(m.srcs[1])}" alt="" loading="lazy" decoding="async"></div>`:`<img class="anim mediael ${cls}" src="${esc(m.src)}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+/** @param {string} key anim_key @param {string} [cls] @param {string} [alt] @param {string} [code] exercise code for provider lookup */
+const anim=(key,cls='',alt='',code='')=>{
+  const api=mediaApi();
+  if(api&&api.animHtml)return api.animHtml({animKey:key,code:code||undefined,alt:alt||MUSLAB[key]||'תרגיל',cls});
+  return MEDIA[key]?mediaEl(MEDIA[key],cls,alt||MUSLAB[key]||'תרגיל'):`<svg class="anim ${cls}" data-anim="${key}" viewBox="0 0 200 150" aria-label="${esc(alt||MUSLAB[key]||'תרגיל')}"></svg>`;
+};
+const mediaCredit=(key,code='')=>{
+  const api=mediaApi();
+  if(api&&api.creditHtml)return api.creditHtml({animKey:key,code:code||undefined});
+  const m=MEDIA[key];return m&&m.credit?`<div class="small muted media-credit">${esc(m.credit)}</div>`:'';
+};
+const muscleBlock=(x)=>{
+  const api=mediaApi();
+  if(api&&api.muscleMapHtml)return api.muscleMapHtml({code:x.id,primary:x.primary,secondary:x.secondary});
+  return '';
+};
 
 function chart(vals,labs,o={}){
   const W=340,H=170,L=38,R=12,T=16,B=24;
@@ -484,12 +500,12 @@ function runView(w){
   if(w.status==='done'){
     return `<div class="runbar">${back}<h2>${esc(w.name)}</h2><span class="pill good">${svgI('check')} בוצע</span></div>
     <div class="tiles"><div class="tile"><b>${w.result.sets}</b><span>סטים</span></div><div class="tile"><b>${fmt(w.result.vol)}</b><span>נפח בק״ג</span></div><div class="tile"><b>${w.result.min}</b><span>דקות</span></div></div>
-    <section class="card"><h2>מה בוצע</h2>${w.exs.map(e=>{const x=EXO(e.exId);return `<div class="item"><button class="thumb" data-a="exdetail" data-v="${x.id}" aria-label="${esc(x.n)}" style="width:64px">${anim(x.an)}</button><div class="nm"><div>${esc(x.n)}</div><div class="small muted num">${e.rows.filter(r=>r.done).map(r=>r.w+'×'+r.r).join(' · ')||'לא בוצע'}</div></div></div>`}).join('')}</section>
+    <section class="card"><h2>מה בוצע</h2>${w.exs.map(e=>{const x=EXO(e.exId);return `<div class="item"><button class="thumb" data-a="exdetail" data-v="${x.id}" aria-label="${esc(x.n)}" style="width:64px">${anim(x.an,'',x.n,x.id)}</button><div class="nm"><div>${esc(x.n)}</div><div class="small muted num">${e.rows.filter(r=>r.done).map(r=>r.w+'×'+r.r).join(' · ')||'לא בוצע'}</div></div></div>`}).join('')}</section>
     <button class="btn ghost full" data-a="redo" data-v="${w.id}">בצע שוב</button>`;
   }
   let h=`<div class="runbar">${back}<h2>${esc(w.name)}</h2>${w.status==='active'?'<button class="btn green sm" data-a="finish">סיים אימון</button>':'<button class="btn green sm" data-a="start">התחל אימון</button>'}</div>
   <section class="card"><div class="row between"><div class="row" style="gap:10px"><span class="big" id="elapsed">${w.status==='active'?rt(Math.floor((Date.now()-w.startAt)/1000)):'--:--'}</span><span class="small muted">${done}/${total} סטים</span></div><span class="small muted">${esc(w.day)}</span></div><div class="bar" style="margin-top:10px"><i style="width:${done/total*100}%"></i></div></section>`;
-  h+=w.exs.map((e,ei)=>{const x=EXO(e.exId);return `<section class="card"><div class="exh"><button class="thumb" data-a="exdetail" data-v="${x.id}" aria-label="פרטי תרגיל">${anim(x.an)}</button><div style="min-width:0"><button class="lnk" style="font-size:15px;font-weight:700" data-a="exdetail" data-v="${x.id}">${esc(x.n)}</button><div class="small muted">${esc(x.m)} · ${esc(x.eq)}</div></div></div>
+  h+=w.exs.map((e,ei)=>{const x=EXO(e.exId);return `<section class="card ex-card"><div class="exh"><button class="thumb" data-a="exdetail" data-v="${x.id}" aria-label="פרטי תרגיל">${anim(x.an,'',x.n,x.id)}</button><div style="min-width:0"><button class="lnk" style="font-size:15px;font-weight:700" data-a="exdetail" data-v="${x.id}">${esc(x.n)}</button><div class="small muted">${esc(x.m)} · ${esc(x.eq)}</div></div></div>
    <button class="lnk small" data-a="swapopen" data-v="${ei}" style="margin-bottom:6px">החלף תרגיל</button><div class="chipbox"><span class="cb"><b>${e.rows.length}</b> סטים</span><span class="cb"><b>${e.reps}</b> חזרות</span><span class="cb">מנוחה <b>${rt(e.rest)}</b></span></div>
    <div class="set hd"><span>סט</span><span>קודם</span><span style="text-align:center">משקל</span><span style="text-align:center">חזרות</span><span></span></div>
    ${e.rows.map((r,ri)=>`<div class="set"><span class="num muted">${ri+1}</span><span class="small muted num" dir="ltr" style="text-align:start">${lastStr(x)}</span><input id="w-${ei}-${ri}" data-w="${ei}-${ri}" inputmode="decimal" dir="ltr" value="${r.w}" aria-label="משקל סט ${ri+1}"><input id="r-${ei}-${ri}" data-r="${ei}-${ri}" inputmode="numeric" dir="ltr" value="${r.r}" aria-label="חזרות סט ${ri+1}"><button class="chk" data-a="setdone" data-v="${ei}-${ri}" aria-pressed="${r.done}" aria-label="סיימתי סט ${ri+1}">${svgI('check')}</button></div>`).join('')}
@@ -510,13 +526,21 @@ function detailLayer(){
   const hist=x.hist,labs=hist.map((_,i)=>String(i+1));
   let body='';
   if(tab==='sum'){
-    body=`${anim(x.an,'',x.n)}${mediaCredit(x.an)}<div><h2 style="margin:0;font-size:18px">${esc(x.n)}</h2><div class="muted num" dir="ltr" style="text-align:start">${esc(x.en)}</div><div class="small muted">${esc(x.m)} · ${esc(x.eq)}</div></div>
-    <section class="card"><h2>התקדמות בתרגיל <span class="muted small" style="font-weight:400">${x.bw?(x.unit||'חזרות'):'ק״ג'}</span></h2>${hist.length?chart(hist,labs,{name:x.n}):'<div class="muted small" style="text-align:center;padding:12px 0">אין היסטוריית משקלים עדיין</div>'}</section>
-    <div class="tiles"><div class="tile"><b>${hist.length?Math.max(...hist):'—'}</b><span>שיא אישי</span></div><div class="tile"><b>${hist.length?hist.at(-1):'—'}</b><span>אחרון</span></div><div class="tile"><b>${hist.length}</b><span>אימונים</span></div></div>`;
+    body=`<div class="ex-sheet">
+      <div class="ex-hero">${anim(x.an,'ex-hero-anim',x.n,x.id)}${mediaCredit(x.an,x.id)}</div>
+      <div class="ex-meta"><h2 style="margin:0;font-size:18px">${esc(x.n)}</h2><div class="muted num" dir="ltr" style="text-align:start">${esc(x.en)}</div><div class="small muted">${esc(x.m)} · ${esc(x.eq)}</div></div>
+      ${muscleBlock(x)}
+      <section class="card"><h2>התקדמות בתרגיל <span class="muted small" style="font-weight:400">${x.bw?(x.unit||'חזרות'):'ק״ג'}</span></h2>${hist.length?chart(hist,labs,{name:x.n}):'<div class="muted small" style="text-align:center;padding:12px 0">אין היסטוריית משקלים עדיין</div>'}</section>
+      <div class="tiles"><div class="tile"><b>${hist.length?Math.max(...hist):'—'}</b><span>שיא אישי</span></div><div class="tile"><b>${hist.length?hist.at(-1):'—'}</b><span>אחרון</span></div><div class="tile"><b>${hist.length}</b><span>אימונים</span></div></div>
+    </div>`;
   }else if(tab==='his'){
     body=hist.length?hist.map((v,i)=>{const p=i?Math.round((v-hist[i-1])/hist[i-1]*100):null;return {v,i,p}}).reverse().map(({v,i,p})=>`<div class="card row between"><div><div class="num" style="font-size:18px;font-weight:700">${v} ${x.bw?(x.unit==='שניות'?'שנ׳':'חז׳'):'ק״ג'}</div><div class="small muted">לפני ${hist.length-1-i} שבועות</div></div>${p===null?'<span class="pill mute">התחלה</span>':`<span class="pill ${p>=0?'good':'bad'} num" dir="ltr">${p>=0?'▲':'▼'} ${Math.abs(p)}%</span>`}</div>`).join(''):'<div class="card muted" style="text-align:center">אין היסטוריה להצגה</div>';
   }else{
-    body=`${anim(x.an,'',x.n)}${mediaCredit(x.an)}<div><h2 style="margin:0;font-size:18px">דגשים לביצוע</h2></div>${x.how&&x.how.length?`<ol class="how">${x.how.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:'<div class="muted small">אין הוראות לתרגיל זה עדיין</div>'}`;
+    body=`<div class="ex-sheet">
+      <div class="ex-hero">${anim(x.an,'ex-hero-anim',x.n,x.id)}${mediaCredit(x.an,x.id)}</div>
+      ${muscleBlock(x)}
+      <section class="card ex-cues"><h2 style="margin:0 0 10px;font-size:16px">דגשים לביצוע</h2>${x.how&&x.how.length?`<ol class="how">${x.how.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:'<div class="muted small">אין הוראות לתרגיל זה עדיין</div>'}</section>
+    </div>`;
   }
   return `<div class="layer"><div class="lh"><button class="back" data-a="closedetail" aria-label="סגירה">${svgI('back')}</button><h2>${esc(x.n)}</h2></div>
   <div class="tabs" role="group">${[['sum','סיכום'],['his','היסטוריה'],['how','איך לבצע']].map(([k,l])=>`<button data-a="dtab" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join('')}</div><div class="lb">${body}</div></div>`;
@@ -554,7 +578,7 @@ function progView(){
 function libListHTML(){
   const q=S.q.trim(),L=LIB.ex.filter(x=>(S.mf==='הכל'||x.m===S.mf)&&(!q||x.n.includes(q)||x.en.toLowerCase().includes(q.toLowerCase())));
   if(!L.length)return '<div class="card muted" style="text-align:center">לא נמצאו תרגילים</div>';
-  return L.map(x=>`<div class="card libitem"><div class="thumb" style="width:84px">${anim(x.an)}</div><div style="min-width:0"><div style="font-weight:700">${esc(x.n)}</div><div class="small muted">${esc(x.m)} · ${esc(x.eq)} · <span class="num">${x.sets}×${x.reps}</span></div></div><button class="btn sm soft" data-a="editex" data-v="${x.id}">עריכה</button></div>`).join('');
+  return L.map(x=>`<div class="card libitem ex-card"><button class="thumb" style="width:84px" data-a="exdetail" data-v="${x.id}" aria-label="${esc(x.n)}">${anim(x.an,'',x.n,x.id)}</button><div style="min-width:0"><div style="font-weight:700">${esc(x.n)}</div><div class="small muted">${esc(x.m)} · ${esc(x.eq)} · <span class="num">${x.sets}×${x.reps}</span></div></div><button class="btn sm soft" data-a="editex" data-v="${x.id}">עריכה</button></div>`).join('');
 }
 function libView(){
   return `<div class="row between"><div><h2 style="margin:0;font-size:18px">מאגר תרגילים</h2><div class="small muted">${LIB.ex.length} תרגילים</div></div><button class="btn" data-a="newex">תרגיל חדש</button></div>
@@ -809,11 +833,14 @@ document.addEventListener('click',e=>{
   else if(a==='skiprest'){S.restLeft=0;$('#restbar').style.display='none';}
   else if(a==='addset'){const ex=wk(S.run).exs[+v],l=ex.rows.at(-1);ex.rows.push({w:l.w,r:l.r,done:false});render(true);}
   else if(a==='exdetail'){S.detail={id:v,tab:'sum'};render(true);}
-  else if(a==='credits'){sheet(`<h3>אודות וקרדיטים</h3>
+  else if(a==='credits'){const cov=mediaApi()&&mediaApi().coverage?mediaApi().coverage():null;
+    sheet(`<h3>אודות וקרדיטים</h3>
     <div class="small muted" style="line-height:1.55">AVIVFIT — אפליקציית לקוח לחדר כושר בוטיק.</div>
     <section class="card" style="margin-top:10px"><h2>מדיה לתרגילים</h2>
-      <p class="small muted" style="margin:0;line-height:1.5">איורי תרגילים מקוריים (SVG, התחלה/שיא) נוצרו עבור AVIVFIT ומופצים תחת <b>CC0 1.0</b> (נחלת כלל). אין להשתמש במדיה מ־Nutrical / Gym Visual.</p>
-      <p class="small muted" style="margin:8px 0 0;line-height:1.5">ייבוא ספרייה חינמית (RepDB / free-exercise-db): <b>Exercise data by RepDB (repdb.co)</b> — יש להציג קרדיט בכל מקום שבו מוצגת מדיה מיובאת.</p>
+      <p class="small muted" style="margin:0;line-height:1.5">איורי תרגילים מקוריים (SVG, התחלה/שיא) נוצרו עבור AVIVFIT ומופצים תחת <b>CC0 1.0</b> (נחלת כלל). אין להשתמש במדיה מ־Nutrical / Gym Visual / MuscleWiki / ExerciseDB.</p>
+      <p class="small muted" style="margin:8px 0 0;line-height:1.5"><b>Everkinetic</b> — איורי תנועה (התחלה↔כיווץ) מ־<a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">github.com/everkinetic/data</a> תחת <b>CC BY-SA 4.0</b>. ShareAlike חל רק על קבצי האמנות (והנגזרות שלהם), לא על קוד האפליקציה.${cov?` מותאמים ${cov.matched} תרגילים; ${cov.fallback} נשארים ב־CC0.` :''}</p>
+      <p class="small muted" style="margin:8px 0 0;line-height:1.5"><b>מפת שרירים</b> — מצולעים מ־react-body-highlighter (MIT), עם סימון אדום חזק לראשי ואדום בהיר למשני.</p>
+      <p class="small muted" style="margin:8px 0 0;line-height:1.5">ייבוא ספרייה חינמית (RepDB): <b>Exercise data by RepDB (repdb.co)</b> — יש להציג קרדיט בכל מקום שבו מוצגת מדיה מיובאת.</p>
       <p class="small muted" style="margin:8px 0 0;line-height:1.5">פרטים מלאים: docs/media-licenses.md במאגר.</p>
     </section>
     <button class="btn" data-a="closesheet" style="margin-top:12px">סגירה</button>`);}
@@ -1085,7 +1112,7 @@ function impSheet(){const i=S.imp,c=curC(),others=CL.filter(x=>x.id!==c.id&&!x.i
 /* exercise alternatives */
 function altIds(x,w){const ids=(x.alts&&x.alts.length)?x.alts:LIB.ex.filter(e=>e.m===x.m&&e.id!==x.id).map(e=>e.id);return ids.filter(id=>id!==x.id&&EXO(id)&&!w.exs.some(e=>e.exId===id)).slice(0,8)}
 function swapSheet(ei){const w=wk(S.run),e=w.exs[ei],x=EXO(e.exId),ids=altIds(x,w);
-  sheet(`<h3>חלופה ל${esc(x.n)}</h3>${e.rows.some(r=>r.done)?'<div class="note">כבר סימנת סטים בתרגיל הזה, ולכן אי אפשר להחליף אותו.</div>':ids.length?ids.map(id=>{const y=EXO(id);return `<div class="item"><div class="thumb" style="width:84px">${anim(y.an)}</div><div class="nm"><b>${esc(y.n)}</b><div class="small muted">${esc(y.m)} · ${esc(y.eq)}</div></div><button class="btn sm" data-a="swap" data-v="${ei}|${id}">החלף</button></div>`}).join(''):'<div class="muted">אין חלופות מוגדרות לתרגיל הזה.</div>'}<button class="btn ghost" data-a="closesheet">סגירה</button>`)}
+  sheet(`<h3>חלופה ל${esc(x.n)}</h3>${e.rows.some(r=>r.done)?'<div class="note">כבר סימנת סטים בתרגיל הזה, ולכן אי אפשר להחליף אותו.</div>':ids.length?ids.map(id=>{const y=EXO(id);return `<div class="item"><div class="thumb" style="width:84px">${anim(y.an,'',y.n,y.id)}</div><div class="nm"><b>${esc(y.n)}</b><div class="small muted">${esc(y.m)} · ${esc(y.eq)}</div></div><button class="btn sm" data-a="swap" data-v="${ei}|${id}">החלף</button></div>`}).join(''):'<div class="muted">אין חלופות מוגדרות לתרגיל הזה.</div>'}<button class="btn ghost" data-a="closesheet">סגירה</button>`)}
 function exSheet(x){S.exm=null;
   const n=!x,d=x||{n:'',en:'',m:MUSCLES[0],eq:EQUIP[0],an:'bench',w:20,sets:3,reps:'8-12',rest:90,how:[],alts:[]};
   sheet(`<h3>${n?'תרגיל חדש':'עריכת תרגיל'}</h3>${anim(d.an,'').replace('<svg','<svg id="ef-prev"')}

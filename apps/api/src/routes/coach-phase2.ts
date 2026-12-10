@@ -509,7 +509,8 @@ export async function coachPhase2Routes(app: FastifyInstance) {
     return withRls(req.auth!, async (c) => {
       const { rows } = await c.query(
         `SELECT id, code, name_he, name_en, muscle_group, equipment, media_start_key, media_peak_key,
-                source, credit, bodyweight, default_sets, default_reps, default_rest_sec
+                source, credit, bodyweight, default_sets, default_reps, default_rest_sec,
+                anim_key, primary_muscles, secondary_muscles
          FROM exercises
          WHERE deleted_at IS NULL AND active
            AND ($1::text IS NULL OR name_he ILIKE '%'||$1||'%' OR name_en ILIKE '%'||$1||'%')

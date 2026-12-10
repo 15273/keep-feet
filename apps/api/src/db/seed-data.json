@@ -33,7 +33,14 @@
         "דחוף למעלה עד יישור מלא של המרפקים.",
         "נשוף בזמן הדחיפה."
       ],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "chest"
+      ],
+      "secondary_muscles": [
+        "triceps",
+        "front-deltoids"
+      ]
     },
     {
       "code": "e2",
@@ -62,7 +69,14 @@
         "דחוף למעלה עד יישור המרפקים.",
         "הורד באיטיות עד מתיחה נוחה בחזה."
       ],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "chest"
+      ],
+      "secondary_muscles": [
+        "triceps",
+        "front-deltoids"
+      ]
     },
     {
       "code": "e3",
@@ -90,7 +104,11 @@
         "פשוט את המרפקים עד הסוף.",
         "חזור באיטיות למעלה עד זווית של 90 מעלות."
       ],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "triceps"
+      ],
+      "secondary_muscles": []
     },
     {
       "code": "e4",
@@ -116,7 +134,11 @@
         "הורד את המשקולת לאחור הראש בבקרה.",
         "פשוט את המרפקים והחזר למעלה."
       ],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "triceps"
+      ],
+      "secondary_muscles": []
     },
     {
       "code": "e5",
@@ -143,7 +165,14 @@
         "סחוט את השכמות בסוף התנועה.",
         "הורד בבקרה עד יישור הידיים."
       ],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "upper-back"
+      ],
+      "secondary_muscles": [
+        "biceps",
+        "lower-back"
+      ]
     },
     {
       "code": "e6",
@@ -170,7 +199,13 @@
         "משוך את המוט לחזה העליון.",
         "החזר למעלה באיטיות."
       ],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "upper-back"
+      ],
+      "secondary_muscles": [
+        "biceps"
+      ]
     },
     {
       "code": "e7",
@@ -195,7 +230,13 @@
         "כופף את המרפקים והעלה את המוט לכתפיים.",
         "עצור רגע בקצה ואז הורד באיטיות."
       ],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "biceps"
+      ],
+      "secondary_muscles": [
+        "forearm"
+      ]
     },
     {
       "code": "e8",
@@ -219,7 +260,13 @@
         "כופף מרפק אחד בכל פעם בלי להניע את הכתף.",
         "הורד באיטיות."
       ],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "biceps"
+      ],
+      "secondary_muscles": [
+        "forearm"
+      ]
     },
     {
       "code": "e9",
@@ -246,7 +293,14 @@
         "רד עם גב ישר עד ירכיים מקבילות לרצפה.",
         "דחוף דרך העקבים חזרה למעלה."
       ],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "quadriceps",
+        "gluteal"
+      ],
+      "secondary_muscles": [
+        "hamstring"
+      ]
     },
     {
       "code": "e10",
@@ -272,7 +326,14 @@
         "הורד את המוט צמוד לרגליים עד מתיחה בירכיים האחוריות.",
         "חזור למעלה בדחיפת האגן קדימה."
       ],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "hamstring",
+        "gluteal"
+      ],
+      "secondary_muscles": [
+        "lower-back"
+      ]
     },
     {
       "code": "e11",
@@ -299,7 +360,13 @@
         "דחוף את המוט למעלה עד יישור הידיים.",
         "הורד בבקרה חזרה לכתפיים."
       ],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "front-deltoids"
+      ],
+      "secondary_muscles": [
+        "triceps"
+      ]
     },
     {
       "code": "e12",
@@ -323,7 +390,11 @@
         "הרם זרוע ישרה קדימה עד גובה הכתף.",
         "הורד באיטיות בלי להתנדנד."
       ],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "front-deltoids"
+      ],
+      "secondary_muscles": []
     },
     {
       "code": "e13",
@@ -342,7 +413,14 @@
         "דחוף למעלה עד יישור המרפקים."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "chest"
+      ],
+      "secondary_muscles": [
+        "triceps",
+        "front-deltoids"
+      ]
     },
     {
       "code": "e14",
@@ -361,7 +439,13 @@
         "חזור באיטיות לנקודת ההתחלה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "chest"
+      ],
+      "secondary_muscles": [
+        "triceps"
+      ]
     },
     {
       "code": "e15",
@@ -380,7 +464,13 @@
         "סגור בקשת חזרה עד המפגש מעל החזה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "chest"
+      ],
+      "secondary_muscles": [
+        "front-deltoids"
+      ]
     },
     {
       "code": "e16",
@@ -399,7 +489,13 @@
         "עצור רגע בהצטלבות וחזור באיטיות."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "chest"
+      ],
+      "secondary_muscles": [
+        "front-deltoids"
+      ]
     },
     {
       "code": "e17",
@@ -418,7 +514,14 @@
         "דחוף חזרה למעלה עם בטן מכווצת."
       ],
       "hist": [],
-      "bodyweight": true
+      "bodyweight": true,
+      "primary_muscles": [
+        "chest"
+      ],
+      "secondary_muscles": [
+        "triceps",
+        "front-deltoids"
+      ]
     },
     {
       "code": "e18",
@@ -437,7 +540,14 @@
         "דחוף למעלה עד יישור מלא."
       ],
       "hist": [],
-      "bodyweight": true
+      "bodyweight": true,
+      "primary_muscles": [
+        "chest",
+        "triceps"
+      ],
+      "secondary_muscles": [
+        "front-deltoids"
+      ]
     },
     {
       "code": "e47",
@@ -456,7 +566,14 @@
         "הורד בשליטה עד מתיחה קלה בחזה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "chest"
+      ],
+      "secondary_muscles": [
+        "triceps",
+        "front-deltoids"
+      ]
     },
     {
       "code": "e19",
@@ -475,7 +592,13 @@
         "הורד בבקרה עד יישור הידיים."
       ],
       "hist": [],
-      "bodyweight": true
+      "bodyweight": true,
+      "primary_muscles": [
+        "upper-back"
+      ],
+      "secondary_muscles": [
+        "biceps"
+      ]
     },
     {
       "code": "e20",
@@ -494,7 +617,13 @@
         "הורד באיטיות עם מתיחה בגב."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "upper-back"
+      ],
+      "secondary_muscles": [
+        "biceps"
+      ]
     },
     {
       "code": "e21",
@@ -513,7 +642,14 @@
         "החזר לאט בלי להתכופף."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "upper-back"
+      ],
+      "secondary_muscles": [
+        "biceps",
+        "lower-back"
+      ]
     },
     {
       "code": "e22",
@@ -533,7 +669,16 @@
         "הורד בבקרה חזרה לרצפה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "lower-back",
+        "gluteal",
+        "hamstring"
+      ],
+      "secondary_muscles": [
+        "quadriceps",
+        "trapezius"
+      ]
     },
     {
       "code": "e23",
@@ -552,7 +697,13 @@
         "החזר באיטיות עד מתיחה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "upper-back"
+      ],
+      "secondary_muscles": [
+        "biceps"
+      ]
     },
     {
       "code": "e24",
@@ -571,7 +722,13 @@
         "הורד בבקרה לגובה האוזניים."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "front-deltoids"
+      ],
+      "secondary_muscles": [
+        "triceps"
+      ]
     },
     {
       "code": "e25",
@@ -590,7 +747,11 @@
         "הורד באיטיות בלי להתנדנד."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "front-deltoids"
+      ],
+      "secondary_muscles": []
     },
     {
       "code": "e26",
@@ -609,7 +770,12 @@
         "סחוט את השכמות וחזור לאט."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "back-deltoids",
+        "trapezius"
+      ],
+      "secondary_muscles": []
     },
     {
       "code": "e27",
@@ -628,7 +794,11 @@
         "עצור רגע והורד בשליטה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "trapezius"
+      ],
+      "secondary_muscles": []
     },
     {
       "code": "e28",
@@ -647,7 +817,13 @@
         "הורד באיטיות."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "biceps"
+      ],
+      "secondary_muscles": [
+        "forearm"
+      ]
     },
     {
       "code": "e29",
@@ -666,7 +842,13 @@
         "הורד לאט לפתיחה מלאה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "biceps"
+      ],
+      "secondary_muscles": [
+        "forearm"
+      ]
     },
     {
       "code": "e30",
@@ -685,7 +867,13 @@
         "הורד לאט בלי לנעול את המרפק בפתיחה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "biceps"
+      ],
+      "secondary_muscles": [
+        "forearm"
+      ]
     },
     {
       "code": "e31",
@@ -704,7 +892,11 @@
         "פשוט חזרה למעלה בלי להזיז כתפיים."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "triceps"
+      ],
+      "secondary_muscles": []
     },
     {
       "code": "e32",
@@ -723,7 +915,14 @@
         "דחוף למעלה בשליטה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "triceps",
+        "chest"
+      ],
+      "secondary_muscles": [
+        "front-deltoids"
+      ]
     },
     {
       "code": "e33",
@@ -742,7 +941,14 @@
         "דחוף דרך העקב הקדמי חזרה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "quadriceps",
+        "gluteal"
+      ],
+      "secondary_muscles": [
+        "hamstring"
+      ]
     },
     {
       "code": "e34",
@@ -761,7 +967,14 @@
         "דחוף דרך העקבים למעלה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "quadriceps",
+        "gluteal"
+      ],
+      "secondary_muscles": [
+        "hamstring"
+      ]
     },
     {
       "code": "e35",
@@ -780,7 +993,14 @@
         "דחוף בלי לנעול את הברכיים."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "quadriceps"
+      ],
+      "secondary_muscles": [
+        "gluteal",
+        "hamstring"
+      ]
     },
     {
       "code": "e36",
@@ -799,7 +1019,11 @@
         "הורד באיטיות."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "quadriceps"
+      ],
+      "secondary_muscles": []
     },
     {
       "code": "e37",
@@ -818,7 +1042,11 @@
         "הורד בשליטה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "hamstring"
+      ],
+      "secondary_muscles": []
     },
     {
       "code": "e38",
@@ -837,7 +1065,14 @@
         "דחוף למעלה דרך כל כף הרגל."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "quadriceps",
+        "gluteal"
+      ],
+      "secondary_muscles": [
+        "hamstring"
+      ]
     },
     {
       "code": "e39",
@@ -856,7 +1091,14 @@
         "דחוף דרך הרגל הקדמית."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "quadriceps",
+        "gluteal"
+      ],
+      "secondary_muscles": [
+        "hamstring"
+      ]
     },
     {
       "code": "e46",
@@ -875,7 +1117,14 @@
         "חזור למעלה בדחיפת האגן קדימה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "hamstring",
+        "gluteal"
+      ],
+      "secondary_muscles": [
+        "lower-back"
+      ]
     },
     {
       "code": "e40",
@@ -894,7 +1143,13 @@
         "כווץ ישבן בנקודה העליונה והורד לאט."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "gluteal"
+      ],
+      "secondary_muscles": [
+        "hamstring"
+      ]
     },
     {
       "code": "e41",
@@ -913,7 +1168,11 @@
         "הורד לפתיחה מלאה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "calves"
+      ],
+      "secondary_muscles": []
     },
     {
       "code": "e42",
@@ -932,7 +1191,11 @@
         "הורד לפתיחה מלאה."
       ],
       "hist": [],
-      "bodyweight": false
+      "bodyweight": false,
+      "primary_muscles": [
+        "calves"
+      ],
+      "secondary_muscles": []
     },
     {
       "code": "e43",
@@ -951,7 +1214,11 @@
         "חזור לאט בלי למשוך בצוואר."
       ],
       "hist": [],
-      "bodyweight": true
+      "bodyweight": true,
+      "primary_muscles": [
+        "abs"
+      ],
+      "secondary_muscles": []
     },
     {
       "code": "e44",
@@ -970,7 +1237,12 @@
         "נשום והחזק בלי להפיל אגן."
       ],
       "hist": [],
-      "bodyweight": true
+      "bodyweight": true,
+      "primary_muscles": [
+        "abs",
+        "obliques"
+      ],
+      "secondary_muscles": []
     },
     {
       "code": "e45",
@@ -989,7 +1261,11 @@
         "הורד בשליטה בלי להתנדנד."
       ],
       "hist": [],
-      "bodyweight": true
+      "bodyweight": true,
+      "primary_muscles": [
+        "abs"
+      ],
+      "secondary_muscles": []
     }
   ],
   "foods": [
