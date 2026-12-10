@@ -111,6 +111,6 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --bui
 
 ## Status
 
-**MVP (C1–C33 / M1–M28):** delivered end-to-end — see [docs/spec-traceability.md](docs/spec-traceability.md). Includes coach edit APIs, GDPR export/delete, security hardening, PWA offline shell, Playwright journeys, KPI checks, prod Compose + Netcup/Cloudflare docs.
+**MVP (C1–C33 / M1–M28):** delivered end-to-end — see [docs/spec-traceability.md](docs/spec-traceability.md). Includes coach edit APIs, GDPR export/delete, security hardening, PWA offline shell, Playwright journeys, KPI checks, prod Compose + Netcup/Cloudflare docs. Exercise media licensing: [docs/media-licenses.md](docs/media-licenses.md).
 
 **Later phases (provider stubs + feature flags only):** WhatsApp Business API, Israeli payments, AI nutrition, Web Push, Google/Apple login, watch steps — see [docs/integrations-owner.md](docs/integrations-owner.md).

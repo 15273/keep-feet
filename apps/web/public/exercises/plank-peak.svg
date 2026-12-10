@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" role="img" aria-label="plank peak">
+  <defs>
+    <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8FBFD"/><stop offset="1" stop-color="#E0E7EC"/></linearGradient>
+  </defs>
+  <rect width="200" height="150" fill="url(#fl)"/>
+  <rect x="0" y="132" width="200" height="18" fill="#E8EEF2"/>
+  <ellipse cx="100" cy="134" rx="64" ry="3" fill="#000" opacity=".08"/>
+  <rect x="150" y="20" width="18" height="90" rx="4" fill="#59636D"/>
+  <rect x="30" y="90" width="140" height="10" rx="5" fill="#C2CAD1"/>
+  <rect x="40" y="78" width="120" height="18" rx="9" fill="#D6DCE1"/>
+  <path d="M88 52 L60 48 L48 68" stroke="#D6DCE1" stroke-width="10" stroke-linecap="round" fill="none"/>
+    <path d="M112 52 L140 48 L152 68" stroke="#D6DCE1" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <circle cx="34" cy="86" r="10" fill="#D6DCE1"/>
+  <g><rect x="7" y="7" width="56" height="20" rx="10" fill="#fff" opacity=".94"/><circle cx="46" cy="17" r="4.2" fill="#E5473E"/><text x="38" y="21" text-anchor="end" font-size="10.5" font-weight="700" font-family="Heebo,sans-serif" fill="#2F3942">ליבה</text></g>
+  <text x="196" y="146" text-anchor="end" font-size="8" fill="#8C97A2" font-family="Heebo,sans-serif">שיא</text>
+</svg>

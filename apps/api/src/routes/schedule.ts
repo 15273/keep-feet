@@ -6,6 +6,7 @@ import { ensureClassesForRange } from "../services/classes.js";
 import { bookClass, cancelBooking } from "../services/booking.js";
 import { getActiveMembership } from "../services/membership.js";
 import { writeAudit } from "../services/audit.js";
+import { formatDateInJerusalem, todayInJerusalem } from "../lib/time.js";
 
 function requireClientId(req: { auth?: { clientId: string | null } }) {
   if (!req.auth?.clientId) throw Object.assign(new Error("not a client"), { statusCode: 403 });
@@ -13,11 +14,11 @@ function requireClientId(req: { auth?: { clientId: string | null } }) {
 }
 
 function rangeFromQuery(from?: string, days = 14) {
-  const start = from ? new Date(from + "T12:00:00Z") : new Date();
-  const end = new Date(start);
-  end.setUTCDate(start.getUTCDate() + days - 1);
+  const startYmd = from && /^\d{4}-\d{2}-\d{2}$/.test(from) ? from : todayInJerusalem();
+  const [y, m, d] = startYmd.split("-").map(Number);
+  const end = new Date(Date.UTC(y, m - 1, d + days - 1, 12, 0, 0));
   return {
-    from: start.toISOString().slice(0, 10),
+    from: startYmd,
     to: end.toISOString().slice(0, 10),
   };
 }
@@ -90,7 +91,7 @@ export async function scheduleRoutes(app: FastifyInstance) {
             : null,
           classes: classes.map((cl) => ({
             id: cl.id,
-            date: String(cl.class_date).slice(0, 10),
+            date: formatDateInJerusalem(cl.class_date),
             time: String(cl.starts_at).slice(0, 5),
             type: cl.class_type,
             coach: cl.coach_name,
@@ -225,7 +226,15 @@ export async function scheduleRoutes(app: FastifyInstance) {
            ORDER BY cl.class_date, cl.starts_at`,
           [from, to],
         );
-        return { from, to, classes: rows };
+        return {
+          from,
+          to,
+          classes: rows.map((cl) => ({
+            ...cl,
+            class_date: formatDateInJerusalem(cl.class_date),
+            starts_at: String(cl.starts_at).slice(0, 8),
+          })),
+        };
       });
     },
   );

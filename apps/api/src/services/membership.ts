@@ -1,4 +1,5 @@
 import type { DbClient } from "../db/pool.js";
+import { formatDateInJerusalem, todayInJerusalem } from "../lib/time.js";
 
 export type MembershipView = {
   id: string;
@@ -42,12 +43,16 @@ export async function getActiveMembership(
   );
   if (!rows.length) return null;
   const m = rows[0];
+  const today = todayInJerusalem();
+  const endYmd = m.ends_at ? formatDateInJerusalem(m.ends_at) : null;
   const expired =
     m.status === "expired" ||
     m.status === "cancelled" ||
-    (m.ends_at && new Date(m.ends_at) < new Date(new Date().toISOString().slice(0, 10)));
+    (!!endYmd && endYmd < today);
   return {
     ...m,
+    starts_at: m.starts_at ? formatDateInJerusalem(m.starts_at) : m.starts_at,
+    ends_at: endYmd,
     expired: !!expired,
     active: !expired && m.status === "active",
   };

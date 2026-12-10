@@ -1,4 +1,5 @@
 import type { DbClient } from "../db/pool.js";
+import { formatDateInJerusalem, jerusalemDateTime, jerusalemWeekBounds } from "../lib/time.js";
 import { getActiveMembership, membershipInactiveMessage } from "./membership.js";
 import { notifyCoach } from "./notifications.js";
 import { notifyUser } from "./notifications.js";
@@ -8,8 +9,7 @@ export type BookResult =
   | { ok: false; code: string; message: string };
 
 function classDateTime(classDate: string, startsAt: string): Date {
-  const t = String(startsAt).slice(0, 8);
-  return new Date(`${classDate}T${t.length === 5 ? t + ":00" : t}`);
+  return jerusalemDateTime(classDate, startsAt);
 }
 
 async function countBookings(
@@ -54,7 +54,19 @@ export async function checkPlanLimits(
     }
   }
   if (m.limit_per_week && m.limit_per_week > 0) {
-    const weekN = await countBookings(c, clientId, { weekOf: classDate });
+    // Israel week is Sunday–Saturday (not Postgres date_trunc Monday week)
+    const { start, end } = jerusalemWeekBounds(classDate);
+    const { rows: weekRows } = await c.query(
+      `SELECT COUNT(*)::int AS n
+       FROM bookings b
+       JOIN classes cl ON cl.id = b.class_id
+       WHERE b.client_id=$1
+         AND b.status IN ('confirmed','attended')
+         AND b.deleted_at IS NULL
+         AND cl.class_date >= $2::date AND cl.class_date <= $3::date`,
+      [clientId, start, end],
+    );
+    const weekN = weekRows[0]?.n ?? 0;
     if (weekN >= m.limit_per_week) {
       return `הגעת למכסה של ${m.limit_per_week} שיעורים בשבוע. אפשר לשדרג בחנות.`;
     }
@@ -82,6 +94,8 @@ export async function bookClass(
   c: DbClient,
   opts: { clientId: string; classId: string; preferWaitlist?: boolean },
 ): Promise<BookResult> {
+  // Advisory lock (works under RLS; SELECT … FOR UPDATE does not for clients)
+  await c.query(`SELECT pg_advisory_xact_lock(hashtext($1::text))`, [opts.classId]);
   const { rows: classes } = await c.query(
     `SELECT * FROM classes WHERE id=$1 AND deleted_at IS NULL`,
     [opts.classId],
@@ -90,11 +104,8 @@ export async function bookClass(
   if (!cl) return { ok: false, code: "not_found", message: "השיעור לא נמצא" };
   if (cl.cancelled) return { ok: false, code: "cancelled", message: "השיעור בוטל" };
 
-  const classDateEarly =
-    cl.class_date instanceof Date
-      ? cl.class_date.toISOString().slice(0, 10)
-      : String(cl.class_date).slice(0, 10);
-  const when = classDateTime(classDateEarly, String(cl.starts_at));
+  const classDate = formatDateInJerusalem(cl.class_date);
+  const when = classDateTime(classDate, String(cl.starts_at));
   if (when.getTime() < Date.now()) {
     return { ok: false, code: "past", message: "לא ניתן להירשם לשיעור שעבר" };
   }
@@ -111,10 +122,6 @@ export async function bookClass(
     };
   }
 
-  const classDate =
-    cl.class_date instanceof Date
-      ? cl.class_date.toISOString().slice(0, 10)
-      : String(cl.class_date).slice(0, 10);
   const limitMsg = await checkPlanLimits(c, opts.clientId, classDate);
   if (limitMsg) return { ok: false, code: "plan_limit", message: limitMsg };
 
@@ -167,7 +174,7 @@ export async function bookClass(
     [opts.clientId],
   );
   const time = String(cl.starts_at).slice(0, 5);
-  const date = String(cl.class_date).slice(0, 10);
+  const date = classDate;
   await notifyCoach(c, {
     clientId: opts.clientId,
     type: status === "waitlist" ? "book" : "book",
@@ -197,7 +204,7 @@ export async function cancelBooking(
   if (!b) return { ok: false, code: "not_found", message: "ההרשמה לא נמצאה" };
   if (b.status === "cancelled") return { ok: true, bookingId: b.id, status: "waitlist" };
 
-  const when = classDateTime(String(b.class_date).slice(0, 10), String(b.starts_at));
+  const when = classDateTime(formatDateInJerusalem(b.class_date), String(b.starts_at));
   const cutoffMin = Number(b.cancel_cutoff_minutes) || 60;
   const cutoffAt = when.getTime() - cutoffMin * 60_000;
   if (Date.now() > cutoffAt && b.status === "confirmed") {
@@ -244,11 +251,12 @@ export async function cancelBooking(
   return { ok: true, bookingId: b.id, status: "waitlist", promoted };
 }
 
-/** Promote earliest waitlisted booking into a free confirmed spot; notify client. */
+/** Promote earliest eligible waitlisted booking into a free confirmed spot; notify client. */
 export async function promoteWaitlist(
   c: DbClient,
   classId: string,
 ): Promise<string | null> {
+  await c.query(`SELECT pg_advisory_xact_lock(hashtext($1::text))`, [classId]);
   const { rows: counts } = await c.query(
     `SELECT cl.capacity,
             (SELECT COUNT(*)::int FROM bookings WHERE class_id=cl.id AND status='confirmed' AND deleted_at IS NULL) AS confirmed
@@ -265,39 +273,40 @@ export async function promoteWaitlist(
      JOIN users u ON u.id = c2.user_id
      JOIN classes cl ON cl.id = b.class_id
      WHERE b.class_id=$1 AND b.status='waitlist' AND b.deleted_at IS NULL
-     ORDER BY b.created_at ASC
-     LIMIT 1`,
+     ORDER BY b.created_at ASC`,
     [classId],
   );
-  const w = waiting[0];
-  if (!w) return null;
 
-  const limitMsg = await checkPlanLimits(c, w.client_id, String(w.class_date).slice(0, 10));
-  if (limitMsg) {
-    // skip this client; try next by marking temporarily — leave on waitlist
-    return null;
+  for (const w of waiting) {
+    const classDate = formatDateInJerusalem(w.class_date);
+    const limitMsg = await checkPlanLimits(c, w.client_id, classDate);
+    if (limitMsg) {
+      // Plan/membership blocks this client — leave on waitlist, try the next person
+      continue;
+    }
+
+    await c.query(`UPDATE bookings SET status='confirmed' WHERE id=$1`, [w.id]);
+    const m = await getActiveMembership(c, w.client_id);
+    if (m?.plan_kind === "punch" && m.entries_left != null) {
+      await c.query(
+        `UPDATE memberships SET entries_left = GREATEST(entries_left - 1, 0) WHERE id=$1`,
+        [m.id],
+      );
+    }
+
+    const time = String(w.starts_at).slice(0, 5);
+    await notifyUser(c, {
+      userId: w.user_id,
+      clientId: w.client_id,
+      type: "book",
+      title: "התפנה מקום",
+      body: `התפנה מקום בשיעור ${time} ב-${classDate} — נרשמת אוטומטית מרשימת ההמתנה.`,
+      linkEntityType: "booking",
+      linkEntityId: w.id,
+    });
+
+    return w.id as string;
   }
 
-  await c.query(`UPDATE bookings SET status='confirmed' WHERE id=$1`, [w.id]);
-  const m = await getActiveMembership(c, w.client_id);
-  if (m?.plan_kind === "punch" && m.entries_left != null) {
-    await c.query(
-      `UPDATE memberships SET entries_left = GREATEST(entries_left - 1, 0) WHERE id=$1`,
-      [m.id],
-    );
-  }
-
-  const time = String(w.starts_at).slice(0, 5);
-  const date = String(w.class_date).slice(0, 10);
-  await notifyUser(c, {
-    userId: w.user_id,
-    clientId: w.client_id,
-    type: "book",
-    title: "התפנה מקום",
-    body: `התפנה מקום בשיעור ${time} ב-${date} — נרשמת אוטומטית מרשימת ההמתנה.`,
-    linkEntityType: "booking",
-    linkEntityId: w.id,
-  });
-
-  return w.id as string;
+  return null;
 }

@@ -13,11 +13,12 @@
 .auth-card h1{margin:0;font-size:22px}
 .auth-card p{margin:0;color:var(--muted,#8C97A2);font-size:13.5px}
 .auth-card .field{display:flex;flex-direction:column;gap:6px}
-.auth-card label{font-size:13px;color:var(--muted,#8C97A2)}
+.auth-card label{font-size:13px;color:#A3AEB8}
 .auth-card input{
   border:1px solid var(--line,#2E343B);background:var(--surface2,#262B31);border-radius:12px;
-  padding:12px 14px;direction:ltr;text-align:left;
+  padding:12px 14px;direction:ltr;text-align:left;min-height:44px;
 }
-.auth-card .btn{width:100%}
-.auth-hint{font-size:12px;color:var(--muted,#8C97A2);line-height:1.4}
+.auth-card .btn{width:100%;min-height:44px}
+.auth-hint{font-size:12px;color:#A3AEB8;line-height:1.4}
 .auth-error{color:var(--bad,#E5594F);font-size:13px;min-height:1.2em}
+.auth-card input:focus-visible{outline:2px solid var(--accent,#3AAE9B);outline-offset:2px}

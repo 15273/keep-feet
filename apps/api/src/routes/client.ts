@@ -9,6 +9,7 @@ import { putPrivateObject, signedPrivateGetUrl, publicObjectUrl } from "../lib/s
 import { parseMealText, suggestFoodAlternatives } from "../services/food-parse.js";
 import { getActiveMembership } from "../services/membership.js";
 import { writeAudit } from "../services/audit.js";
+import { formatDateInJerusalem, todayInJerusalem } from "../lib/time.js";
 
 function requireClientId(req: { auth?: { clientId: string | null; role: string } }) {
   if (!req.auth?.clientId) throw Object.assign(new Error("not a client"), { statusCode: 403 });
@@ -43,7 +44,7 @@ export async function clientRoutes(app: FastifyInstance) {
         [clientId],
       );
 
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayInJerusalem();
       const { rows: eaten } = await c.query(
         `SELECT COALESCE(SUM(kcal),0)::float AS k,
                 COALESCE(SUM(protein),0)::float AS p,
@@ -71,17 +72,19 @@ export async function clientRoutes(app: FastifyInstance) {
         `SELECT brand_name, logo_key FROM gym_settings WHERE id=1`,
       );
 
+      // Israel week = Sunday–Saturday (EXTRACT(DOW): 0=Sunday)
       const { rows: weekWorkouts } = await c.query(
         `SELECT COUNT(*)::int AS n FROM workout_logs
          WHERE client_id=$1 AND finished_at IS NOT NULL AND deleted_at IS NULL
-           AND logged_on >= date_trunc('week', CURRENT_DATE)::date`,
+           AND logged_on >= (CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::int)::date`,
         [clientId],
       );
       const { rows: nextProg } = await c.query(
-        `SELECT id, name, day_label, sort_order, status
-         FROM programs
-         WHERE client_id=$1 AND deleted_at IS NULL AND status IN ('todo','active')
-         ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END, sort_order
+        `SELECT p.id, p.name, p.day_label, p.sort_order, p.status,
+                (SELECT COUNT(*)::int FROM program_exercises pe WHERE pe.program_id=p.id) AS ex_count
+         FROM programs p
+         WHERE p.client_id=$1 AND p.deleted_at IS NULL AND p.status IN ('todo','active')
+         ORDER BY CASE p.status WHEN 'active' THEN 0 ELSE 1 END, p.sort_order
          LIMIT 1`,
         [clientId],
       );
@@ -139,13 +142,14 @@ export async function clientRoutes(app: FastifyInstance) {
               name: nextProg[0].name,
               dayLabel: nextProg[0].day_label,
               status: nextProg[0].status,
+              exCount: Number(nextProg[0].ex_count) || 0,
             }
           : null,
         nextClass: nextClass[0]
           ? {
               id: nextClass[0].id,
-              date: nextClass[0].class_date,
-              startsAt: nextClass[0].starts_at,
+              date: formatDateInJerusalem(nextClass[0].class_date),
+              startsAt: String(nextClass[0].starts_at).slice(0, 5),
               type: nextClass[0].class_type,
               coach: nextClass[0].coach_name,
               bookingId: nextClass[0].booking_id,
@@ -421,7 +425,7 @@ export async function clientRoutes(app: FastifyInstance) {
         out.push({ ...meal, items: withAlts });
       }
       const { rows: cl } = await c.query(`SELECT * FROM clients WHERE id=$1`, [clientId]);
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayInJerusalem();
       const { rows: eaten } = await c.query(
         `SELECT * FROM food_logs WHERE client_id=$1 AND logged_on=$2 AND deleted_at IS NULL ORDER BY created_at`,
         [clientId, today],

@@ -21,7 +21,16 @@ export type Avivfit = {
     imp?: unknown;
     weeklySummaries?: unknown;
     apiCoachClasses?: unknown;
-    liveHome?: unknown;
+    liveHome?: {
+      stepsYesterday?: number;
+      todayNutrition?: unknown;
+      targets?: unknown;
+      workoutsThisWeek?: number;
+      workoutsPlan?: number;
+      nextWorkout?: unknown;
+      nextClass?: [string, string];
+      nextClassMeta?: string;
+    };
     hideRoleSwitch?: boolean;
   };
   MEALS: Array<{
