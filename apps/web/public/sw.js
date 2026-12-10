@@ -1,5 +1,5 @@
 /* AVIVFIT offline shell — precache app shell; cache-first /assets/*; network-first pages */
-const CACHE = "avivfit-shell-v4";
+const CACHE = "avivfit-shell-v5";
 const PRECACHE = [
   "/",
   "/index.html",
@@ -7,6 +7,7 @@ const PRECACHE = [
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/logo.svg",
+  "/exercises/oed/catalog.json",
   "/exercises/everkinetic/catalog.json",
 ];
 

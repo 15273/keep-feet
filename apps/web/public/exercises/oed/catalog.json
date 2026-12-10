@@ -1,0 +1,1834 @@
+{
+  "source": "https://github.com/laurentwu/open-exercises-dataset",
+  "license": "CC-BY-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+  "modifications": "Self-hosted WebP copies plus extracted first-frame stills for prefers-reduced-motion. May be resized/recompressed for PWA delivery. Original files carry OpenAI C2PA trainedAlgorithmicMedia provenance metadata (AI-generated).",
+  "byCode": {
+    "e1": {
+      "provider": "oed",
+      "oedId": "barbell-bench-press",
+      "title": "Barbell Bench Press",
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts",
+          "triceps"
+        ]
+      },
+      "src": "/exercises/oed/barbell-bench-press.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-bench-press-still.webp"
+    },
+    "e2": {
+      "provider": "oed",
+      "oedId": "dumbbell-incline-bench-press",
+      "title": "Dumbbell Incline Bench Press",
+      "equipment": [
+        "adjustable-bench",
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts",
+          "triceps"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-incline-bench-press.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-incline-bench-press-still.webp"
+    },
+    "e3": {
+      "provider": "oed",
+      "oedId": "cable-triceps-pushdown",
+      "title": "Cable Triceps Pushdown",
+      "equipment": [
+        "cable-machine"
+      ],
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": []
+      },
+      "src": "/exercises/oed/cable-triceps-pushdown.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/cable-triceps-pushdown-still.webp"
+    },
+    "e4": {
+      "provider": "oed",
+      "oedId": "dumbbell-overhead-triceps-extension",
+      "title": "Dumbbell Overhead Triceps Extension",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": []
+      },
+      "src": "/exercises/oed/dumbbell-overhead-triceps-extension.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-overhead-triceps-extension-still.webp"
+    },
+    "e5": {
+      "provider": "oed",
+      "oedId": "barbell-bent-over-row",
+      "title": "Barbell Bent-Over Row",
+      "equipment": [
+        "barbell"
+      ],
+      "muscles": {
+        "primary": [
+          "lats",
+          "upper-back"
+        ],
+        "secondary": [
+          "biceps",
+          "lower-back",
+          "rear-delts"
+        ]
+      },
+      "src": "/exercises/oed/barbell-bent-over-row.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-bent-over-row-still.webp"
+    },
+    "e6": {
+      "provider": "oed",
+      "oedId": "lat-pulldown",
+      "title": "Lat Pulldown",
+      "equipment": [
+        "cable-machine"
+      ],
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "biceps",
+          "forearms",
+          "upper-back"
+        ]
+      },
+      "src": "/exercises/oed/lat-pulldown.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/lat-pulldown-still.webp"
+    },
+    "e7": {
+      "provider": "oed",
+      "oedId": "barbell-curl",
+      "title": "Barbell Curl",
+      "equipment": [
+        "barbell"
+      ],
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ]
+      },
+      "src": "/exercises/oed/barbell-curl.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-curl-still.webp"
+    },
+    "e8": {
+      "provider": "oed",
+      "oedId": "dumbbell-curl",
+      "title": "Dumbbell Curl",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-curl.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-curl-still.webp"
+    },
+    "e9": {
+      "provider": "oed",
+      "oedId": "barbell-back-squat",
+      "title": "Barbell Back Squat",
+      "equipment": [
+        "barbell"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "quads"
+        ],
+        "secondary": [
+          "adductors",
+          "lower-back"
+        ]
+      },
+      "src": "/exercises/oed/barbell-back-squat.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-back-squat-still.webp"
+    },
+    "e10": {
+      "provider": "oed",
+      "oedId": "barbell-romanian-deadlift",
+      "title": "Barbell Romanian Deadlift",
+      "equipment": [
+        "barbell"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "hamstrings"
+        ],
+        "secondary": [
+          "forearms",
+          "lower-back"
+        ]
+      },
+      "src": "/exercises/oed/barbell-romanian-deadlift.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-romanian-deadlift-still.webp"
+    },
+    "e11": {
+      "provider": "oed",
+      "oedId": "barbell-overhead-press",
+      "title": "Barbell Overhead Press",
+      "equipment": [
+        "barbell"
+      ],
+      "muscles": {
+        "primary": [
+          "front-delts",
+          "side-delts"
+        ],
+        "secondary": [
+          "traps",
+          "triceps"
+        ]
+      },
+      "src": "/exercises/oed/barbell-overhead-press.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-overhead-press-still.webp"
+    },
+    "e12": {
+      "provider": "oed",
+      "oedId": "dumbbell-front-raise",
+      "title": "Dumbbell Front Raise",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "front-delts"
+        ],
+        "secondary": [
+          "chest"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-front-raise.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-front-raise-still.webp"
+    },
+    "e13": {
+      "provider": "oed",
+      "oedId": "barbell-incline-bench-press",
+      "title": "Barbell Incline Bench Press",
+      "equipment": [
+        "adjustable-bench",
+        "barbell"
+      ],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts",
+          "triceps"
+        ]
+      },
+      "src": "/exercises/oed/barbell-incline-bench-press.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-incline-bench-press-still.webp"
+    },
+    "e14": {
+      "provider": "oed",
+      "oedId": "machine-chest-press",
+      "title": "Machine Chest Press",
+      "equipment": [
+        "machine"
+      ],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts",
+          "triceps"
+        ]
+      },
+      "src": "/exercises/oed/machine-chest-press.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/machine-chest-press-still.webp"
+    },
+    "e15": {
+      "provider": "oed",
+      "oedId": "dumbbell-fly",
+      "title": "Dumbbell Fly",
+      "equipment": [
+        "bench",
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-fly.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-fly-still.webp"
+    },
+    "e16": {
+      "provider": "oed",
+      "oedId": "cable-standing-chest-fly",
+      "title": "Cable Standing Chest Fly",
+      "equipment": [
+        "cable-machine"
+      ],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts"
+        ]
+      },
+      "src": "/exercises/oed/cable-standing-chest-fly.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/cable-standing-chest-fly-still.webp"
+    },
+    "e17": {
+      "provider": "oed",
+      "oedId": "push-up",
+      "title": "Push-Up",
+      "equipment": [],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts",
+          "triceps"
+        ]
+      },
+      "src": "/exercises/oed/push-up.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/push-up-still.webp"
+    },
+    "e18": {
+      "provider": "oed",
+      "oedId": "chest-dip",
+      "title": "Chest Dip",
+      "equipment": [
+        "dip-station"
+      ],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts",
+          "triceps"
+        ]
+      },
+      "src": "/exercises/oed/chest-dip.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/chest-dip-still.webp"
+    },
+    "e47": {
+      "provider": "oed",
+      "oedId": "dumbbell-bench-press",
+      "title": "Dumbbell Bench Press",
+      "equipment": [
+        "bench",
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts",
+          "triceps"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-bench-press.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-bench-press-still.webp"
+    },
+    "e19": {
+      "provider": "oed",
+      "oedId": "pull-up",
+      "title": "Pull-Up",
+      "equipment": [
+        "pull-up-bar"
+      ],
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "biceps",
+          "forearms",
+          "upper-back"
+        ]
+      },
+      "src": "/exercises/oed/pull-up.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/pull-up-still.webp"
+    },
+    "e20": {
+      "provider": "oed",
+      "oedId": "dumbbell-single-arm-row",
+      "title": "Dumbbell Single-Arm Row",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "lats",
+          "upper-back"
+        ],
+        "secondary": [
+          "biceps",
+          "forearms",
+          "lower-back",
+          "rear-delts"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-single-arm-row.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-single-arm-row-still.webp"
+    },
+    "e21": {
+      "provider": "oed",
+      "oedId": "cable-seated-row",
+      "title": "Cable Seated Row",
+      "equipment": [
+        "cable-machine"
+      ],
+      "muscles": {
+        "primary": [
+          "lats",
+          "upper-back"
+        ],
+        "secondary": [
+          "biceps",
+          "rear-delts"
+        ]
+      },
+      "src": "/exercises/oed/cable-seated-row.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/cable-seated-row-still.webp"
+    },
+    "e22": {
+      "provider": "oed",
+      "oedId": "barbell-deadlift",
+      "title": "Barbell Deadlift",
+      "equipment": [
+        "barbell"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "hamstrings"
+        ],
+        "secondary": [
+          "forearms",
+          "lower-back",
+          "quads",
+          "traps"
+        ]
+      },
+      "src": "/exercises/oed/barbell-deadlift.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-deadlift-still.webp"
+    },
+    "e23": {
+      "provider": "oed",
+      "oedId": "neutral-grip-lat-pulldown",
+      "title": "Neutral-Grip Lat Pulldown",
+      "equipment": [
+        "cable-machine"
+      ],
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "biceps",
+          "forearms",
+          "upper-back"
+        ]
+      },
+      "src": "/exercises/oed/neutral-grip-lat-pulldown.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/neutral-grip-lat-pulldown-still.webp"
+    },
+    "e24": {
+      "provider": "oed",
+      "oedId": "dumbbell-shoulder-press",
+      "title": "Dumbbell Shoulder Press",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "front-delts",
+          "side-delts"
+        ],
+        "secondary": [
+          "traps",
+          "triceps"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-shoulder-press.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-shoulder-press-still.webp"
+    },
+    "e25": {
+      "provider": "oed",
+      "oedId": "dumbbell-lateral-raise",
+      "title": "Dumbbell Lateral Raise",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "side-delts"
+        ],
+        "secondary": [
+          "front-delts",
+          "traps"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-lateral-raise.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-lateral-raise-still.webp"
+    },
+    "e26": {
+      "provider": "oed",
+      "oedId": "cable-face-pull",
+      "title": "Cable Face Pull",
+      "equipment": [
+        "cable-machine"
+      ],
+      "muscles": {
+        "primary": [
+          "rear-delts",
+          "rotator-cuff",
+          "upper-back"
+        ],
+        "secondary": [
+          "biceps",
+          "traps"
+        ]
+      },
+      "src": "/exercises/oed/cable-face-pull.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/cable-face-pull-still.webp"
+    },
+    "e27": {
+      "provider": "oed",
+      "oedId": "dumbbell-shrug",
+      "title": "Dumbbell Shrug",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "traps"
+        ],
+        "secondary": [
+          "forearms"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-shrug.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-shrug-still.webp"
+    },
+    "e28": {
+      "provider": "oed",
+      "oedId": "dumbbell-hammer-curl",
+      "title": "Dumbbell Hammer Curl",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "biceps",
+          "forearms"
+        ],
+        "secondary": []
+      },
+      "src": "/exercises/oed/dumbbell-hammer-curl.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-hammer-curl-still.webp"
+    },
+    "e29": {
+      "provider": "oed",
+      "oedId": "cable-curl",
+      "title": "Cable Curl",
+      "equipment": [
+        "cable-machine"
+      ],
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ]
+      },
+      "src": "/exercises/oed/cable-curl.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/cable-curl-still.webp"
+    },
+    "e30": {
+      "provider": "oed",
+      "oedId": "barbell-preacher-curl",
+      "title": "Barbell Preacher Curl",
+      "equipment": [
+        "barbell",
+        "preacher-bench"
+      ],
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ]
+      },
+      "src": "/exercises/oed/barbell-preacher-curl.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-preacher-curl-still.webp"
+    },
+    "e31": {
+      "provider": "oed",
+      "oedId": "barbell-lying-triceps-extension",
+      "title": "Barbell Lying Triceps Extension",
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": []
+      },
+      "src": "/exercises/oed/barbell-lying-triceps-extension.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-lying-triceps-extension-still.webp"
+    },
+    "e32": {
+      "provider": "oed",
+      "oedId": "barbell-close-grip-bench-press",
+      "title": "Barbell Close-Grip Bench Press",
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "muscles": {
+        "primary": [
+          "chest",
+          "triceps"
+        ],
+        "secondary": [
+          "front-delts"
+        ]
+      },
+      "src": "/exercises/oed/barbell-close-grip-bench-press.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-close-grip-bench-press-still.webp"
+    },
+    "e33": {
+      "provider": "oed",
+      "oedId": "dumbbell-forward-lunge",
+      "title": "Dumbbell Forward Lunge",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "quads"
+        ],
+        "secondary": [
+          "adductors",
+          "hamstrings"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-forward-lunge.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-forward-lunge-still.webp"
+    },
+    "e34": {
+      "provider": "oed",
+      "oedId": "dumbbell-goblet-squat",
+      "title": "Dumbbell Goblet Squat",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "quads"
+        ],
+        "secondary": [
+          "adductors"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-goblet-squat.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-goblet-squat-still.webp"
+    },
+    "e35": {
+      "provider": "oed",
+      "oedId": "leg-press",
+      "title": "Leg Press",
+      "equipment": [
+        "machine"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "quads"
+        ],
+        "secondary": [
+          "adductors",
+          "hamstrings"
+        ]
+      },
+      "src": "/exercises/oed/leg-press.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/leg-press-still.webp"
+    },
+    "e36": {
+      "provider": "oed",
+      "oedId": "leg-extension",
+      "title": "Leg Extension",
+      "equipment": [
+        "machine"
+      ],
+      "muscles": {
+        "primary": [
+          "quads"
+        ],
+        "secondary": []
+      },
+      "src": "/exercises/oed/leg-extension.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/leg-extension-still.webp"
+    },
+    "e37": {
+      "provider": "oed",
+      "oedId": "lying-leg-curl",
+      "title": "Lying Leg Curl",
+      "equipment": [
+        "machine"
+      ],
+      "muscles": {
+        "primary": [
+          "hamstrings"
+        ],
+        "secondary": [
+          "calves"
+        ]
+      },
+      "src": "/exercises/oed/lying-leg-curl.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/lying-leg-curl-still.webp"
+    },
+    "e38": {
+      "provider": "oed",
+      "oedId": "barbell-front-squat",
+      "title": "Barbell Front Squat",
+      "equipment": [
+        "barbell"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "quads"
+        ],
+        "secondary": [
+          "adductors",
+          "upper-back"
+        ]
+      },
+      "src": "/exercises/oed/barbell-front-squat.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-front-squat-still.webp"
+    },
+    "e39": {
+      "provider": "oed",
+      "oedId": "bulgarian-split-squat",
+      "title": "Bulgarian Split Squat",
+      "equipment": [
+        "bench"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "quads"
+        ],
+        "secondary": [
+          "adductors",
+          "hamstrings"
+        ]
+      },
+      "src": "/exercises/oed/bulgarian-split-squat.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/bulgarian-split-squat-still.webp"
+    },
+    "e46": {
+      "provider": "oed",
+      "oedId": "dumbbell-romanian-deadlift",
+      "title": "Dumbbell Romanian Deadlift",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "hamstrings"
+        ],
+        "secondary": [
+          "forearms",
+          "lower-back"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-romanian-deadlift.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-romanian-deadlift-still.webp"
+    },
+    "e40": {
+      "provider": "oed",
+      "oedId": "barbell-hip-thrust",
+      "title": "Barbell Hip Thrust",
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes"
+        ],
+        "secondary": [
+          "hamstrings"
+        ]
+      },
+      "src": "/exercises/oed/barbell-hip-thrust.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-hip-thrust-still.webp"
+    },
+    "e41": {
+      "provider": "oed",
+      "oedId": "machine-standing-calf-raise",
+      "title": "Machine Standing Calf Raise",
+      "equipment": [
+        "machine"
+      ],
+      "muscles": {
+        "primary": [
+          "calves"
+        ],
+        "secondary": []
+      },
+      "src": "/exercises/oed/machine-standing-calf-raise.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/machine-standing-calf-raise-still.webp"
+    },
+    "e42": {
+      "provider": "oed",
+      "oedId": "dumbbell-standing-calf-raise",
+      "title": "Dumbbell Standing Calf Raise",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "calves"
+        ],
+        "secondary": []
+      },
+      "src": "/exercises/oed/dumbbell-standing-calf-raise.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-standing-calf-raise-still.webp"
+    },
+    "e43": {
+      "provider": "oed",
+      "oedId": "crunch",
+      "title": "Crunch",
+      "equipment": [],
+      "muscles": {
+        "primary": [
+          "abs"
+        ],
+        "secondary": [
+          "obliques"
+        ]
+      },
+      "src": "/exercises/oed/crunch.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/crunch-still.webp"
+    },
+    "e44": {
+      "provider": "oed",
+      "oedId": "plank",
+      "title": "Plank",
+      "equipment": [],
+      "muscles": {
+        "primary": [
+          "abs"
+        ],
+        "secondary": [
+          "glutes",
+          "obliques",
+          "serratus"
+        ]
+      },
+      "src": "/exercises/oed/plank.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/plank-still.webp"
+    },
+    "e45": {
+      "provider": "oed",
+      "oedId": "hanging-leg-raise",
+      "title": "Hanging Leg Raise",
+      "equipment": [
+        "pull-up-bar"
+      ],
+      "muscles": {
+        "primary": [
+          "abs"
+        ],
+        "secondary": [
+          "hip-flexors"
+        ]
+      },
+      "src": "/exercises/oed/hanging-leg-raise.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/hanging-leg-raise-still.webp"
+    }
+  },
+  "byAnim": {
+    "bench": {
+      "provider": "oed",
+      "oedId": "barbell-bench-press",
+      "title": "Barbell Bench Press",
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts",
+          "triceps"
+        ]
+      },
+      "src": "/exercises/oed/barbell-bench-press.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-bench-press-still.webp"
+    },
+    "incline": {
+      "provider": "oed",
+      "oedId": "dumbbell-incline-bench-press",
+      "title": "Dumbbell Incline Bench Press",
+      "equipment": [
+        "adjustable-bench",
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts",
+          "triceps"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-incline-bench-press.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-incline-bench-press-still.webp"
+    },
+    "pushdown": {
+      "provider": "oed",
+      "oedId": "cable-triceps-pushdown",
+      "title": "Cable Triceps Pushdown",
+      "equipment": [
+        "cable-machine"
+      ],
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": []
+      },
+      "src": "/exercises/oed/cable-triceps-pushdown.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/cable-triceps-pushdown-still.webp"
+    },
+    "ovext": {
+      "provider": "oed",
+      "oedId": "dumbbell-overhead-triceps-extension",
+      "title": "Dumbbell Overhead Triceps Extension",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": []
+      },
+      "src": "/exercises/oed/dumbbell-overhead-triceps-extension.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-overhead-triceps-extension-still.webp"
+    },
+    "row": {
+      "provider": "oed",
+      "oedId": "barbell-bent-over-row",
+      "title": "Barbell Bent-Over Row",
+      "equipment": [
+        "barbell"
+      ],
+      "muscles": {
+        "primary": [
+          "lats",
+          "upper-back"
+        ],
+        "secondary": [
+          "biceps",
+          "lower-back",
+          "rear-delts"
+        ]
+      },
+      "src": "/exercises/oed/barbell-bent-over-row.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-bent-over-row-still.webp"
+    },
+    "pulldown": {
+      "provider": "oed",
+      "oedId": "lat-pulldown",
+      "title": "Lat Pulldown",
+      "equipment": [
+        "cable-machine"
+      ],
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "biceps",
+          "forearms",
+          "upper-back"
+        ]
+      },
+      "src": "/exercises/oed/lat-pulldown.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/lat-pulldown-still.webp"
+    },
+    "curl": {
+      "provider": "oed",
+      "oedId": "barbell-curl",
+      "title": "Barbell Curl",
+      "equipment": [
+        "barbell"
+      ],
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ]
+      },
+      "src": "/exercises/oed/barbell-curl.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-curl-still.webp"
+    },
+    "squat": {
+      "provider": "oed",
+      "oedId": "barbell-back-squat",
+      "title": "Barbell Back Squat",
+      "equipment": [
+        "barbell"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "quads"
+        ],
+        "secondary": [
+          "adductors",
+          "lower-back"
+        ]
+      },
+      "src": "/exercises/oed/barbell-back-squat.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-back-squat-still.webp"
+    },
+    "rdl": {
+      "provider": "oed",
+      "oedId": "barbell-romanian-deadlift",
+      "title": "Barbell Romanian Deadlift",
+      "equipment": [
+        "barbell"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "hamstrings"
+        ],
+        "secondary": [
+          "forearms",
+          "lower-back"
+        ]
+      },
+      "src": "/exercises/oed/barbell-romanian-deadlift.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-romanian-deadlift-still.webp"
+    },
+    "ohp": {
+      "provider": "oed",
+      "oedId": "barbell-overhead-press",
+      "title": "Barbell Overhead Press",
+      "equipment": [
+        "barbell"
+      ],
+      "muscles": {
+        "primary": [
+          "front-delts",
+          "side-delts"
+        ],
+        "secondary": [
+          "traps",
+          "triceps"
+        ]
+      },
+      "src": "/exercises/oed/barbell-overhead-press.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-overhead-press-still.webp"
+    },
+    "fraise": {
+      "provider": "oed",
+      "oedId": "dumbbell-front-raise",
+      "title": "Dumbbell Front Raise",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "front-delts"
+        ],
+        "secondary": [
+          "chest"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-front-raise.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-front-raise-still.webp"
+    },
+    "chestfly": {
+      "provider": "oed",
+      "oedId": "dumbbell-fly",
+      "title": "Dumbbell Fly",
+      "equipment": [
+        "bench",
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-fly.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-fly-still.webp"
+    },
+    "cablefly": {
+      "provider": "oed",
+      "oedId": "cable-standing-chest-fly",
+      "title": "Cable Standing Chest Fly",
+      "equipment": [
+        "cable-machine"
+      ],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts"
+        ]
+      },
+      "src": "/exercises/oed/cable-standing-chest-fly.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/cable-standing-chest-fly-still.webp"
+    },
+    "pushup": {
+      "provider": "oed",
+      "oedId": "push-up",
+      "title": "Push-Up",
+      "equipment": [],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts",
+          "triceps"
+        ]
+      },
+      "src": "/exercises/oed/push-up.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/push-up-still.webp"
+    },
+    "dips": {
+      "provider": "oed",
+      "oedId": "chest-dip",
+      "title": "Chest Dip",
+      "equipment": [
+        "dip-station"
+      ],
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front-delts",
+          "triceps"
+        ]
+      },
+      "src": "/exercises/oed/chest-dip.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/chest-dip-still.webp"
+    },
+    "pullup": {
+      "provider": "oed",
+      "oedId": "pull-up",
+      "title": "Pull-Up",
+      "equipment": [
+        "pull-up-bar"
+      ],
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "biceps",
+          "forearms",
+          "upper-back"
+        ]
+      },
+      "src": "/exercises/oed/pull-up.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/pull-up-still.webp"
+    },
+    "seatedrow": {
+      "provider": "oed",
+      "oedId": "cable-seated-row",
+      "title": "Cable Seated Row",
+      "equipment": [
+        "cable-machine"
+      ],
+      "muscles": {
+        "primary": [
+          "lats",
+          "upper-back"
+        ],
+        "secondary": [
+          "biceps",
+          "rear-delts"
+        ]
+      },
+      "src": "/exercises/oed/cable-seated-row.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/cable-seated-row-still.webp"
+    },
+    "deadlift": {
+      "provider": "oed",
+      "oedId": "barbell-deadlift",
+      "title": "Barbell Deadlift",
+      "equipment": [
+        "barbell"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "hamstrings"
+        ],
+        "secondary": [
+          "forearms",
+          "lower-back",
+          "quads",
+          "traps"
+        ]
+      },
+      "src": "/exercises/oed/barbell-deadlift.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-deadlift-still.webp"
+    },
+    "latraise": {
+      "provider": "oed",
+      "oedId": "dumbbell-lateral-raise",
+      "title": "Dumbbell Lateral Raise",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "side-delts"
+        ],
+        "secondary": [
+          "front-delts",
+          "traps"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-lateral-raise.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-lateral-raise-still.webp"
+    },
+    "facepull": {
+      "provider": "oed",
+      "oedId": "cable-face-pull",
+      "title": "Cable Face Pull",
+      "equipment": [
+        "cable-machine"
+      ],
+      "muscles": {
+        "primary": [
+          "rear-delts",
+          "rotator-cuff",
+          "upper-back"
+        ],
+        "secondary": [
+          "biceps",
+          "traps"
+        ]
+      },
+      "src": "/exercises/oed/cable-face-pull.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/cable-face-pull-still.webp"
+    },
+    "shrug": {
+      "provider": "oed",
+      "oedId": "dumbbell-shrug",
+      "title": "Dumbbell Shrug",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "traps"
+        ],
+        "secondary": [
+          "forearms"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-shrug.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-shrug-still.webp"
+    },
+    "skull": {
+      "provider": "oed",
+      "oedId": "barbell-lying-triceps-extension",
+      "title": "Barbell Lying Triceps Extension",
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": []
+      },
+      "src": "/exercises/oed/barbell-lying-triceps-extension.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-lying-triceps-extension-still.webp"
+    },
+    "lunge": {
+      "provider": "oed",
+      "oedId": "dumbbell-forward-lunge",
+      "title": "Dumbbell Forward Lunge",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "quads"
+        ],
+        "secondary": [
+          "adductors",
+          "hamstrings"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-forward-lunge.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-forward-lunge-still.webp"
+    },
+    "goblet": {
+      "provider": "oed",
+      "oedId": "dumbbell-goblet-squat",
+      "title": "Dumbbell Goblet Squat",
+      "equipment": [
+        "dumbbell"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "quads"
+        ],
+        "secondary": [
+          "adductors"
+        ]
+      },
+      "src": "/exercises/oed/dumbbell-goblet-squat.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/dumbbell-goblet-squat-still.webp"
+    },
+    "legpress": {
+      "provider": "oed",
+      "oedId": "leg-press",
+      "title": "Leg Press",
+      "equipment": [
+        "machine"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes",
+          "quads"
+        ],
+        "secondary": [
+          "adductors",
+          "hamstrings"
+        ]
+      },
+      "src": "/exercises/oed/leg-press.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/leg-press-still.webp"
+    },
+    "legext": {
+      "provider": "oed",
+      "oedId": "leg-extension",
+      "title": "Leg Extension",
+      "equipment": [
+        "machine"
+      ],
+      "muscles": {
+        "primary": [
+          "quads"
+        ],
+        "secondary": []
+      },
+      "src": "/exercises/oed/leg-extension.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/leg-extension-still.webp"
+    },
+    "legcurl": {
+      "provider": "oed",
+      "oedId": "lying-leg-curl",
+      "title": "Lying Leg Curl",
+      "equipment": [
+        "machine"
+      ],
+      "muscles": {
+        "primary": [
+          "hamstrings"
+        ],
+        "secondary": [
+          "calves"
+        ]
+      },
+      "src": "/exercises/oed/lying-leg-curl.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/lying-leg-curl-still.webp"
+    },
+    "hipthrust": {
+      "provider": "oed",
+      "oedId": "barbell-hip-thrust",
+      "title": "Barbell Hip Thrust",
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "muscles": {
+        "primary": [
+          "glutes"
+        ],
+        "secondary": [
+          "hamstrings"
+        ]
+      },
+      "src": "/exercises/oed/barbell-hip-thrust.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/barbell-hip-thrust-still.webp"
+    },
+    "calf": {
+      "provider": "oed",
+      "oedId": "machine-standing-calf-raise",
+      "title": "Machine Standing Calf Raise",
+      "equipment": [
+        "machine"
+      ],
+      "muscles": {
+        "primary": [
+          "calves"
+        ],
+        "secondary": []
+      },
+      "src": "/exercises/oed/machine-standing-calf-raise.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/machine-standing-calf-raise-still.webp"
+    },
+    "crunch": {
+      "provider": "oed",
+      "oedId": "crunch",
+      "title": "Crunch",
+      "equipment": [],
+      "muscles": {
+        "primary": [
+          "abs"
+        ],
+        "secondary": [
+          "obliques"
+        ]
+      },
+      "src": "/exercises/oed/crunch.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/crunch-still.webp"
+    },
+    "plank": {
+      "provider": "oed",
+      "oedId": "plank",
+      "title": "Plank",
+      "equipment": [],
+      "muscles": {
+        "primary": [
+          "abs"
+        ],
+        "secondary": [
+          "glutes",
+          "obliques",
+          "serratus"
+        ]
+      },
+      "src": "/exercises/oed/plank.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/plank-still.webp"
+    },
+    "legraise": {
+      "provider": "oed",
+      "oedId": "hanging-leg-raise",
+      "title": "Hanging Leg Raise",
+      "equipment": [
+        "pull-up-bar"
+      ],
+      "muscles": {
+        "primary": [
+          "abs"
+        ],
+        "secondary": [
+          "hip-flexors"
+        ]
+      },
+      "src": "/exercises/oed/hanging-leg-raise.webp",
+      "license": "CC-BY-4.0",
+      "credit": "Open Exercises Dataset by Laurent Wu, CC BY 4.0",
+      "creditHe": "Open Exercises Dataset מאת Laurent Wu, CC BY 4.0",
+      "still": "/exercises/oed/hanging-leg-raise-still.webp"
+    }
+  },
+  "matchedCodes": [
+    "e1",
+    "e10",
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e15",
+    "e16",
+    "e17",
+    "e18",
+    "e19",
+    "e2",
+    "e20",
+    "e21",
+    "e22",
+    "e23",
+    "e24",
+    "e25",
+    "e26",
+    "e27",
+    "e28",
+    "e29",
+    "e3",
+    "e30",
+    "e31",
+    "e32",
+    "e33",
+    "e34",
+    "e35",
+    "e36",
+    "e37",
+    "e38",
+    "e39",
+    "e4",
+    "e40",
+    "e41",
+    "e42",
+    "e43",
+    "e44",
+    "e45",
+    "e46",
+    "e47",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9"
+  ],
+  "matchedCount": 47,
+  "uniqueIds": [
+    "barbell-back-squat",
+    "barbell-bench-press",
+    "barbell-bent-over-row",
+    "barbell-close-grip-bench-press",
+    "barbell-curl",
+    "barbell-deadlift",
+    "barbell-front-squat",
+    "barbell-hip-thrust",
+    "barbell-incline-bench-press",
+    "barbell-lying-triceps-extension",
+    "barbell-overhead-press",
+    "barbell-preacher-curl",
+    "barbell-romanian-deadlift",
+    "bulgarian-split-squat",
+    "cable-curl",
+    "cable-face-pull",
+    "cable-seated-row",
+    "cable-standing-chest-fly",
+    "cable-triceps-pushdown",
+    "chest-dip",
+    "crunch",
+    "dumbbell-bench-press",
+    "dumbbell-curl",
+    "dumbbell-fly",
+    "dumbbell-forward-lunge",
+    "dumbbell-front-raise",
+    "dumbbell-goblet-squat",
+    "dumbbell-hammer-curl",
+    "dumbbell-incline-bench-press",
+    "dumbbell-lateral-raise",
+    "dumbbell-overhead-triceps-extension",
+    "dumbbell-romanian-deadlift",
+    "dumbbell-shoulder-press",
+    "dumbbell-shrug",
+    "dumbbell-single-arm-row",
+    "dumbbell-standing-calf-raise",
+    "hanging-leg-raise",
+    "lat-pulldown",
+    "leg-extension",
+    "leg-press",
+    "lying-leg-curl",
+    "machine-chest-press",
+    "machine-standing-calf-raise",
+    "neutral-grip-lat-pulldown",
+    "plank",
+    "pull-up",
+    "push-up"
+  ]
+}

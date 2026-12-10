@@ -8,7 +8,7 @@ import {
   type Avivfit,
 } from "./wire-actions";
 import {
-  loadEverkineticCatalog,
+  loadMediaCatalogs,
   resolveExerciseMedia,
   setExerciseMediaOverride,
   clearExerciseMediaOverride,
@@ -88,10 +88,10 @@ function installExerciseMediaBridge(): void {
 async function loadPrototype(): Promise<Avivfit> {
   installExerciseMediaBridge();
   try {
-    await loadEverkineticCatalog();
+    await loadMediaCatalogs();
     if (window.__EXERCISE_MEDIA__) window.__EXERCISE_MEDIA__.ready = true;
   } catch (e) {
-    console.warn("Everkinetic catalog unavailable; using CC0 SVG fallback", e);
+    console.warn("Exercise media catalogs unavailable; using CC0 SVG fallback", e);
   }
   const prototypeUrl = (await import("./prototype.js?url")).default;
   return new Promise((resolve, reject) => {

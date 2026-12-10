@@ -1,5 +1,8 @@
 export {
+  loadOedCatalog,
   loadEverkineticCatalog,
+  loadMediaCatalogs,
+  getOedCatalogSync,
   getEverkineticCatalogSync,
   resolveExerciseMedia,
   setExerciseMediaOverride,

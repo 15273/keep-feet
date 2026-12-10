@@ -7,7 +7,7 @@ function esc(s: string): string {
   );
 }
 
-/** Build HTML for an exercise animation (lazy-loaded flip/video/image). */
+/** Build HTML for an exercise animation (lazy-loaded webp/flip/video/image). */
 export function exerciseAnimHtml(
   opts: { code?: string; animKey?: string; alt?: string; cls?: string; compact?: boolean },
 ): string {
@@ -15,6 +15,15 @@ export function exerciseAnimHtml(
   const alt = opts.alt || "תרגיל";
   const cls = opts.cls || "";
   const lazy = media.lazy !== false ? 'loading="lazy" decoding="async"' : 'decoding="async"';
+
+  if (media.type === "webp") {
+    // Animated WebP + first-frame still; CSS swaps on prefers-reduced-motion.
+    const still = media.still || media.src;
+    return `<div class="anim mediael ex-media webpbox ${cls}" role="img" aria-label="${esc(alt)}" data-provider="oed">
+      <img class="webp-anim" src="${esc(media.src)}" alt="" ${lazy}>
+      <img class="webp-still" src="${esc(still)}" alt="" ${lazy}>
+    </div>`;
+  }
   if (media.type === "video") {
     const poster = media.poster ? ` poster="${esc(media.poster)}"` : "";
     return `<video class="anim mediael ex-media ${cls}" src="${esc(media.src)}"${poster} autoplay loop muted playsinline ${lazy} aria-label="${esc(alt)}"></video>`;
@@ -56,6 +65,7 @@ export function exerciseDetailVisualHtml(opts: {
           .map((s) => `<li>${esc(s)}</li>`)
           .join("")}</ol></section>`
       : "";
+  // Animation on top, muscle map below, then cues
   return `<div class="ex-hero">${anim}${credit}</div>${map}${cues}`;
 }
 

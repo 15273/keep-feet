@@ -368,7 +368,7 @@ const ring=(frac,size,label,sub)=>{const R=size/2-8,C=2*Math.PI*R,f=Math.max(0,M
 const macroBar=(n,v,t)=>`<div><div class="row between small"><span>${n}</span><span class="muted">${ratioHtml(v,t,'גר׳')}</span></div><div class="bar"><i style="width:${Math.min(100,t?v/t*100:0)}%"></i></div></div>`;
 const MEDIA={};
 /* Licensed original SVG start/peak pairs (CC0) — see docs/media-licenses.md.
-   Everkinetic CC BY-SA frames are resolved via window.__EXERCISE_MEDIA__ (media provider). */
+   OED WebP → Everkinetic → CC0 resolved via window.__EXERCISE_MEDIA__ (media provider). */
 (function seedExerciseMedia(){
   const keys=['bench','incline','pushdown','ovext','row','pulldown','curl','squat','goblet','rdl','ohp','fraise','pushup','pullup','deadlift','lunge','hipthrust','legpress','legext','legcurl','calf','crunch','plank','shrug','facepull','seatedrow','chestfly','cablefly','skull','dips','legraise','latraise'];
   for(const k of keys){
@@ -834,11 +834,13 @@ document.addEventListener('click',e=>{
   else if(a==='addset'){const ex=wk(S.run).exs[+v],l=ex.rows.at(-1);ex.rows.push({w:l.w,r:l.r,done:false});render(true);}
   else if(a==='exdetail'){S.detail={id:v,tab:'sum'};render(true);}
   else if(a==='credits'){const cov=mediaApi()&&mediaApi().coverage?mediaApi().coverage():null;
+    const oedN=cov&&cov.oed!=null?cov.oed:null;
     sheet(`<h3>אודות וקרדיטים</h3>
     <div class="small muted" style="line-height:1.55">AVIVFIT — אפליקציית לקוח לחדר כושר בוטיק.</div>
     <section class="card" style="margin-top:10px"><h2>מדיה לתרגילים</h2>
-      <p class="small muted" style="margin:0;line-height:1.5">איורי תרגילים מקוריים (SVG, התחלה/שיא) נוצרו עבור AVIVFIT ומופצים תחת <b>CC0 1.0</b> (נחלת כלל). אין להשתמש במדיה מ־Nutrical / Gym Visual / MuscleWiki / ExerciseDB.</p>
-      <p class="small muted" style="margin:8px 0 0;line-height:1.5"><b>Everkinetic</b> — איורי תנועה (התחלה↔כיווץ) מ־<a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">github.com/everkinetic/data</a> תחת <b>CC BY-SA 4.0</b>. ShareAlike חל רק על קבצי האמנות (והנגזרות שלהם), לא על קוד האפליקציה.${cov?` מותאמים ${cov.matched} תרגילים; ${cov.fallback} נשארים ב־CC0.` :''}</p>
+      <p class="small muted" style="margin:0;line-height:1.5"><b>Open Exercises Dataset</b> מאת <b>Laurent Wu</b> — אנימציות WebP עם שרירים מסומנים, תחת <b>CC BY 4.0</b>. מקור: <a href="https://github.com/laurentwu/open-exercises-dataset" target="_blank" rel="noopener">github.com/laurentwu/open-exercises-dataset</a> · רישיון: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. שינויים: העתקה עצמית ל־PWA, חילוץ פריים ראשון ל־prefers-reduced-motion, ואפשרות דחיסה מחדש. קבצי המקור נושאים מטא־נתוני OpenAI C2PA מסוג <code>trainedAlgorithmicMedia</code> (מדיה שנוצרה ב־AI).${oedN!=null?` מותאמים ${oedN} תרגילים.` :''}</p>
+      <p class="small muted" style="margin:8px 0 0;line-height:1.5"><b>Everkinetic</b> — איורי תנועה (התחלה↔כיווץ) מ־<a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">github.com/everkinetic/data</a> תחת <b>CC BY-SA 4.0</b>. ShareAlike חל רק על קבצי האמנות. משמש כגיבוי כשאין התאמת OED.</p>
+      <p class="small muted" style="margin:8px 0 0;line-height:1.5">איורי SVG מקוריים AVIVFIT (התחלה/שיא) תחת <b>CC0 1.0</b> — גיבוי אחרון. אין להשתמש במדיה מ־Nutrical / Gym Visual / MuscleWiki / ExerciseDB.</p>
       <p class="small muted" style="margin:8px 0 0;line-height:1.5"><b>מפת שרירים</b> — מצולעים מ־react-body-highlighter (MIT), עם סימון אדום חזק לראשי ואדום בהיר למשני.</p>
       <p class="small muted" style="margin:8px 0 0;line-height:1.5">ייבוא ספרייה חינמית (RepDB): <b>Exercise data by RepDB (repdb.co)</b> — יש להציג קרדיט בכל מקום שבו מוצגת מדיה מיובאת.</p>
       <p class="small muted" style="margin:8px 0 0;line-height:1.5">פרטים מלאים: docs/media-licenses.md במאגר.</p>
