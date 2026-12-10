@@ -1,0 +1,22 @@
+{
+  "name": "avivfit",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @avivfit/shared && npm run build -w @avivfit/api && npm run build -w @avivfit/worker && npm run build -w @avivfit/web",
+    "lint": "npm run lint -w @avivfit/api && npm run lint -w @avivfit/worker && npm run lint -w @avivfit/shared",
+    "typecheck": "npm run typecheck -w @avivfit/shared && npm run typecheck -w @avivfit/api && npm run typecheck -w @avivfit/worker && npm run typecheck -w @avivfit/web",
+    "test": "npm run test -w @avivfit/api",
+    "dev:api": "npm run dev -w @avivfit/api",
+    "dev:worker": "npm run dev -w @avivfit/worker",
+    "dev:web": "npm run dev -w @avivfit/web",
+    "migrate": "npm run migrate -w @avivfit/api",
+    "seed": "npm run seed -w @avivfit/api"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

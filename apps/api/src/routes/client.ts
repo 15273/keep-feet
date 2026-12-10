@@ -1,0 +1,615 @@
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import sharp from "sharp";
+import { randomUUID } from "node:crypto";
+import { withRls } from "../db/pool.js";
+import { requireAuth } from "../plugins/auth.js";
+import { notifyCoach } from "../services/notifications.js";
+import { putPrivateObject, signedPrivateGetUrl } from "../lib/s3.js";
+
+function requireClientId(req: { auth?: { clientId: string | null; role: string } }) {
+  if (!req.auth?.clientId) throw Object.assign(new Error("not a client"), { statusCode: 403 });
+  return req.auth.clientId;
+}
+
+export async function clientRoutes(app: FastifyInstance) {
+  app.addHook("preHandler", requireAuth(["client", "admin"]));
+
+  app.get("/client/home", async (req) => {
+    const clientId = requireClientId(req);
+    return withRls(req.auth!, async (c) => {
+      const { rows: clients } = await c.query(
+        `SELECT cl.*, u.name, u.email, u.phone,
+                m.id AS membership_id, m.ends_at, m.entries_left, m.status AS membership_status,
+                p.name AS plan_name, p.kind AS plan_kind, p.limit_per_week, p.limit_per_day
+         FROM clients cl
+         JOIN users u ON u.id = cl.user_id
+         LEFT JOIN LATERAL (
+           SELECT * FROM memberships WHERE client_id = cl.id AND deleted_at IS NULL
+           ORDER BY created_at DESC LIMIT 1
+         ) m ON true
+         LEFT JOIN plans p ON p.id = m.plan_id
+         WHERE cl.id = $1`,
+        [clientId],
+      );
+      const client = clients[0];
+
+      const { rows: programs } = await c.query(
+        `SELECT id, name, day_label, sort_order, status, completed_at
+         FROM programs WHERE client_id=$1 AND deleted_at IS NULL ORDER BY sort_order`,
+        [clientId],
+      );
+
+      const today = new Date().toISOString().slice(0, 10);
+      const { rows: eaten } = await c.query(
+        `SELECT COALESCE(SUM(kcal),0)::float AS k,
+                COALESCE(SUM(protein),0)::float AS p,
+                COALESCE(SUM(carbs),0)::float AS c,
+                COALESCE(SUM(fat),0)::float AS f
+         FROM food_logs
+         WHERE client_id=$1 AND logged_on=$2 AND eaten=true AND deleted_at IS NULL`,
+        [clientId, today],
+      );
+
+      const { rows: steps } = await c.query(
+        `SELECT value FROM measurements
+         WHERE client_id=$1 AND mtype='steps' AND deleted_at IS NULL
+         ORDER BY logged_on DESC LIMIT 1`,
+        [clientId],
+      );
+
+      const { rows: hd } = await c.query(
+        `SELECT 1 FROM health_declarations WHERE client_id=$1 AND deleted_at IS NULL LIMIT 1`,
+        [clientId],
+      );
+
+      return {
+        client: {
+          id: client.id,
+          name: client.name,
+          targets: {
+            kcal: Number(client.target_kcal),
+            protein: Number(client.target_protein),
+            carbs: Number(client.target_carbs),
+            fat: Number(client.target_fat),
+          },
+          membership: client.membership_id
+            ? {
+                plan: client.plan_name,
+                kind: client.plan_kind === "punch" ? "card" : "period",
+                until: client.ends_at,
+                entries: client.entries_left,
+                status: client.membership_status,
+                limit: client.limit_per_week,
+                perDay: client.limit_per_day,
+              }
+            : null,
+          healthDone: !!hd.length,
+        },
+        programs,
+        todayNutrition: eaten[0],
+        stepsYesterday: steps[0] ? Number(steps[0].value) : 0,
+      };
+    });
+  });
+
+  app.get("/client/program", async (req) => {
+    const clientId = requireClientId(req);
+    return withRls(req.auth!, async (c) => {
+      const { rows: programs } = await c.query(
+        `SELECT * FROM programs WHERE client_id=$1 AND deleted_at IS NULL ORDER BY sort_order`,
+        [clientId],
+      );
+      const out = [];
+      for (const p of programs) {
+        const { rows: exs } = await c.query(
+          `SELECT pe.*, e.code, e.name_he, e.name_en, e.muscle_group, e.equipment,
+                  e.instructions, e.anim_key, e.bodyweight
+           FROM program_exercises pe
+           JOIN exercises e ON e.id = pe.exercise_id
+           WHERE pe.program_id=$1
+           ORDER BY pe.sort_order`,
+          [p.id],
+        );
+        const withAlts = [];
+        for (const ex of exs) {
+          const { rows: alts } = await c.query(
+            `SELECT e.id, e.code, e.name_he, e.muscle_group, e.anim_key, e.default_weight
+             FROM exercise_alternatives ea
+             JOIN exercises e ON e.id = ea.alternative_id
+             WHERE ea.exercise_id=$1`,
+            [ex.exercise_id],
+          );
+          const { rows: hist } = await c.query(
+            `SELECT s.weight
+             FROM workout_log_sets s
+             JOIN workout_log_exercises le ON le.id = s.workout_log_exercise_id
+             JOIN workout_logs w ON w.id = le.workout_log_id
+             WHERE w.client_id=$1 AND le.exercise_id=$2 AND s.done=true AND s.weight IS NOT NULL
+             ORDER BY w.logged_on DESC, s.set_index
+             LIMIT 8`,
+            [clientId, ex.exercise_id],
+          );
+          withAlts.push({
+            ...ex,
+            alternatives: alts,
+            weightHistory: hist.map((h) => Number(h.weight)).reverse(),
+          });
+        }
+        out.push({ ...p, exercises: withAlts });
+      }
+      return { programs: out };
+    });
+  });
+
+  app.post("/client/workouts/:programId/start", async (req) => {
+    const clientId = requireClientId(req);
+    const { programId } = req.params as { programId: string };
+    return withRls(req.auth!, async (c) => {
+      await c.query(
+        `UPDATE programs SET status='active', started_at=now() WHERE id=$1 AND client_id=$2`,
+        [programId, clientId],
+      );
+      const { rows } = await c.query(
+        `INSERT INTO workout_logs (client_id, program_id, started_at, logged_on)
+         VALUES ($1,$2,now(), CURRENT_DATE) RETURNING *`,
+        [clientId, programId],
+      );
+      const log = rows[0];
+      const { rows: exs } = await c.query(
+        `SELECT * FROM program_exercises WHERE program_id=$1 ORDER BY sort_order`,
+        [programId],
+      );
+      for (const ex of exs) {
+        const { rows: le } = await c.query(
+          `INSERT INTO workout_log_exercises (workout_log_id, exercise_id, planned_exercise_id, sort_order)
+           VALUES ($1,$2,$2,$3) RETURNING id`,
+          [log.id, ex.exercise_id, ex.sort_order],
+        );
+        for (let i = 0; i < ex.sets; i++) {
+          await c.query(
+            `INSERT INTO workout_log_sets (workout_log_exercise_id, set_index, weight, reps, done)
+             VALUES ($1,$2,$3,$4,false)`,
+            [
+              le[0].id,
+              i,
+              ex.prescribed_weight,
+              parseInt(String(ex.reps), 10) || 10,
+            ],
+          );
+        }
+      }
+      return { workoutLogId: log.id };
+    });
+  });
+
+  app.get("/client/workouts/:logId", async (req) => {
+    const clientId = requireClientId(req);
+    const { logId } = req.params as { logId: string };
+    return withRls(req.auth!, async (c) => {
+      const { rows } = await c.query(
+        `SELECT * FROM workout_logs WHERE id=$1 AND client_id=$2`,
+        [logId, clientId],
+      );
+      if (!rows.length) return { error: "not_found" };
+      const { rows: exs } = await c.query(
+        `SELECT le.*, e.name_he, e.anim_key, e.muscle_group, e.equipment, e.instructions, e.bodyweight
+         FROM workout_log_exercises le
+         JOIN exercises e ON e.id = le.exercise_id
+         WHERE le.workout_log_id=$1 ORDER BY le.sort_order`,
+        [logId],
+      );
+      const exercises = [];
+      for (const ex of exs) {
+        const { rows: sets } = await c.query(
+          `SELECT * FROM workout_log_sets WHERE workout_log_exercise_id=$1 ORDER BY set_index`,
+          [ex.id],
+        );
+        exercises.push({ ...ex, sets });
+      }
+      return { log: rows[0], exercises };
+    });
+  });
+
+  app.patch("/client/workouts/:logId/sets/:setId", async (req) => {
+    const clientId = requireClientId(req);
+    const { logId, setId } = req.params as { logId: string; setId: string };
+    const body = z
+      .object({
+        weight: z.number().optional(),
+        reps: z.number().int().optional(),
+        done: z.boolean().optional(),
+      })
+      .parse(req.body);
+
+    return withRls(req.auth!, async (c) => {
+      const own = await c.query(
+        `SELECT s.id FROM workout_log_sets s
+         JOIN workout_log_exercises le ON le.id = s.workout_log_exercise_id
+         JOIN workout_logs w ON w.id = le.workout_log_id
+         WHERE s.id=$1 AND w.id=$2 AND w.client_id=$3`,
+        [setId, logId, clientId],
+      );
+      if (!own.rowCount) return { error: "not_found" };
+      await c.query(
+        `UPDATE workout_log_sets SET
+           weight = COALESCE($2, weight),
+           reps = COALESCE($3, reps),
+           done = COALESCE($4, done),
+           completed_at = CASE WHEN COALESCE($4, done) THEN now() ELSE completed_at END
+         WHERE id=$1`,
+        [setId, body.weight ?? null, body.reps ?? null, body.done ?? null],
+      );
+      return { ok: true };
+    });
+  });
+
+  app.post("/client/workouts/:logId/swap", async (req) => {
+    const clientId = requireClientId(req);
+    const { logId } = req.params as { logId: string };
+    const body = z
+      .object({
+        logExerciseId: z.string().uuid(),
+        newExerciseId: z.string().uuid(),
+      })
+      .parse(req.body);
+
+    return withRls(req.auth!, async (c) => {
+      await c.query(
+        `UPDATE workout_log_exercises le SET
+           exercise_id=$2,
+           swapped=true,
+           planned_exercise_id = COALESCE(planned_exercise_id, exercise_id)
+         FROM workout_logs w
+         WHERE le.id=$1 AND le.workout_log_id=w.id AND w.id=$3 AND w.client_id=$4`,
+        [body.logExerciseId, body.newExerciseId, logId, clientId],
+      );
+      return { ok: true };
+    });
+  });
+
+  app.post("/client/workouts/:logId/finish", async (req) => {
+    const clientId = requireClientId(req);
+    const { logId } = req.params as { logId: string };
+    return withRls(req.auth!, async (c) => {
+      const { rows: stats } = await c.query(
+        `SELECT COUNT(*) FILTER (WHERE s.done)::int AS sets,
+                COALESCE(SUM(CASE WHEN s.done THEN s.weight * s.reps ELSE 0 END),0)::float AS vol
+         FROM workout_log_sets s
+         JOIN workout_log_exercises le ON le.id = s.workout_log_exercise_id
+         WHERE le.workout_log_id=$1`,
+        [logId],
+      );
+      await c.query(
+        `UPDATE workout_logs SET finished_at=now(), total_sets=$2, total_volume=$3 WHERE id=$1 AND client_id=$4`,
+        [logId, stats[0].sets, stats[0].vol, clientId],
+      );
+      const { rows: logs } = await c.query(`SELECT program_id FROM workout_logs WHERE id=$1`, [logId]);
+      if (logs[0]?.program_id) {
+        await c.query(
+          `UPDATE programs SET status='done', completed_at=now() WHERE id=$1 AND client_id=$2`,
+          [logs[0].program_id, clientId],
+        );
+      }
+      const { rows: u } = await c.query(
+        `SELECT u.name FROM clients cl JOIN users u ON u.id=cl.user_id WHERE cl.id=$1`,
+        [clientId],
+      );
+      await notifyCoach(c, {
+        clientId,
+        type: "workout",
+        body: `${u[0]?.name ?? "לקוח"} סיים/ה אימון · ${stats[0].sets} סטים · ${Math.round(stats[0].vol)} ק״ג`,
+        linkEntityType: "workout_log",
+        linkEntityId: logId,
+      });
+      return { ok: true, sets: stats[0].sets, volume: stats[0].vol };
+    });
+  });
+
+  app.get("/client/nutrition/today", async (req) => {
+    const clientId = requireClientId(req);
+    return withRls(req.auth!, async (c) => {
+      const { rows: menus } = await c.query(
+        `SELECT id FROM menus WHERE client_id=$1 AND active AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1`,
+        [clientId],
+      );
+      if (!menus.length) return { meals: [], targets: null, eaten: [] };
+      const menuId = menus[0].id;
+      const { rows: meals } = await c.query(
+        `SELECT * FROM meals WHERE menu_id=$1 ORDER BY sort_order`,
+        [menuId],
+      );
+      const out = [];
+      for (const meal of meals) {
+        const { rows: items } = await c.query(
+          `SELECT * FROM menu_items WHERE meal_id=$1 ORDER BY sort_order`,
+          [meal.id],
+        );
+        const withAlts = [];
+        for (const item of items) {
+          const { rows: alts } = await c.query(
+            `SELECT * FROM menu_item_alternatives WHERE menu_item_id=$1 ORDER BY sort_order`,
+            [item.id],
+          );
+          withAlts.push({ ...item, alternatives: alts });
+        }
+        out.push({ ...meal, items: withAlts });
+      }
+      const { rows: cl } = await c.query(`SELECT * FROM clients WHERE id=$1`, [clientId]);
+      const today = new Date().toISOString().slice(0, 10);
+      const { rows: eaten } = await c.query(
+        `SELECT * FROM food_logs WHERE client_id=$1 AND logged_on=$2 AND deleted_at IS NULL ORDER BY created_at`,
+        [clientId, today],
+      );
+      return {
+        meals: out,
+        targets: {
+          kcal: Number(cl[0].target_kcal),
+          protein: Number(cl[0].target_protein),
+          carbs: Number(cl[0].target_carbs),
+          fat: Number(cl[0].target_fat),
+        },
+        eaten,
+      };
+    });
+  });
+
+  app.post("/client/nutrition/ate", async (req) => {
+    const clientId = requireClientId(req);
+    const body = z
+      .object({
+        menuItemId: z.string().uuid().optional(),
+        mealName: z.string().optional(),
+        name: z.string(),
+        qtyG: z.number().positive(),
+        kcal: z.number(),
+        protein: z.number(),
+        carbs: z.number(),
+        fat: z.number(),
+        eaten: z.boolean().default(true),
+        source: z.enum(["menu", "manual", "text", "photo"]).default("menu"),
+        foodId: z.string().uuid().optional(),
+      })
+      .parse(req.body);
+
+    return withRls(req.auth!, async (c) => {
+      if (body.menuItemId && body.eaten === false) {
+        await c.query(
+          `UPDATE food_logs SET eaten=false, deleted_at=now()
+           WHERE client_id=$1 AND menu_item_id=$2 AND logged_on=CURRENT_DATE AND deleted_at IS NULL`,
+          [clientId, body.menuItemId],
+        );
+        return { ok: true };
+      }
+      const { rows } = await c.query(
+        `INSERT INTO food_logs (
+          client_id, meal_name, menu_item_id, food_id, name, qty_g, kcal, protein, carbs, fat, source, eaten
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+        RETURNING *`,
+        [
+          clientId,
+          body.mealName ?? null,
+          body.menuItemId ?? null,
+          body.foodId ?? null,
+          body.name,
+          body.qtyG,
+          body.kcal,
+          body.protein,
+          body.carbs,
+          body.fat,
+          body.source,
+          body.eaten,
+        ],
+      );
+      const { rows: u } = await c.query(
+        `SELECT u.name FROM clients cl JOIN users u ON u.id=cl.user_id WHERE cl.id=$1`,
+        [clientId],
+      );
+      await notifyCoach(c, {
+        clientId,
+        type: "meal",
+        body: `${u[0]?.name ?? "לקוח"} תיעד/ה ארוחה: ${body.name}`,
+        linkEntityType: "food_log",
+        linkEntityId: rows[0].id,
+      });
+      return { log: rows[0] };
+    });
+  });
+
+  app.post("/client/nutrition/swap-item", async (req) => {
+    const clientId = requireClientId(req);
+    const body = z
+      .object({
+        menuItemId: z.string().uuid(),
+        alternativeId: z.string().uuid(),
+      })
+      .parse(req.body);
+    return withRls(req.auth!, async (c) => {
+      const { rows: alt } = await c.query(
+        `SELECT a.* FROM menu_item_alternatives a
+         JOIN menu_items mi ON mi.id = a.menu_item_id
+         JOIN meals meal ON meal.id = mi.meal_id
+         JOIN menus m ON m.id = meal.menu_id
+         WHERE a.id=$1 AND mi.id=$2 AND m.client_id=$3`,
+        [body.alternativeId, body.menuItemId, clientId],
+      );
+      if (!alt.length) return { error: "not_found" };
+      const a = alt[0];
+      await c.query(
+        `UPDATE menu_items SET name=$2, qty_g=$3, kcal=$4, protein=$5, carbs=$6, fat=$7 WHERE id=$1`,
+        [body.menuItemId, a.name, a.qty_g, a.kcal, a.protein, a.carbs, a.fat],
+      );
+      return { ok: true };
+    });
+  });
+
+  app.get("/client/foods", async (req) => {
+    const q = z.object({ q: z.string().optional() }).parse(req.query);
+    return withRls(req.auth!, async (c) => {
+      const { rows } = await c.query(
+        `SELECT id, name, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, unit_name, unit_grams, owner_type
+         FROM foods
+         WHERE deleted_at IS NULL
+           AND ($1::text IS NULL OR name ILIKE '%' || $1 || '%')
+         ORDER BY name
+         LIMIT 50`,
+        [q.q ?? null],
+      );
+      return { foods: rows };
+    });
+  });
+
+  app.post("/client/foods", async (req) => {
+    const clientId = requireClientId(req);
+    const body = z
+      .object({
+        name: z.string().min(1),
+        kcalPer100g: z.number(),
+        proteinPer100g: z.number().default(0),
+        carbsPer100g: z.number().default(0),
+        fatPer100g: z.number().default(0),
+      })
+      .parse(req.body);
+    return withRls(req.auth!, async (c) => {
+      const { rows } = await c.query(
+        `INSERT INTO foods (
+          name, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g,
+          owner_type, owner_client_id
+        ) VALUES ($1,$2,$3,$4,$5,'client',$6) RETURNING *`,
+        [
+          body.name,
+          body.kcalPer100g,
+          body.proteinPer100g,
+          body.carbsPer100g,
+          body.fatPer100g,
+          clientId,
+        ],
+      );
+      return { food: rows[0] };
+    });
+  });
+
+  app.get("/client/progress", async (req) => {
+    const clientId = requireClientId(req);
+    return withRls(req.auth!, async (c) => {
+      const { rows: weight } = await c.query(
+        `SELECT logged_on, value FROM measurements
+         WHERE client_id=$1 AND mtype='weight' AND deleted_at IS NULL ORDER BY logged_on`,
+        [clientId],
+      );
+      const { rows: girths } = await c.query(
+        `SELECT logged_on, area, value FROM measurements
+         WHERE client_id=$1 AND mtype='girth' AND deleted_at IS NULL ORDER BY logged_on`,
+        [clientId],
+      );
+      const { rows: steps } = await c.query(
+        `SELECT logged_on, value FROM measurements
+         WHERE client_id=$1 AND mtype='steps' AND deleted_at IS NULL ORDER BY logged_on`,
+        [clientId],
+      );
+      const { rows: photos } = await c.query(
+        `SELECT id, taken_on, angle, storage_key FROM progress_photos
+         WHERE client_id=$1 AND deleted_at IS NULL ORDER BY taken_on DESC`,
+        [clientId],
+      );
+      const photosWithUrls = [];
+      for (const p of photos) {
+        photosWithUrls.push({
+          ...p,
+          url: await signedPrivateGetUrl(p.storage_key).catch(() => null),
+        });
+      }
+      const { rows: exHist } = await c.query(
+        `SELECT e.id, e.name_he, w.logged_on, MAX(s.weight)::float AS weight
+         FROM workout_log_sets s
+         JOIN workout_log_exercises le ON le.id = s.workout_log_exercise_id
+         JOIN workout_logs w ON w.id = le.workout_log_id
+         JOIN exercises e ON e.id = le.exercise_id
+         WHERE w.client_id=$1 AND s.done AND s.weight IS NOT NULL
+         GROUP BY e.id, e.name_he, w.logged_on
+         ORDER BY w.logged_on`,
+        [clientId],
+      );
+      return { weight, girths, steps, photos: photosWithUrls, exerciseHistory: exHist };
+    });
+  });
+
+  app.post("/client/measurements", async (req) => {
+    const clientId = requireClientId(req);
+    const body = z
+      .object({
+        mtype: z.enum(["weight", "girth", "steps", "water"]),
+        value: z.number(),
+        area: z.string().optional(),
+        loggedOn: z.string().optional(),
+      })
+      .parse(req.body);
+
+    if (body.mtype === "weight" && (body.value < 20 || body.value > 400)) {
+      return { error: "weight_range", message: "משקל חייב להיות בין 20 ל-400 ק״ג" };
+    }
+
+    return withRls(req.auth!, async (c) => {
+      const unit = body.mtype === "weight" ? "kg" : body.mtype === "girth" ? "cm" : body.mtype;
+      const { rows } = await c.query(
+        `INSERT INTO measurements (client_id, logged_on, mtype, area, value, unit, source)
+         VALUES ($1, COALESCE($2::date, CURRENT_DATE), $3, $4, $5, $6, 'manual') RETURNING *`,
+        [clientId, body.loggedOn ?? null, body.mtype, body.area ?? null, body.value, unit],
+      );
+      const { rows: u } = await c.query(
+        `SELECT u.name FROM clients cl JOIN users u ON u.id=cl.user_id WHERE cl.id=$1`,
+        [clientId],
+      );
+      const label =
+        body.mtype === "weight"
+          ? `עדכן/ה משקל: ${body.value} ק״ג`
+          : body.mtype === "girth"
+            ? `עדכן/ה היקף ${body.area}: ${body.value} ס״מ`
+            : `עדכון ${body.mtype}: ${body.value}`;
+      await notifyCoach(c, {
+        clientId,
+        type: body.mtype === "weight" ? "weight" : "measurement",
+        body: `${u[0]?.name ?? "לקוח"} ${label}`,
+        linkEntityType: "measurement",
+        linkEntityId: rows[0].id,
+      });
+      return { measurement: rows[0] };
+    });
+  });
+
+  app.post("/client/photos", async (req) => {
+    const clientId = requireClientId(req);
+    const mp = await req.file();
+    if (!mp) return { error: "file_required" };
+    const angle = (mp.fields as Record<string, { value?: string }>)?.angle?.value ?? "front";
+    const buf = await mp.toBuffer();
+    const compressed = await sharp(buf)
+      .rotate()
+      .resize({ width: 700, height: 700, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 82 })
+      .toBuffer();
+    const key = `body-photos/${clientId}/${randomUUID()}.jpg`;
+    await putPrivateObject(key, compressed, "image/jpeg");
+
+    return withRls(req.auth!, async (c) => {
+      const { rows } = await c.query(
+        `INSERT INTO progress_photos (client_id, angle, storage_key, content_type, bytes)
+         VALUES ($1,$2,$3,'image/jpeg',$4) RETURNING id, taken_on, angle`,
+        [clientId, angle, key, compressed.length],
+      );
+      const { rows: u } = await c.query(
+        `SELECT u.name FROM clients cl JOIN users u ON u.id=cl.user_id WHERE cl.id=$1`,
+        [clientId],
+      );
+      await notifyCoach(c, {
+        clientId,
+        type: "photo",
+        body: `${u[0]?.name ?? "לקוח"} העלה/תה תמונת גוף`,
+        linkEntityType: "progress_photo",
+        linkEntityId: rows[0].id,
+      });
+      const url = await signedPrivateGetUrl(key);
+      return { photo: { ...rows[0], url } };
+    });
+  });
+}
