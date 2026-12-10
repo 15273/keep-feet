@@ -5,6 +5,7 @@ import {
   hydrateCoachClasses,
   hydrateExerciseLibrary,
   hydrateFoods,
+  hydrateOfflineLibrary,
   wireExtendedActions,
   wireOptimisticBooking,
   type Avivfit,
@@ -1008,13 +1009,22 @@ async function start() {
       { skipHydrate: true },
     );
     const A = window.__AVIVFIT__;
-    if (A && isCoach) {
-      A.S.role = "coach";
-      A.S.tab = "clients";
-      if (isAdmin) (A.S as { isAdmin?: boolean }).isAdmin = true;
-      A.S.hideRoleSwitch = false;
-      const rb = document.querySelector(".rolebox") as HTMLElement | null;
-      if (rb) rb.style.display = "";
+    if (A) {
+      // Full OED library + foods for visual QA without requiring a live coach session
+      await hydrateOfflineLibrary(A);
+      await hydrateFoods(A);
+      if (isCoach) {
+        A.S.role = "coach";
+        A.S.tab = "train";
+        (A.S.sub as { lib?: string }).lib = "ex";
+        if (isAdmin) (A.S as { isAdmin?: boolean }).isAdmin = true;
+        A.S.hideRoleSwitch = false;
+        const rb = document.querySelector(".rolebox") as HTMLElement | null;
+        if (rb) rb.style.display = "";
+      } else {
+        A.S.role = "client";
+        A.S.tab = "work";
+      }
       A.render?.(true);
     }
     return;

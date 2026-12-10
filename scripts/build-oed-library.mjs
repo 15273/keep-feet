@@ -576,7 +576,33 @@ async function main() {
   seed.exercises = newSeedExercises;
   await writeFile(seedPath, JSON.stringify(seed, null, 2) + "\n");
 
-  console.log(`wrote catalog (${catalog.matchedCount}), seed exercises (${seed.exercises.length})`);
+  // Slim client library for offline / demo hydrate (no media bytes)
+  const libraryPath = join(webOedDir, "..", "library.json");
+  const library = {
+    source: "oed",
+    count: newSeedExercises.length,
+    exercises: newSeedExercises.map((e) => ({
+      id: e.code,
+      n: e.name_he,
+      en: e.name_en,
+      m: e.muscle,
+      eq: e.equipment,
+      an: e.anim || e.oed_id,
+      w: e.weight || 0,
+      sets: e.sets || 3,
+      reps: e.reps || "8-12",
+      rest: e.rest || 90,
+      how: e.how || [],
+      bw: !!e.bodyweight,
+      primary: e.primary_muscles || [],
+      secondary: e.secondary_muscles || [],
+      oed_id: e.oed_id,
+      credit: e.credit,
+    })),
+  };
+  await writeFile(libraryPath, JSON.stringify(library));
+
+  console.log(`wrote catalog (${catalog.matchedCount}), seed exercises (${seed.exercises.length}), library.json`);
 }
 
 main().catch((err) => {

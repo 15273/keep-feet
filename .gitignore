@@ -15,6 +15,8 @@ packages/shared/dist/
 .vite/
 playwright-report/
 test-results/
+# Synced from apps/api/static at build/preview time (hardlinks/copies; keep out of git)
+apps/web/public/media/
 minio-data/
 postgres-data/
 backups/

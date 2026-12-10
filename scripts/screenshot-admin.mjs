@@ -1,69 +1,32 @@
 #!/usr/bin/env node
+/**
+ * Retake key screenshots proving OED library (300+) + media + food search.
+ * Requires: API on :3000 (serves /media), Vite preview/dev on :4173 with /media proxy.
+ */
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "fs";
 
 const out = "/opt/cursor/artifacts";
+const base = process.env.SHOT_BASE || "http://127.0.0.1:4173";
 mkdirSync(out, { recursive: true });
 
 async function shot(page, name) {
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(500);
   await page.screenshot({ path: `${out}/${name}.png`, fullPage: false });
   console.log("wrote", name);
 }
 
-async function walk(page, tag) {
-  // Clients
-  await page.locator('[data-a="tab"][data-v="clients"]').first().click().catch(() => {});
-  await shot(page, `admin_clients_${tag}`);
-
-  // Library
-  await page.locator('[data-a="tab"][data-v="train"]').first().click().catch(() => {});
-  await page.locator('[data-a="sub-lib"][data-v="ex"]').first().click().catch(() => {});
-  await shot(page, `admin_exercise_library_${tag}`);
-
-  // Biz / plans
-  await page.locator('[data-a="tab"][data-v="biz"]').first().click().catch(() => {});
-  await page.locator('[data-a="sub-biz"][data-v="plans"]').first().click().catch(() => {});
-  await shot(page, `admin_plans_${tag}`);
-
-  await page.locator('[data-a="sub-biz"][data-v="shop"]').first().click().catch(() => {});
-  await shot(page, `admin_shop_${tag}`);
-
-  await page.locator('[data-a="sub-biz"][data-v="media"]').first().click().catch(() => {});
-  await shot(page, `admin_branding_media_${tag}`);
-
-  // Branding sheet
-  const branding = page.locator('[data-a="brandingui"]').first();
-  if (await branding.count()) {
-    await branding.click();
-    await page.waitForTimeout(500);
-    await shot(page, `admin_branding_sheet_${tag}`);
-    await page.locator('[data-a="closesheet"]').first().click().catch(() => {});
-  }
-
-  // Permissions
-  await page.locator('[data-a="tab"][data-v="biz"]').first().click().catch(() => {});
-  await page.locator('[data-a="sub-biz"][data-v="media"]').first().click().catch(() => {});
-  const perms = page.locator('[data-a="permsui"]').first();
-  if (await perms.count()) {
-    await perms.click();
-    await page.waitForTimeout(600);
-    await shot(page, `admin_permissions_${tag}`);
-    await page.locator('[data-a="closesheet"]').first().click().catch(() => {});
-  }
-
-  // Classes
-  await page.locator('[data-a="tab"][data-v="cls"]').first().click().catch(() => {});
-  await shot(page, `admin_classes_${tag}`);
-
-  // Client detail (export/delete)
-  await page.locator('[data-a="tab"][data-v="clients"]').first().click().catch(() => {});
-  const card = page.locator('[data-a="cdopen"]').first();
-  if (await card.count()) {
-    await card.click();
-    await page.waitForTimeout(500);
-    await shot(page, `admin_client_detail_${tag}`);
-  }
+async function waitImg(page, sel) {
+  const img = page.locator(sel).first();
+  await img.waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForFunction(
+    (s) => {
+      const el = document.querySelector(s);
+      return el && el.naturalWidth > 0;
+    },
+    sel,
+    { timeout: 15000 },
+  );
 }
 
 const browser = await chromium.launch({
@@ -81,16 +44,51 @@ for (const [tag, viewport] of [
     locale: "he-IL",
   });
   const page = await context.newPage();
-  page.setDefaultTimeout(20000);
-  await page.goto("http://127.0.0.1:4173/?demo=coach", { waitUntil: "networkidle" });
+  page.setDefaultTimeout(25000);
+
+  // --- Coach exercise library (300 + WebP) ---
+  await page.goto(`${base}/?demo=coach`, { waitUntil: "networkidle" });
   await page.waitForSelector("#app", { timeout: 15000 });
-  // Switch to coach if needed
-  const coachBtn = page.locator('[data-a="role"][data-v="coach"]').first();
-  if (await coachBtn.count()) await coachBtn.click();
+  await page.locator('[data-a="tab"][data-v="train"]').first().click().catch(() => {});
+  await page.locator('[data-a="sub-lib"][data-v="ex"]').first().click().catch(() => {});
+  await page.waitForTimeout(900);
+  await waitImg(page, "#liblist img.webp-anim, #liblist .ex-media img, #liblist img");
+  await shot(page, `admin_exercise_library_${tag}`);
+
+  // --- Client workout with animation ---
+  await page.goto(`${base}/?demo=visual`, { waitUntil: "networkidle" });
+  await page.waitForSelector("#app");
+  await page.locator('[data-a="tab"][data-v="work"]').first().click();
+  await page.waitForTimeout(500);
+  const open = page.locator('[data-a="open"]').first();
+  if (await open.count()) await open.click();
+  await page.waitForTimeout(500);
+  await shot(page, `client_workout_${tag}`);
+  const detail = page.locator('[data-a="exdetail"]').first();
+  if (await detail.count()) {
+    await detail.click();
+    await page.waitForTimeout(800);
+    await waitImg(page, "img.webp-anim, .ex-media img, .flipbox img").catch(() => {});
+    await shot(page, `client_workout_detail_${tag}`);
+    await page.locator('[data-a="closedetail"]').first().click().catch(() => {});
+  }
+
+  // --- Nutrition / food search (FAB → text meal → datalist from foods/seed.json) ---
+  await page.goto(`${base}/?demo=visual`, { waitUntil: "networkidle" });
+  await page.waitForSelector("#app");
+  await page.locator('[data-a="tab"][data-v="nut"]').first().click();
+  await page.waitForTimeout(400);
+  await page.locator("#fab").click();
+  await page.locator('[data-a="lgtext"]').click();
+  await page.waitForTimeout(500);
+  const foodInput = page.locator("#lg-food");
+  await foodInput.waitFor({ state: "visible", timeout: 10000 });
+  await foodInput.fill("חלב");
   await page.waitForTimeout(600);
-  await walk(page, tag);
+  await shot(page, `client_food_search_${tag}`);
+
   await context.close();
 }
 
 await browser.close();
-console.log("admin screenshots done");
+console.log("screenshots done →", out);

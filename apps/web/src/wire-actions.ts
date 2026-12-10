@@ -853,6 +853,39 @@ document.addEventListener(
   true,
 );
 
+async function hydrateOfflineFoods(A: Avivfit) {
+  try {
+    const res = await fetch("/foods/seed.json", { cache: "force-cache" });
+    if (!res.ok) return;
+    const data = (await res.json()) as {
+      foods?: Array<{
+        name: string;
+        kcal: number;
+        p: number;
+        c: number;
+        fat: number;
+        unit_name?: string;
+        unit_grams?: number;
+      }>;
+    };
+    if (!data.foods?.length) return;
+    A.FOODS.length = 0;
+    for (const f of data.foods) {
+      (A.FOODS as unknown[]).push([
+        f.name,
+        Number(f.kcal),
+        Number(f.p),
+        Number(f.c),
+        Number(f.fat),
+        f.unit_name || "",
+        Number(f.unit_grams) || 0,
+      ]);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 export async function hydrateFoods(A: Avivfit, q?: string) {
   try {
     const qs = new URLSearchParams();
@@ -883,13 +916,110 @@ export async function hydrateFoods(A: Avivfit, q?: string) {
       ]);
       A.FOODS.length = 0;
       mapped.forEach((row) => (A.FOODS as unknown[]).push(row));
+      return;
     }
   } catch {
-    /* keep prototype FOODS */
+    /* fall through to offline seed */
+  }
+  await hydrateOfflineFoods(A);
+}
+
+type LibExRow = {
+  id: string;
+  n: string;
+  en: string;
+  m: string;
+  eq: string;
+  an: string;
+  w: number;
+  sets: number;
+  reps: string;
+  rest: number;
+  hist: number[];
+  how: string[];
+  bw: boolean;
+  primary: string[];
+  secondary: string[];
+  credit?: string;
+  oed_id?: string;
+};
+
+function libExArray(A: Avivfit): LibExRow[] | null {
+  const proto = window.__AVIVFIT__ as unknown as { LIB?: { ex: LibExRow[] } };
+  const lib = (A.LIB?.ex || proto?.LIB?.ex) as LibExRow[] | undefined;
+  if (!lib) return null;
+  if (!A.LIB) A.LIB = { ex: lib, plans: [], products: [] };
+  return lib;
+}
+
+function upsertLibExercises(lib: LibExRow[], rows: LibExRow[]) {
+  const byId = new Map(lib.map((x) => [String(x.id), x]));
+  for (const row of rows) {
+    const existing = byId.get(row.id);
+    if (existing) Object.assign(existing, row);
+    else {
+      lib.push(row);
+      byId.set(row.id, row);
+    }
+  }
+}
+
+/** Load full OED library from public JSON (demo / offline / before API hydrate). */
+export async function hydrateOfflineLibrary(A: Avivfit): Promise<number> {
+  try {
+    const res = await fetch("/exercises/library.json", { cache: "force-cache" });
+    if (!res.ok) return 0;
+    const data = (await res.json()) as {
+      exercises?: Array<{
+        id: string;
+        n: string;
+        en?: string;
+        m: string;
+        eq?: string;
+        an?: string;
+        w?: number;
+        sets?: number;
+        reps?: string;
+        rest?: number;
+        how?: string[];
+        bw?: boolean;
+        primary?: string[];
+        secondary?: string[];
+        credit?: string;
+        oed_id?: string;
+      }>;
+    };
+    const lib = libExArray(A);
+    if (!lib || !data.exercises?.length) return 0;
+    const rows: LibExRow[] = data.exercises.map((e) => ({
+      id: e.id,
+      n: e.n,
+      en: e.en || "",
+      m: e.m,
+      eq: e.eq || "",
+      an: e.an || e.oed_id || e.id,
+      w: Number(e.w) || 0,
+      sets: e.sets || 3,
+      reps: e.reps || "8-12",
+      rest: e.rest || 90,
+      hist: [],
+      how: e.how || [],
+      bw: !!e.bw,
+      primary: e.primary || [],
+      secondary: e.secondary || [],
+      credit: e.credit,
+      oed_id: e.oed_id,
+    }));
+    upsertLibExercises(lib, rows);
+    return lib.length;
+  } catch {
+    return 0;
   }
 }
 
 export async function hydrateExerciseLibrary(A: Avivfit) {
+  // Always ensure offline catalog is present first (covers demo + API-down)
+  await hydrateOfflineLibrary(A);
   try {
     const r = await api<{
       exercises: Array<{
@@ -908,22 +1038,21 @@ export async function hydrateExerciseLibrary(A: Avivfit) {
         primary_muscles?: string[];
         secondary_muscles?: string[];
         credit?: string | null;
+        oed_id?: string;
       }>;
     }>("/coach/exercises?limit=400");
     if (!r.exercises?.length) return;
-    const proto = window.__AVIVFIT__ as unknown as { LIB?: { ex: Array<Record<string, unknown>> } };
-    const lib = (A.LIB?.ex || proto?.LIB?.ex) as Array<Record<string, unknown>> | undefined;
+    const lib = libExArray(A);
     if (!lib) return;
-    if (!A.LIB) A.LIB = { ex: lib, plans: [], products: [] };
-    const byId = new Map(lib.map((x) => [String(x.id), x]));
-    for (const e of r.exercises) {
-      const row = {
+    upsertLibExercises(
+      lib,
+      r.exercises.map((e) => ({
         id: e.code,
         n: e.name_he,
         en: e.name_en || "",
         m: e.muscle_group,
         eq: e.equipment || "",
-        an: e.anim_key || e.code,
+        an: e.anim_key || e.oed_id || e.code,
         w: Number(e.default_weight) || 0,
         sets: e.default_sets || 3,
         reps: e.default_reps || "8-12",
@@ -934,16 +1063,11 @@ export async function hydrateExerciseLibrary(A: Avivfit) {
         primary: e.primary_muscles || [],
         secondary: e.secondary_muscles || [],
         credit: e.credit || undefined,
-      };
-      const existing = byId.get(e.code);
-      if (existing) Object.assign(existing, row);
-      else {
-        lib.push(row);
-        byId.set(e.code, row);
-      }
-    }
+        oed_id: e.oed_id,
+      })),
+    );
   } catch {
-    /* keep seed LIB.ex */
+    /* offline library already applied */
   }
 }
 

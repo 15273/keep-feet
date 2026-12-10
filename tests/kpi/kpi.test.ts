@@ -70,6 +70,12 @@ describe("KPI: licensed media + load budget signals", () => {
     const sample = Object.values(oed.byCode || {})[0] as { src?: string };
     expect(sample?.src || "").toMatch(/^\/media\/exercises\/oed\//);
 
+    // Offline coach/demo hydrate: full library JSON (not the 47-seed prototype alone)
+    const libPath = resolve(root, "apps/web/public/exercises/library.json");
+    expect(existsSync(libPath)).toBe(true);
+    const lib = JSON.parse(readRepo("apps/web/public/exercises/library.json"));
+    expect((lib.exercises || []).length).toBeGreaterThanOrEqual(280);
+
     const catalogPath = resolve(root, "apps/web/public/exercises/everkinetic/catalog.json");
     expect(existsSync(catalogPath)).toBe(true);
     const catalog = JSON.parse(readRepo("apps/web/public/exercises/everkinetic/catalog.json"));
