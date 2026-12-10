@@ -1,0 +1,867 @@
+import { api, type SessionUser } from "./api";
+import { apiUpload, compressImageFile, dataUrlToBlob } from "./api-upload";
+
+export type Avivfit = {
+  S: Record<string, unknown> & {
+    role?: string;
+    tab?: string;
+    run?: string | null;
+    booked: Set<string>;
+    waitlist: Set<string>;
+    program?: unknown[];
+    member?: Record<string, unknown>;
+    health?: { done: boolean; a: Record<string, unknown> };
+    notifs?: unknown[];
+    invoices?: unknown[];
+    apiSchedule?: { days: string[]; byDate: Record<string, unknown[]> };
+    day?: string | number;
+    lg?: unknown;
+    nc?: unknown;
+    cd?: unknown;
+    imp?: unknown;
+    weeklySummaries?: unknown;
+    apiCoachClasses?: unknown;
+    liveHome?: unknown;
+    hideRoleSwitch?: boolean;
+  };
+  MEALS: Array<{
+    n: string;
+    t?: string;
+    items: Array<Record<string, unknown> & { eaten?: boolean; _id?: string; alts?: unknown[]; k?: number; p?: number; c?: number; f?: number; n?: string }>;
+  }>;
+  EXTRA: unknown[];
+  PROG: {
+    weight: { vals: number[]; labs: string[] };
+    steps: { vals: number[]; labs: string[] };
+    girth: { measures: Record<string, number[]>; labs: string[]; cur: string };
+  };
+  CL: Array<Record<string, unknown>>;
+  FOODS: unknown[];
+  LIB?: { ex: Array<Record<string, unknown>>; plans: Array<Record<string, unknown>>; products: Array<Record<string, unknown>> };
+  render: (force?: boolean) => void;
+  toast: (m: string) => void;
+  notify?: (ty: string, txt: string, who?: string, cid?: string) => void;
+  refreshTargets?: () => void;
+  closeSheet?: () => void;
+  setTargets?: (t: { k: number; p: number; c: number; f: number }) => void;
+  showBanner?: (msg: string, retry?: boolean) => void;
+  showSkeleton?: (on: boolean) => void;
+  sheet?: (html: string) => void;
+  bcSheet?: () => void;
+};
+
+function todayHe(): string {
+  const d = new Date();
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+async function loadWorkoutSetMap(logId: string) {
+  const detail = await api<{
+    exercises: Array<{
+      id: string;
+      exercise_id: string;
+      sets: Array<{ id: string; set_index: number; weight: number; reps: number; done: boolean }>;
+    }>;
+  }>(`/client/workouts/${logId}`);
+  const setIds: Record<string, string> = {};
+  const logExerciseIds: Record<string, string> = {};
+  const exerciseCodeByLogEx: Record<string, string> = {};
+  detail.exercises.forEach((ex, ei) => {
+    logExerciseIds[String(ei)] = ex.id;
+    exerciseCodeByLogEx[ex.id] = ex.exercise_id;
+    ex.sets.forEach((s) => {
+      setIds[`${ei}-${s.set_index}`] = s.id;
+    });
+  });
+  if (window.__API_MAP__) {
+    window.__API_MAP__.setIds = setIds;
+    window.__API_MAP__.logExerciseIds = logExerciseIds;
+    window.__API_MAP__.exerciseCodeByLogEx = exerciseCodeByLogEx;
+  }
+}
+
+export async function ensureWorkoutLog(A: Avivfit, programLocalId: string) {
+  const map = window.__API_MAP__;
+  if (!map) return;
+  const prog = (A.S.program as Array<Record<string, unknown>>).find((p) => p.id === programLocalId);
+  if (!prog?._serverId) return;
+  if (map.workoutLogId) return map.workoutLogId;
+  const r = await api<{ workoutLogId: string }>(`/client/workouts/${prog._serverId}/start`, {
+    method: "POST",
+  });
+  map.workoutLogId = r.workoutLogId;
+  await loadWorkoutSetMap(r.workoutLogId).catch(() => undefined);
+  return r.workoutLogId;
+}
+
+export async function patchSet(
+  ei: number,
+  ri: number,
+  patch: { weight?: number; reps?: number; done?: boolean },
+) {
+  const map = window.__API_MAP__;
+  const logId = map?.workoutLogId;
+  const setId = map?.setIds?.[`${ei}-${ri}`];
+  if (!logId || !setId) return;
+  await api(`/client/workouts/${logId}/sets/${setId}`, { method: "PATCH", json: patch });
+}
+
+export function wireOptimisticBooking(A: Avivfit, refreshSchedule: () => Promise<void>) {
+  const rollbackToast = (msg: string) => A.toast(msg || "הפעולה נכשלה — שוחזר");
+
+  window.__AVIVFIT_API__ = {
+    ...(window.__AVIVFIT_API__ || {}),
+    book: async (key) => {
+      const id = window.__API_MAP__?.classKeyToId?.[key];
+      if (!id) return A.toast("שיעור לא נמצא");
+      const had = A.S.booked.has(key);
+      const wasWait = A.S.waitlist.has(key);
+      A.S.booked.add(key);
+      A.S.waitlist.delete(key);
+      A.render(true);
+      A.toast("נרשמת לשיעור");
+      try {
+        const r = await api<{ ok: boolean; status: string; error?: string }>("/client/bookings", {
+          method: "POST",
+          json: { classId: id },
+        });
+        if ((r as { error?: string }).error) throw new Error((r as { error: string }).error);
+        await refreshSchedule();
+        if (r.status === "waitlist") {
+          A.S.booked.delete(key);
+          A.S.waitlist.add(key);
+          A.toast("נוספת להמתנה");
+        }
+        A.render(true);
+      } catch (err) {
+        if (!had) A.S.booked.delete(key);
+        if (wasWait) A.S.waitlist.add(key);
+        await refreshSchedule().catch(() => undefined);
+        A.render(true);
+        rollbackToast((err as Error).message || "הרשמה נכשלה");
+      }
+    },
+    wait: async (key) => {
+      const id = window.__API_MAP__?.classKeyToId?.[key];
+      if (!id) return;
+      const prev = A.S.waitlist.has(key);
+      A.S.waitlist.add(key);
+      A.render(true);
+      A.toast("נוספת לרשימת ההמתנה");
+      try {
+        await api("/client/bookings", { method: "POST", json: { classId: id, waitlist: true } });
+        await refreshSchedule();
+        A.render(true);
+      } catch (err) {
+        if (!prev) A.S.waitlist.delete(key);
+        A.render(true);
+        rollbackToast((err as Error).message || "המתנה נכשלה");
+      }
+    },
+    unwait: async (key) => {
+      const bookingId = window.__API_MAP__?.classKeyToBookingId?.[key];
+      if (!bookingId) return;
+      const prev = A.S.waitlist.has(key);
+      A.S.waitlist.delete(key);
+      A.render(true);
+      try {
+        await api(`/client/bookings/${bookingId}/cancel`, { method: "POST" });
+        await refreshSchedule();
+        A.render(true);
+      } catch (err) {
+        if (prev) A.S.waitlist.add(key);
+        A.render(true);
+        rollbackToast((err as Error).message || "ביטול נכשל");
+      }
+    },
+    cancel: async (key) => {
+      const bookingId = window.__API_MAP__?.classKeyToBookingId?.[key];
+      if (!bookingId) return A.toast("הרשמה לא נמצאה");
+      const had = A.S.booked.has(key);
+      A.S.booked.delete(key);
+      A.render(true);
+      A.toast("ההרשמה בוטלה");
+      try {
+        await api(`/client/bookings/${bookingId}/cancel`, { method: "POST" });
+        await refreshSchedule();
+        A.render(true);
+      } catch (err) {
+        if (had) A.S.booked.add(key);
+        A.render(true);
+        rollbackToast((err as Error).message || "ביטול נכשל");
+      }
+    },
+  };
+}
+
+export function wireExtendedActions(A: Avivfit) {
+  const isAuthed = () => !!window.__API_MAP__?.user;
+
+  // Persist set checkbox / weight / reps
+  document.addEventListener(
+    "click",
+    async (e) => {
+      if (!isAuthed()) return;
+      const b = (e.target as HTMLElement).closest?.("[data-a]") as HTMLElement | null;
+      if (!b) return;
+      const a = b.dataset.a;
+      const v = b.dataset.v;
+      const role = window.__API_MAP__?.user?.role;
+
+      try {
+        if (role === "client") {
+          if (a === "setdone" && v && A.S.run) {
+            const [ei, ri] = v.split("-").map(Number);
+            await ensureWorkoutLog(A, String(A.S.run)).catch(() => undefined);
+            setTimeout(async () => {
+              const prog = (A.S.program as Array<{ id: string; exs: Array<{ rows: Array<{ w: number; r: number; done: boolean }> }> }>).find(
+                (p) => p.id === A.S.run,
+              );
+              const row = prog?.exs?.[ei]?.rows?.[ri];
+              if (!row) return;
+              await patchSet(ei, ri, { done: !!row.done, weight: +row.w || 0, reps: +row.r || 0 }).catch(() =>
+                A.toast("שמירת סט לשרת נכשלה"),
+              );
+            }, 0);
+          }
+          if (a === "start" && A.S.run) {
+            setTimeout(() => {
+              ensureWorkoutLog(A, String(A.S.run)).catch((err) =>
+                A.toast((err as Error).message || "פתיחת אימון נכשלה"),
+              );
+            }, 50);
+          }
+          if (a === "swap" && v && A.S.run) {
+            const [eiStr, code] = v.split("|");
+            const ei = +eiStr;
+            const map = window.__API_MAP__;
+            const logId = map?.workoutLogId;
+            const logExerciseId = map?.logExerciseIds?.[String(ei)];
+            const prog = (A.S.program as Array<Record<string, unknown>>).find((p) => p.id === A.S.run);
+            const ex = (prog?.exs as Array<Record<string, unknown>>)?.[ei];
+            const alts = (ex?.alternatives as Array<{ id: string; code: string }>) || [];
+            const lib = (A as Avivfit).LIB?.ex?.find((x: Record<string, unknown>) => x.id === code);
+            const newExerciseId =
+              alts.find((x: { id: string; code: string }) => x.code === code)?.id ||
+              (lib?._serverExerciseId as string) ||
+              alts.find((x: { id: string; code: string }) => x.id === code)?.id;
+            if (logId && logExerciseId && newExerciseId) {
+              await api(`/client/workouts/${logId}/swap`, {
+                method: "POST",
+                json: { logExerciseId, newExerciseId },
+              }).catch(() => A.toast("החלפה נשמרה מקומית — סנכרון לשרת נכשל"));
+            }
+          }
+          if (a === "altpick" && v) {
+            const [mi, ii, xi] = v.split("-").map(Number);
+            const item = A.MEALS[mi]?.items?.[ii];
+            const alt = (item?.alts as Array<Record<string, unknown>>)?.[xi];
+            if (item?._id && alt?._id) {
+              await api("/client/nutrition/swap-item", {
+                method: "POST",
+                json: { menuItemId: item._id, alternativeId: alt._id },
+              }).catch(() => A.toast("החלפת מזון נשמרה מקומית — סנכרון נכשל"));
+            }
+          }
+          if (a === "savefood") {
+            setTimeout(async () => {
+              const extra = A.EXTRA as Array<Record<string, unknown>>;
+              const last = extra.at(-1);
+              if (!last) return;
+              try {
+                const food = await api<{ food: { id: string } }>("/client/foods", {
+                  method: "POST",
+                  json: {
+                    name: String(last.n),
+                    kcalPer100g: Number(last.k) || 0,
+                    proteinPer100g: Number(last.p) || 0,
+                    carbsPer100g: Number(last.c) || 0,
+                    fatPer100g: Number(last.f) || 0,
+                  },
+                });
+                await api("/client/nutrition/ate", {
+                  method: "POST",
+                  json: {
+                    name: String(last.n),
+                    qtyG: 100,
+                    kcal: Number(last.k) || 0,
+                    protein: Number(last.p) || 0,
+                    carbs: Number(last.c) || 0,
+                    fat: Number(last.f) || 0,
+                    eaten: true,
+                    source: "manual",
+                    foodId: food.food.id,
+                  },
+                });
+              } catch {
+                A.toast("שמירת מזון לשרת נכשלה");
+              }
+            }, 80);
+          }
+          if (a === "lgcalc") {
+            setTimeout(async () => {
+              const lg = A.S.lg as { text?: string; items?: unknown[]; miss?: unknown[] } | undefined;
+              const text = String(lg?.text || "").trim();
+              if (!text) return;
+              try {
+                const r = await api<{
+                  items?: Array<{ name: string; qtyG: number; kcal: number; protein: number; carbs: number; fat: number; foodId?: string; guess?: boolean }>;
+                  miss?: string[];
+                  parsed?: Array<{ name: string; qty_g: number; kcal: number; protein: number; carbs: number; fat: number }>;
+                }>("/client/nutrition/parse-text", { method: "POST", json: { text } });
+                A.toast("פוענח בשרת");
+                // keep local parser results; server path validates connectivity
+                void r;
+              } catch {
+                A.toast("פענוח בשרת נכשל — משתמש בפענוח מקומי");
+              }
+            }, 0);
+          }
+          if (a === "lgsave") {
+            setTimeout(async () => {
+              const extras = A.EXTRA as Array<Record<string, unknown>>;
+              const recent = extras.slice(-8);
+              for (const it of recent) {
+                if (!it.eaten) continue;
+                await api("/client/nutrition/ate", {
+                  method: "POST",
+                  json: {
+                    name: String(it.n),
+                    qtyG: 100,
+                    kcal: Number(it.k) || 0,
+                    protein: Number(it.p) || 0,
+                    carbs: Number(it.c) || 0,
+                    fat: Number(it.f) || 0,
+                    eaten: true,
+                    source: "text",
+                  },
+                }).catch(() => undefined);
+              }
+            }, 80);
+          }
+          if (a === "eat" || a === "eatmeal") {
+            // optimistic already in prototype; rollback toast if sync fails
+            setTimeout(async () => {
+              try {
+                for (const meal of A.MEALS) {
+                  for (const item of meal.items) {
+                    if (item._id) {
+                      await api("/client/nutrition/ate", {
+                        method: "POST",
+                        json: {
+                          menuItemId: item._id,
+                          mealName: meal.n,
+                          name: item.n,
+                          qtyG: 100,
+                          kcal: item.k,
+                          protein: item.p,
+                          carbs: item.c,
+                          fat: item.f,
+                          eaten: !!item.eaten,
+                          source: "menu",
+                        },
+                      });
+                    }
+                  }
+                }
+              } catch {
+                A.toast("סנכרון אכילה נכשל — בדוק חיבור");
+              }
+            }, 0);
+          }
+          if (a === "lgphoto") {
+            // stub path until photo-meal API lands
+            setTimeout(async () => {
+              try {
+                await api("/client/nutrition/photo-meal", { method: "POST", json: { note: "stub" } });
+              } catch (err) {
+                const st = (err as Error & { status?: number }).status;
+                if (st === 404 || st === 405 || !st) {
+                  A.toast("זיהוי ארוחה מתמונה עדיין לא זמין בשרת");
+                } else {
+                  A.toast((err as Error).message || "שגיאה בזיהוי תמונת ארוחה");
+                }
+              }
+            }, 0);
+          }
+          if ((a === "imgpick" && v === "cphoto0") || a === "lgbody") {
+            // prototype adds local photo; upload when data URL appears
+            setTimeout(() => uploadLatestBodyPhoto(A), 120);
+          }
+        }
+
+        if (role === "coach" || role === "admin") {
+          if (a === "savenc") {
+            setTimeout(() => createClientFromSheet(A), 0);
+          }
+          if (a === "cdopen" && v) {
+            setTimeout(() => hydrateClientDetail(A, v).catch(() => undefined), 0);
+          }
+          if (a === "cdtarget") {
+            setTimeout(() => saveCoachTargets(A), 0);
+          }
+          if (a === "attend" && v) {
+            setTimeout(() => openLiveAttendance(A, v), 0);
+          }
+          if (a === "liimport") {
+            setTimeout(() => importExercisesApi(A), 200);
+          }
+          if (a === "impapply") {
+            setTimeout(() => importMenuApi(A), 80);
+          }
+          if (a === "exportcsv") {
+            e.preventDefault();
+            e.stopPropagation();
+            downloadExportCsv(A);
+          }
+          if (a === "brandup") {
+            e.preventDefault();
+            pickAndUploadBranding(A);
+          }
+          if (a === "permsui") {
+            e.preventDefault();
+            showPermissionsUi(A);
+          }
+          if (a === "sumgen") {
+            // handled by __AVIVFIT_API__ but refresh sheet after
+          }
+          if (a === "bcsendall" || a === "bcall") {
+            // handled by API hook
+          }
+        }
+        if (a === "retryhydrate") {
+          location.reload();
+        }
+      } catch (err) {
+        console.warn("wire action", a, err);
+        A.toast((err as Error).message || "שמירה לשרת נכשלה");
+      }
+    },
+    true,
+  );
+
+  document.addEventListener(
+    "change",
+    async (e) => {
+      if (!isAuthed() || window.__API_MAP__?.user?.role !== "client") return;
+      const t = e.target as HTMLInputElement;
+      if (!t) return;
+      if (t.dataset.w || t.dataset.r) {
+        const key = t.dataset.w || t.dataset.r;
+        if (!key || !A.S.run) return;
+        const [ei, ri] = key.split("-").map(Number);
+        const prog = (A.S.program as Array<{ id: string; exs: Array<{ rows: Array<{ w: number; r: number; done: boolean }> }> }>).find(
+          (p) => p.id === A.S.run,
+        );
+        const row = prog?.exs?.[ei]?.rows?.[ri];
+        if (!row) return;
+        await ensureWorkoutLog(A, String(A.S.run)).catch(() => undefined);
+        await patchSet(ei, ri, { weight: +row.w || 0, reps: +row.r || 0, done: !!row.done }).catch(() => undefined);
+      }
+      if ((t as HTMLInputElement).id === "lg-f" && (t as HTMLInputElement).files?.[0]) {
+        const file = (t as HTMLInputElement).files![0];
+        try {
+          const blob = await compressImageFile(file, 700);
+          const form = new FormData();
+          form.append("file", blob, "meal.jpg");
+          form.append("photo", blob, "meal.jpg");
+          await apiUpload("/client/nutrition/photo-meal", form);
+          A.toast("התמונה נשלחה לזיהוי");
+        } catch (err) {
+          const st = (err as Error & { status?: number }).status;
+          if (st === 404 || st === 405) A.toast("זיהוי ארוחה מתמונה עדיין לא זמין בשרת");
+          else A.toast((err as Error).message || "שליחת תמונת ארוחה נכשלה");
+        }
+      }
+    },
+    true,
+  );
+}
+
+async function uploadLatestBodyPhoto(A: Avivfit) {
+  const photos = (A.CL[0]?.photos as Array<{ u: string; d?: string }>) || [];
+  const last = photos[0];
+  if (!last?.u?.startsWith("data:")) return;
+  try {
+    const blob = dataUrlToBlob(last.u);
+    const form = new FormData();
+    form.append("file", blob, "body.jpg");
+    form.append("angle", "front");
+    const r = await apiUpload<{ photo?: { id: string; taken_on?: string }; id?: string }>("/client/photos", form);
+    last.d = todayHe();
+    (last as { _serverId?: string })._serverId = r.photo?.id || r.id;
+    A.toast("התמונה הועלתה לשרת");
+  } catch (err) {
+    A.toast((err as Error).message || "העלאת תמונה נכשלה");
+  }
+}
+
+async function createClientFromSheet(A: Avivfit) {
+  const nc = A.S.nc as { n?: string; email?: string; phone?: string } | null;
+  // prototype already pushed local; if still open, POST from fields
+  const name = nc?.n?.trim() || String((document.getElementById("nc-n") as HTMLInputElement | null)?.value || "").trim();
+  const email = (nc?.email || String((document.getElementById("nc-e") as HTMLInputElement | null)?.value || "")).trim();
+  const phone = (nc?.phone || String((document.getElementById("nc-p") as HTMLInputElement | null)?.value || "")).trim();
+  if (!name || !email) return;
+  try {
+    const r = await api<{ clientId: string; code: string; link: string }>("/coach/clients", {
+      method: "POST",
+      json: { name, email, phone: phone || undefined, sendEmail: true },
+    });
+    // replace last local invited client id if demo id
+    const last = A.CL.at(-1);
+    if (last && last.invited) {
+      last.id = r.clientId;
+      last.code = r.code;
+      last._server = true;
+    }
+    A.toast("הלקוח נוצר בשרת וההזמנה נשלחה");
+    A.render(true);
+  } catch (err) {
+    A.toast((err as Error).message || "יצירת לקוח בשרת נכשלה");
+  }
+}
+
+async function hydrateClientDetail(A: Avivfit, id: string) {
+  try {
+    const r = await api<{
+      client: Record<string, unknown> & {
+        name?: string;
+        email?: string;
+        phone?: string;
+        target_kcal?: number;
+        target_protein?: number;
+        target_carbs?: number;
+        target_fat?: number;
+        notes?: string;
+      };
+      membership: { plan_name?: string; ends_at?: string; status?: string } | null;
+      programs: Array<{ id: string; name: string; day_label: string; status: string }>;
+      weight: Array<{ logged_on: string; value: string }>;
+      recentMeals: Array<{ logged_on: string; kcal: number }>;
+      photos: Array<{ id: string; taken_on: string; angle: string }>;
+    }>(`/coach/clients/${id}`);
+    const c = A.CL.find((x: Record<string, unknown>) => x.id === id);
+    if (!c) return;
+    c.n = r.client.name || c.n;
+    c.email = r.client.email || c.email;
+    c.phone = r.client.phone || c.phone;
+    c.notes = r.client.notes || c.notes || "";
+    c.target = {
+      k: Number(r.client.target_kcal) || 0,
+      p: Number(r.client.target_protein) || 0,
+      c: Number(r.client.target_carbs) || 0,
+      f: Number(r.client.target_fat) || 0,
+    };
+    if (r.membership?.ends_at) {
+      c.until = String(r.membership.ends_at).slice(0, 10).split("-").reverse().join("/");
+    }
+    if (r.weight?.length) {
+      c.wt = r.weight.map((w) => Number(w.value)).reverse();
+      c.wl = r.weight.map((w) => w.logged_on.slice(5)).reverse();
+    }
+    if (r.recentMeals?.length) {
+      const byDay = r.recentMeals.map((m) => Math.round(Number(m.kcal) || 0));
+      while (byDay.length < 7) byDay.unshift(0);
+      c.kcal = byDay.slice(-7);
+    }
+    c._detail = r;
+    c._server = true;
+    A.render(true);
+  } catch (err) {
+    A.toast((err as Error).message || "טעינת פרטי לקוח נכשלה");
+  }
+}
+
+async function saveCoachTargets(A: Avivfit) {
+  const c = A.CL.find((x: Record<string, unknown>) => x.id === (A.S.cd as { id?: string } | null)?.id);
+  if (!c?._server && !c?.id) return;
+  const body = {
+    targetKcal: +((document.getElementById("tk") as HTMLInputElement)?.value || 0),
+    targetProtein: +((document.getElementById("tp") as HTMLInputElement)?.value || 0),
+    targetCarbs: +((document.getElementById("tc") as HTMLInputElement)?.value || 0),
+    targetFat: +((document.getElementById("tf") as HTMLInputElement)?.value || 0),
+  };
+  A.toast("שמירה לשרת…");
+  try {
+    await api(`/coach/clients/${c!.id}/targets`, { method: "PATCH", json: body });
+    A.toast("היעדים נשמרו בשרת");
+  } catch (err) {
+    const st = (err as Error & { status?: number }).status;
+    if (st === 404) A.toast("שמירה לשרת — היעד עדיין לא נתמך (404)");
+    else A.toast((err as Error).message || "שמירת יעדים נכשלה");
+  }
+}
+
+async function openLiveAttendance(A: Avivfit, key: string) {
+  const classId = window.__API_MAP__?.coachClassKeyToId?.[key];
+  if (!classId) return; // keep prototype sheet
+  try {
+    const r = await api<{
+      roster: Array<{ id: string; name: string; attendance: boolean | null; status: string }>;
+    }>(`/coach/classes/${classId}/roster`);
+    const rows = r.roster
+      .map(
+        (row) =>
+          `<div class="item"><div class="nm">${row.name}</div><button class="chk" data-a="attapi" data-v="${classId}|${row.id}" aria-pressed="${row.attendance ? "true" : "false"}" aria-label="נכח">✓</button></div>`,
+      )
+      .join("");
+    A.sheet?.(
+      `<h3>נוכחות</h3>${rows || '<div class="muted">אין נרשמים</div>'}<button class="btn" data-a="closesheet">סגירה</button>`,
+    );
+  } catch {
+    /* keep demo sheet */
+  }
+}
+
+// attendance API clicks
+document.addEventListener(
+  "click",
+  async (e) => {
+    const b = (e.target as HTMLElement).closest?.("[data-a=attapi]") as HTMLElement | null;
+    if (!b) return;
+    const [classId, bookingId] = (b.dataset.v || "").split("|");
+    const pressed = b.getAttribute("aria-pressed") === "true";
+    const next = !pressed;
+    b.setAttribute("aria-pressed", String(next));
+    try {
+      await api(`/coach/classes/${classId}/attendance`, {
+        method: "POST",
+        json: { bookingId, attended: next },
+      });
+    } catch (err) {
+      b.setAttribute("aria-pressed", String(pressed));
+      window.__AVIVFIT__?.toast((err as Error).message || "עדכון נוכחות נכשל");
+    }
+  },
+  true,
+);
+
+async function importExercisesApi(A: Avivfit) {
+  const jf = (document.getElementById("li-j") as HTMLInputElement | null)?.files?.[0];
+  if (!jf) return;
+  try {
+    const data = JSON.parse(await jf.text());
+    const exercises = Array.isArray(data) ? data : data.exercises || [];
+    await api("/coach/import/exercises", { method: "POST", json: { exercises } });
+    A.toast("ייבוא תרגילים לשרת הושלם");
+  } catch (err) {
+    A.toast((err as Error).message || "ייבוא לשרת נכשל — נשמר מקומית");
+  }
+}
+
+async function importMenuApi(A: Avivfit) {
+  const c = A.CL.find((x: Record<string, unknown>) => x.id === (A.S.cd as { id?: string } | null)?.id);
+  const text = String((A.S.imp as { text?: string } | undefined)?.text || "");
+  if (!c?._server || !text) return;
+  try {
+    await api("/coach/import/menu", {
+      method: "POST",
+      json: { clientId: c.id, csv: text, mode: (A.S.imp as { mode?: string }).mode || "replace" },
+    });
+    A.toast("התפריט יובא לשרת");
+  } catch (err) {
+    const st = (err as Error & { status?: number }).status;
+    if (st === 404) A.toast("שמירה לשרת — ייבוא תפריט עדיין לא זמין");
+    else A.toast((err as Error).message || "ייבוא תפריט לשרת נכשל");
+  }
+}
+
+async function downloadExportCsv(A: Avivfit) {
+  try {
+    const t = localStorage.getItem("avivfit_token");
+    const base = (import.meta as ImportMeta & { env: Record<string, string> }).env.VITE_API_URL || "/api";
+    const res = await fetch(`${base}/admin/clients/export.csv`, {
+      headers: t ? { Authorization: `Bearer ${t}` } : {},
+    });
+    if (!res.ok) throw new Error(res.status === 403 ? "אין הרשאת אדמין לייצוא" : "ייצוא נכשל");
+    const blob = await res.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "avivfit-clients.csv";
+    a.click();
+    A.toast("הקובץ הורד");
+  } catch (err) {
+    A.toast((err as Error).message || "ייצוא CSV נכשל");
+  }
+}
+
+function pickAndUploadBranding(A: Avivfit) {
+  const i = document.createElement("input");
+  i.type = "file";
+  i.accept = "image/*";
+  i.onchange = async () => {
+    const f = i.files?.[0];
+    if (!f) return;
+    try {
+      const blob = await compressImageFile(f, 700);
+      const form = new FormData();
+      form.append("file", blob, "brand.jpg");
+      form.append("kind", "logo");
+      await apiUpload("/admin/branding/upload", form);
+      A.toast("המיתוג הועלה");
+    } catch (err) {
+      A.toast((err as Error).message || "העלאת מיתוג נכשלה");
+    }
+  };
+  i.click();
+}
+
+async function showPermissionsUi(A: Avivfit) {
+  try {
+    const r = await api<{
+      coaches: Array<{ id: string; name: string; email: string; permissions?: Record<string, boolean> }>;
+    }>("/admin/coaches");
+    const rows = (r.coaches || [])
+      .map((c) => {
+        const p = c.permissions || {};
+        return `<div class="card"><b>${c.name}</b><div class="small muted" dir="ltr">${c.email}</div>
+          <label class="row"><input type="checkbox" data-perm="${c.id}|can_edit_library" ${p.can_edit_library !== false ? "checked" : ""}> ספרייה</label>
+          <label class="row"><input type="checkbox" data-perm="${c.id}|can_edit_menus" ${p.can_edit_menus !== false ? "checked" : ""}> תפריטים</label>
+          <label class="row"><input type="checkbox" data-perm="${c.id}|can_edit_programs" ${p.can_edit_programs !== false ? "checked" : ""}> תוכניות</label>
+          <button class="btn sm" data-a="permsave" data-v="${c.id}">שמירה</button></div>`;
+      })
+      .join("");
+    A.sheet?.(`<h3>הרשאות מאמנים</h3>${rows || '<div class="muted">אין מאמנים</div>'}<button class="btn ghost" data-a="closesheet">סגירה</button>`);
+  } catch (err) {
+    A.toast((err as Error).message || "טעינת הרשאות נכשלה");
+  }
+}
+
+document.addEventListener(
+  "click",
+  async (e) => {
+    const b = (e.target as HTMLElement).closest?.("[data-a=permsave]") as HTMLElement | null;
+    if (!b?.dataset.v) return;
+    const id = b.dataset.v;
+    const boxes = Array.from(document.querySelectorAll(`[data-perm^="${id}|"]`)) as HTMLInputElement[];
+    const body: Record<string, boolean> = {};
+    for (const box of boxes) {
+      const key = (box.dataset.perm || "").split("|")[1];
+      const camel = key.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+      body[camel] = box.checked;
+    }
+    try {
+      await api(`/admin/coaches/${id}/permissions`, { method: "PUT", json: body });
+      window.__AVIVFIT__?.toast("ההרשאות נשמרו");
+    } catch (err) {
+      window.__AVIVFIT__?.toast((err as Error).message || "שמירת הרשאות נכשלה");
+    }
+  },
+  true,
+);
+
+export async function hydrateFoods(A: Avivfit) {
+  try {
+    const r = await api<{
+      foods: Array<{
+        id: string;
+        name: string;
+        kcal_per_100g: string | number;
+        protein_per_100g: string | number;
+        carbs_per_100g: string | number;
+        fat_per_100g: string | number;
+        unit_name?: string;
+        unit_grams?: number;
+      }>;
+    }>("/client/foods");
+    if (r.foods?.length) {
+      const mapped = r.foods.map((f) => [
+        f.name,
+        Number(f.kcal_per_100g),
+        Number(f.protein_per_100g),
+        Number(f.carbs_per_100g),
+        Number(f.fat_per_100g),
+        f.unit_name || "",
+        Number(f.unit_grams) || 0,
+        f.id,
+      ]);
+      A.FOODS.length = 0;
+      mapped.forEach((row) => (A.FOODS as unknown[]).push(row));
+    }
+  } catch {
+    /* keep prototype FOODS */
+  }
+}
+
+export async function hydrateCoachClasses(A: Avivfit) {
+  try {
+    const r = await api<{
+      classes: Array<{
+        id: string;
+        class_date: string;
+        starts_at: string;
+        class_type?: string;
+        type?: string;
+        coach_name?: string;
+        coach?: string;
+        capacity: number;
+        confirmed_count: number;
+        waitlist_count: number;
+      }>;
+    }>("/coach/classes?days=14");
+    const byDate: Record<string, typeof r.classes> = {};
+    const coachClassKeyToId: Record<string, string> = {};
+    for (const cl of r.classes) {
+      const date = String(cl.class_date).slice(0, 10);
+      const time = String(cl.starts_at).slice(0, 5);
+      byDate[date] = byDate[date] || [];
+      byDate[date].push(cl);
+      coachClassKeyToId[`${date}-${time}`] = cl.id;
+    }
+    A.S.apiCoachClasses = { byDate, days: Object.keys(byDate).sort() };
+    window.__API_MAP__ = {
+      ...(window.__API_MAP__ || { programIds: {}, menuItemIds: {} }),
+      coachClassKeyToId,
+    };
+  } catch {
+    /* demo slots remain */
+  }
+}
+
+export function enhanceSummaryApi(A: Avivfit) {
+  const prev = window.__AVIVFIT_API__ || {};
+  window.__AVIVFIT_API__ = {
+    ...prev,
+    genSummaries: async () => {
+      try {
+        A.toast("מייצר סיכומים…");
+        const r = await api<{
+          summaries: Array<{
+            id: string;
+            client_name?: string;
+            send_text?: string;
+            imageUrl?: string;
+          }>;
+        }>("/coach/weekly-summaries/generate", { method: "POST", json: {} });
+        A.S.weeklySummaries = r.summaries;
+        A.toast(`נוצרו ${r.summaries.length} סיכומים`);
+        A.bcSheet?.();
+        A.render(true);
+      } catch (err) {
+        A.toast((err as Error).message || "יצירה נכשלה");
+      }
+    },
+    sendSummaries: async () => {
+      try {
+        const r = await api<{ links: Array<{ url: string; name: string }> }>(
+          "/coach/weekly-summaries/send-all",
+          { method: "POST", json: {} },
+        );
+        if (!r.links?.length) {
+          A.toast("אין סיכומים לשליחה — לחץ קודם על יצירת סיכומים");
+          return;
+        }
+        A.toast(`פותח ${r.links.length} קישורי WhatsApp…`);
+        for (const link of r.links) {
+          window.open(link.url, "_blank", "noopener");
+          await new Promise((res) => setTimeout(res, 500));
+        }
+      } catch (err) {
+        A.toast((err as Error).message || "שליחה נכשלה");
+      }
+    },
+  };
+}
+
+export type { SessionUser };
