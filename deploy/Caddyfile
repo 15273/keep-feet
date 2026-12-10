@@ -1,0 +1,66 @@
+# AVIVFIT reverse proxy (Caddy)
+# Cloudflare modes:
+#   - Flexible: Cloudflare→origin HTTP (set Cloudflare SSL to Flexible; this file can listen :80 only)
+#   - Full / Full (strict): Cloudflare→origin HTTPS — preferred. Terminate TLS here.
+#     Full: any cert on origin (including Caddy internal / self-signed via tls internal).
+#     Full (strict): put real certs in /etc/caddy/certs (volume) or use Caddy ACME on a non-proxied host.
+#
+# Placeholders: replace {$DOMAIN} via env or edit before deploy.
+
+{
+	# Optional: email for ACME when not behind Cloudflare proxy
+	# email ops@{$DOMAIN}
+	auto_https disable_redirects
+}
+
+{$DOMAIN:localhost} {
+	# TLS: uncomment ONE strategy
+	# --- Cloudflare Full (self-signed / internal OK) ---
+	tls internal
+	# --- Cloudflare Full (strict) with mounted certs ---
+	# tls /etc/caddy/certs/fullchain.pem /etc/caddy/certs/privkey.pem
+	# --- Direct ACME (only if DNS is NOT Cloudflare-proxied orange-cloud) ---
+	# tls {$ACME_EMAIL}
+
+	encode gzip zstd
+
+	header {
+		# Security headers (Cloudflare may add HSTS; still set locally)
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+		# CSP: tighten after pilot once asset hosts are fixed
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https:; font-src 'self' data:; frame-ancestors 'none'"
+	}
+
+	# API (Fastify on api:3000)
+	handle /api/* {
+		uri strip_prefix /api
+		reverse_proxy api:3000
+	}
+	handle /health {
+		reverse_proxy api:3000
+	}
+
+	# PWA / static web
+	handle {
+		reverse_proxy web:80
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
+
+# Internal health for compose (plain HTTP, no TLS)
+:8080 {
+	respond /healthz 200
+	handle /health {
+		reverse_proxy api:3000
+	}
+	respond "caddy-ok" 200
+}

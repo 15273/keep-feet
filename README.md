@@ -1,6 +1,6 @@
 # AVIVFIT
 
-Hebrew RTL gym client app + coach panel (Phase 2 MVP pilot).
+Hebrew RTL gym client app + coach panel (full MVP spec delivery).
 
 The interactive prototype in `docs/prototype.html` is the **binding** visual/behavioural spec. This monorepo turns it into an installable PWA backed by a Node/TypeScript API, PostgreSQL (RLS), S3-compatible media, Mailpit, and a pg-boss worker.
 
@@ -85,25 +85,32 @@ docs/          Prototype, condensed spec, import formats + CSV samples
 ## Tests / CI
 
 ```bash
-npm test   # RLS + auth OTP + booking limits + food parse
+npm test          # RLS + auth OTP + booking limits + food parse
+npm run test:kpi  # Booking taps / invite steps / weekly-summary route grep
+npm run test:e2e  # Playwright journeys (needs api+web+mailpit; skips if down)
+npm run lighthouse:ci  # Mobile perf budgets vs apps/web/dist (skips if Chrome missing)
 ```
 
-GitHub Actions: install → migrate → seed → test → build.
+GitHub Actions: install → migrate → seed → unit test → KPI → build; separate `e2e` job with Postgres + Mailpit; Lighthouse step when possible.
 
-## Pilot deploy checklist (Netcup VPS + Cloudflare)
+## Ops & deploy docs
 
-Not automated in this repo (per scope). Needed before production pilot:
+| Doc | Topic |
+|-----|--------|
+| [docs/deploy-netcup.md](docs/deploy-netcup.md) | Netcup VPS, Docker, Cloudflare DNS/WAF, R2, compose up, smoke |
+| [docs/backup-restore.md](docs/backup-restore.md) | Encrypted daily backups + monthly restore drill |
+| [docs/integrations-owner.md](docs/integrations-owner.md) | Keys / Meta / payments / AI / push — owner checklist |
+| [docs/spec-traceability.md](docs/spec-traceability.md) | C1–C33 / M1–M28 / §2·6·7·8 status matrix |
 
-1. VPS with Docker Compose; point Cloudflare DNS + WAF at the host
-2. Real `JWT_SECRET`, Postgres passwords, SMTP provider with verified domain (replace Mailpit)
-3. S3-compatible bucket (Cloudflare R2 or similar) for media + private body photos
-4. Set `PUBLIC_WEB_URL` / `PUBLIC_API_URL` / `NODE_ENV=production`
-5. TLS termination (Cloudflare or Caddy/nginx)
-6. Daily off-host encrypted DB backups + restore drill
-7. Optional: WhatsApp Business API later (MVP uses `wa.me`)
+**Compose:** `docker-compose.yml` (dev) · `docker-compose.staging.yml` · `docker-compose.prod.yml` (Caddy TLS, no Mailpit, migrate on boot, no seed). Env templates: `.env.staging.example`, `.env.production.example`.
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+./scripts/smoke-health.sh https://app.YOUR_DOMAIN/api
+```
 
 ## Status
 
-**Works (pilot MVP):** everything in Phase 1 plus schedule/booking/memberships, shop orders, weekly summaries, imports, admin tooling, RLS coverage for new tables.
+**MVP (C1–C33 / M1–M28):** delivered end-to-end — see [docs/spec-traceability.md](docs/spec-traceability.md). Includes coach edit APIs, GDPR export/delete, security hardening, PWA offline shell, Playwright journeys, KPI checks, prod Compose + Netcup/Cloudflare docs.
 
-**Still stubbed / later:** real payments & invoices, WhatsApp Business API, push, AI nutrition/photo, Google/Apple login, watch/Health steps, licensed exercise animations.
+**Later phases (provider stubs + feature flags only):** WhatsApp Business API, Israeli payments, AI nutrition, Web Push, Google/Apple login, watch steps — see [docs/integrations-owner.md](docs/integrations-owner.md).

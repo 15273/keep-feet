@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { adminPool } from "../db/pool.js";
 import { hashToken } from "../lib/crypto.js";
+import { env } from "../config.js";
 import type { AuthContext } from "../types.js";
 import type { Role } from "@avivfit/shared";
 
@@ -28,13 +29,24 @@ export async function resolveAuth(token: string): Promise<AuthContext | null> {
   };
 }
 
+function extractToken(req: FastifyRequest): string | null {
+  const header = req.headers.authorization;
+  if (header?.startsWith("Bearer ")) {
+    const t = header.slice("Bearer ".length).trim();
+    if (t) return t;
+  }
+  const cookieToken = (req.cookies as Record<string, string | undefined> | undefined)?.[
+    env.cookieName
+  ];
+  if (cookieToken) return cookieToken;
+  return null;
+}
+
 export async function authPlugin(app: FastifyInstance) {
   app.decorateRequest("auth", undefined);
 
   app.addHook("preHandler", async (req) => {
-    const header = req.headers.authorization;
-    if (!header?.startsWith("Bearer ")) return;
-    const token = header.slice("Bearer ".length).trim();
+    const token = extractToken(req);
     if (!token) return;
     req.auth = (await resolveAuth(token)) ?? undefined;
   });

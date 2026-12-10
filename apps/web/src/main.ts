@@ -1,39 +1,12 @@
 import { api, me, requestOtp, setToken, verifyOtp, type SessionUser } from "./api";
-
-type Avivfit = {
-  S: Record<string, unknown> & {
-    role: string;
-    tab: string;
-    program: unknown[];
-    member: Record<string, unknown>;
-    health: { done: boolean; a: Record<string, unknown> };
-    notifs: unknown[];
-    run: string | null;
-    booked: Set<string>;
-    waitlist: Set<string>;
-    invoices: unknown[];
-    apiSchedule?: { days: string[]; byDate: Record<string, unknown[]> };
-    day: string | number;
-  };
-  MEALS: Array<{
-    n: string;
-    t: string;
-    items: Array<Record<string, unknown> & { eaten?: boolean; _id?: string; k?: number; p?: number; c?: number; f?: number; n?: string }>;
-  }>;
-  EXTRA: unknown[];
-  PROG: {
-    weight: { vals: number[]; labs: string[] };
-    steps: { vals: number[]; labs: string[] };
-    girth: { measures: Record<string, number[]>; labs: string[]; cur: string };
-  };
-  CL: Array<Record<string, unknown>>;
-  FOODS: unknown[];
-  render: (force?: boolean) => void;
-  toast: (m: string) => void;
-  notify: (ty: string, txt: string, who?: string, cid?: string) => void;
-  refreshTargets?: () => void;
-  closeSheet?: () => void;
-};
+import {
+  enhanceSummaryApi,
+  hydrateCoachClasses,
+  hydrateFoods,
+  wireExtendedActions,
+  wireOptimisticBooking,
+  type Avivfit,
+} from "./wire-actions";
 
 declare global {
   interface Window {
@@ -46,6 +19,10 @@ declare global {
       planServerIds?: Record<string, string>;
       productServerIds?: Record<string, string>;
       workoutLogId?: string;
+      setIds?: Record<string, string>;
+      logExerciseIds?: Record<string, string>;
+      exerciseCodeByLogEx?: Record<string, string>;
+      coachClassKeyToId?: Record<string, string>;
       user?: SessionUser;
     };
     __AVIVFIT_API__?: {
@@ -80,7 +57,7 @@ async function loadPrototype(): Promise<Avivfit> {
 function authView(step: "email" | "code", email = "", err = "", hint = "") {
   authRoot.innerHTML = `
   <div class="auth-wrap">
-    <form class="auth-card" id="auth-form">
+    <form class="auth-card" id="auth-form" novalidate>
       <div class="logo" style="width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center;overflow:hidden">
         <strong style="color:#121417;font-size:13px">AVIV</strong>
       </div>
@@ -88,14 +65,14 @@ function authView(step: "email" | "code", email = "", err = "", hint = "") {
       <p>${step === "email" ? "התחברות עם קוד חד־פעמי למייל. אין הרשמה פתוחה — רק בהזמנת מאמן." : `שלחנו קוד אל ${email}`}</p>
       ${
         step === "email"
-          ? `<div class="field"><label for="email">אימייל</label><input id="email" name="email" type="email" required value="${email}" placeholder="you@example.com" autocomplete="username"></div>`
-          : `<div class="field"><label for="code">קוד בן 6 ספרות</label><input id="code" name="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autocomplete="one-time-code"></div>
+          ? `<div class="field"><label for="email">אימייל</label><input id="email" name="email" type="email" required value="${email}" placeholder="name@domain.com" autocomplete="username" dir="ltr"></div>`
+          : `<div class="field"><label for="code">קוד בן 6 ספרות</label><input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" dir="ltr" placeholder="000000"></div>
              <input type="hidden" name="email" value="${email}">`
       }
-      <div class="auth-error">${err}</div>
+      <div class="auth-error" role="alert">${err}</div>
       <button class="btn" type="submit">${step === "email" ? "שלחו לי קוד" : "התחברות"}</button>
       ${step === "code" ? `<button class="btn ghost" type="button" id="back">חזרה</button>` : ""}
-      <div class="auth-hint">${hint || "בפיתוח: הקוד מופיע גם ב-Mailpit (פורט 8025) ובתשובת ה-API."}<br>דמו: client@avivfit.local · coach@avivfit.local · admin@avivfit.local</div>
+      <div class="auth-hint">${hint || "דמו: client@avivfit.local · coach@avivfit.local · admin@avivfit.local"}</div>
     </form>
   </div>`;
 
@@ -106,11 +83,23 @@ function authView(step: "email" | "code", email = "", err = "", hint = "") {
     try {
       if (step === "email") {
         const em = String(fd.get("email") || "").trim();
+        if (!em) {
+          authView("email", "", "אימייל חובה");
+          return;
+        }
+        if (!/^\S+@\S+\.\S+$/.test(em)) {
+          authView("email", em, "כתובת אימייל לא תקינה");
+          return;
+        }
         const r = await requestOtp(em);
         authView("code", em, "", r.devCode ? `קוד לפיתוח: ${r.devCode}` : "");
       } else {
         const em = String(fd.get("email") || "").trim();
         const code = String(fd.get("code") || "").trim();
+        if (!/^\d{6}$/.test(code)) {
+          authView("code", em, "קוד בן 6 ספרות");
+          return;
+        }
         const r = await verifyOtp(em, code);
         setToken(r.token);
         await bootApp(r.user);
@@ -199,6 +188,7 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
     weight: Array<{ logged_on: string; value: string }>;
     girths: Array<{ logged_on: string; area: string; value: string }>;
     steps: Array<{ logged_on: string; value: string }>;
+    photos?: Array<{ id: string; taken_on: string; angle: string; url: string | null }>;
   }>("/client/progress");
 
   A.S.role = user.role === "admin" ? "coach" : user.role;
@@ -234,7 +224,31 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
       A.CL[0].frozen = !!m.expired;
     }
   }
-  A.S.health.done = home.client.healthDone;
+  if (A.S.health) A.S.health.done = home.client.healthDone;
+
+  // Home KPI fields (C2) — applied by homeView via S.liveHome
+  const nextProg = (home.programs || []).find((p) => p.status !== "done") || null;
+  A.S.liveHome = {
+    stepsYesterday: home.stepsYesterday,
+    todayNutrition: home.todayNutrition,
+    targets: home.client.targets,
+    workoutsThisWeek: (home.programs || []).filter((p) => p.status === "done").length,
+    workoutsPlan: (home.programs || []).length,
+    nextWorkout: nextProg
+      ? { name: nextProg.name, day: nextProg.day_label || "", status: nextProg.status, exCount: 0, estMin: 45 }
+      : null,
+  };
+  if (home.client.targets) {
+    A.setTargets?.({
+      k: Number(home.client.targets.kcal) || 0,
+      p: Number(home.client.targets.protein) || 0,
+      c: Number(home.client.targets.carbs) || 0,
+      f: Number(home.client.targets.fat) || 0,
+    });
+  }
+  if (home.stepsYesterday != null) {
+    A.PROG.steps.vals = [...(A.PROG.steps.vals || []).slice(0, -1), Number(home.stepsYesterday)];
+  }
 
   // schedule + shop from API
   try {
@@ -272,6 +286,20 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
     A.S.booked = booked;
     A.S.waitlist = waitlist;
     if (days.length) A.S.day = days[0];
+    const nextBooked = [...booked]
+      .map((k) => {
+        const i = k.lastIndexOf("-");
+        return [k.slice(0, i), k.slice(i + 1)] as [string, string];
+      })
+      .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]))[0];
+    if (nextBooked) {
+      const cl = (byDate[nextBooked[0]] || []).find((c) => c.time === nextBooked[1]);
+      A.S.liveHome = {
+        ...(A.S.liveHome || {}),
+        nextClass: nextBooked,
+        nextClassMeta: cl ? `${cl.type} · ${cl.coach}` : undefined,
+      };
+    }
     window.__API_MAP__ = {
       ...(window.__API_MAP__ || { programIds: {}, menuItemIds: {} }),
       classKeyToId,
@@ -468,11 +496,23 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
     A.PROG.girth.cur = Object.keys(girthMap)[0];
   }
 
-  // update live client display name in CL[0]
+  // update live client display name in CL[0] + photos
   if (A.CL[0]) {
     A.CL[0].n = home.client.name;
     A.CL[0].live = true;
+    if (progress.photos?.length) {
+      A.CL[0].photos = progress.photos
+        .filter((p) => p.url)
+        .map((p) => ({
+          d: String(p.taken_on).slice(0, 10).split("-").reverse().slice(0, 2).join("/"),
+          u: p.url as string,
+          _serverId: p.id,
+          angle: p.angle,
+        }));
+    }
   }
+
+  await hydrateFoods(A);
 
   window.__API_MAP__ = {
     ...(window.__API_MAP__ || {}),
@@ -484,6 +524,10 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
 
 async function hydrateCoach(A: Avivfit, user: SessionUser) {
   A.S.role = "coach";
+  // Coach tabs are clients/notifs/train/cls/biz — never leave client "home" selected
+  if (!["clients", "notifs", "train", "cls", "biz"].includes(String(A.S.tab))) {
+    A.S.tab = "clients";
+  }
   const clients = await api<{
     clients: Array<{
       id: string;
@@ -548,7 +592,8 @@ async function hydrateCoach(A: Avivfit, user: SessionUser) {
     read: !!n.read_at,
   }));
 
-  window.__API_MAP__ = { programIds: {}, menuItemIds: {}, user };
+  await hydrateCoachClasses(A);
+  window.__API_MAP__ = { ...(window.__API_MAP__ || { programIds: {}, menuItemIds: {} }), user };
 }
 
 function wireApiActions(A: Avivfit) {
@@ -590,61 +635,12 @@ function wireApiActions(A: Avivfit) {
     }
   };
 
+  wireOptimisticBooking(A, refreshSchedule);
+  enhanceSummaryApi(A);
+  wireExtendedActions(A);
+
   window.__AVIVFIT_API__ = {
-    book: async (key) => {
-      const id = window.__API_MAP__?.classKeyToId?.[key];
-      if (!id) return A.toast("שיעור לא נמצא");
-      try {
-        const r = await api<{ ok: boolean; status: string; error?: string; message?: string }>(
-          "/client/bookings",
-          { method: "POST", json: { classId: id } },
-        );
-        if ((r as { error?: string }).error) {
-          A.toast((r as { error: string }).error);
-          return;
-        }
-        await refreshSchedule();
-        A.toast(r.status === "waitlist" ? "נוספת להמתנה" : "נרשמת לשיעור");
-        A.render(true);
-      } catch (err) {
-        A.toast((err as Error).message || "הרשמה נכשלה");
-      }
-    },
-    wait: async (key) => {
-      const id = window.__API_MAP__?.classKeyToId?.[key];
-      if (!id) return;
-      try {
-        await api("/client/bookings", { method: "POST", json: { classId: id, waitlist: true } });
-        await refreshSchedule();
-        A.toast("נוספת לרשימת ההמתנה. נעדכן כשיתפנה מקום");
-        A.render(true);
-      } catch (err) {
-        A.toast((err as Error).message || "המתנה נכשלה");
-      }
-    },
-    unwait: async (key) => {
-      const bookingId = window.__API_MAP__?.classKeyToBookingId?.[key];
-      if (!bookingId) return;
-      try {
-        await api(`/client/bookings/${bookingId}/cancel`, { method: "POST" });
-        await refreshSchedule();
-        A.render(true);
-      } catch (err) {
-        A.toast((err as Error).message || "ביטול נכשל");
-      }
-    },
-    cancel: async (key) => {
-      const bookingId = window.__API_MAP__?.classKeyToBookingId?.[key];
-      if (!bookingId) return A.toast("הרשמה לא נמצאה");
-      try {
-        await api(`/client/bookings/${bookingId}/cancel`, { method: "POST" });
-        await refreshSchedule();
-        A.toast("ההרשמה בוטלה");
-        A.render(true);
-      } catch (err) {
-        A.toast((err as Error).message || "ביטול נכשל");
-      }
-    },
+    ...(window.__AVIVFIT_API__ || {}),
     confirmBuy: async (localId) => {
       const map = window.__API_MAP__;
       const planId = map?.planServerIds?.[localId];
@@ -678,37 +674,9 @@ function wireApiActions(A: Avivfit) {
         A.toast((err as Error).message || "הזמנה נכשלה");
       }
     },
-    sendSummaries: async () => {
-      try {
-        const r = await api<{ links: Array<{ url: string; name: string }> }>(
-          "/coach/weekly-summaries/send-all",
-          { method: "POST", json: {} },
-        );
-        A.toast(`פותח ${r.links.length} קישורי WhatsApp…`);
-        for (const link of r.links) {
-          window.open(link.url, "_blank", "noopener");
-          await new Promise((res) => setTimeout(res, 600));
-        }
-      } catch (err) {
-        A.toast((err as Error).message || "שליחה נכשלה");
-      }
-    },
-    genSummaries: async () => {
-      try {
-        A.toast("מייצר סיכומים…");
-        const r = await api<{ summaries: unknown[] }>("/coach/weekly-summaries/generate", {
-          method: "POST",
-          json: {},
-        });
-        A.toast(`נוצרו ${r.summaries.length} סיכומים`);
-        A.render(true);
-      } catch (err) {
-        A.toast((err as Error).message || "יצירה נכשלה");
-      }
-    },
   };
 
-  // Capture important client actions and persist to API, while keeping prototype UX.
+  // Remaining capture hooks for measurements / workout lifecycle / coach notifs
   document.addEventListener(
     "click",
     async (e) => {
@@ -721,40 +689,21 @@ function wireApiActions(A: Avivfit) {
 
       try {
         if (map.user.role === "client") {
-          if (a === "eat" || a === "eatmeal") {
-            // prototype toggles eaten; we sync after a tick
-            setTimeout(async () => {
-              for (const meal of A.MEALS) {
-                for (const item of meal.items) {
-                  if (item.eaten && item._id) {
-                    await api("/client/nutrition/ate", {
-                      method: "POST",
-                      json: {
-                        menuItemId: item._id,
-                        mealName: meal.n,
-                        name: item.n,
-                        qtyG: 100,
-                        kcal: item.k,
-                        protein: item.p,
-                        carbs: item.c,
-                        fat: item.f,
-                        eaten: true,
-                        source: "menu",
-                      },
-                    }).catch(() => undefined);
-                  }
-                }
-              }
-            }, 0);
-          }
           if (a === "wgsave") {
+            const prev = [...A.PROG.weight.vals];
             setTimeout(async () => {
               const last = A.PROG.weight.vals.at(-1);
               if (last) {
-                await api("/client/measurements", {
-                  method: "POST",
-                  json: { mtype: "weight", value: last },
-                });
+                try {
+                  await api("/client/measurements", {
+                    method: "POST",
+                    json: { mtype: "weight", value: last },
+                  });
+                } catch (err) {
+                  A.PROG.weight.vals = prev;
+                  A.render(true);
+                  A.toast((err as Error).message || "שמירת משקל נכשלה");
+                }
               }
             }, 50);
           }
@@ -764,31 +713,23 @@ function wireApiActions(A: Avivfit) {
               const vals = A.PROG.girth.measures[cur];
               const last = vals?.at(-1);
               if (last != null) {
-                await api("/client/measurements", {
-                  method: "POST",
-                  json: { mtype: "girth", area: cur, value: last },
-                });
+                try {
+                  await api("/client/measurements", {
+                    method: "POST",
+                    json: { mtype: "girth", area: cur, value: last },
+                  });
+                } catch (err) {
+                  A.toast((err as Error).message || "שמירת היקף נכשלה");
+                }
               }
             }, 50);
-          }
-          if (a === "open" && v) {
-            // starting a workout when opening and pressing start is handled by prototype;
-            // when status becomes active, create server log once.
-            setTimeout(async () => {
-              const prog = (A.S.program as Array<Record<string, unknown>>).find((p) => p.id === v);
-              if (prog && prog.status === "active" && prog._serverId && !map.workoutLogId) {
-                const r = await api<{ workoutLogId: string }>(
-                  `/client/workouts/${prog._serverId}/start`,
-                  { method: "POST" },
-                );
-                map.workoutLogId = r.workoutLogId;
-              }
-            }, 100);
           }
           if (a === "finish" || a === "doneok") {
             if (map.workoutLogId) {
               await api(`/client/workouts/${map.workoutLogId}/finish`, { method: "POST" });
               map.workoutLogId = undefined;
+              map.setIds = undefined;
+              map.logExerciseIds = undefined;
             }
           }
         }
@@ -797,7 +738,7 @@ function wireApiActions(A: Avivfit) {
           if (a === "nread" && v) {
             await api(`/coach/notifications/${v}/read`, { method: "POST" }).catch(() => undefined);
           }
-          if (a === "nreadall") {
+          if (a === "nreadall" || a === "readall") {
             await api("/coach/notifications/read-all", { method: "POST" }).catch(() => undefined);
           }
           if (a === "delclient" && v) {
@@ -819,7 +760,7 @@ function wireApiActions(A: Avivfit) {
         }
       } catch (err) {
         console.warn("api action failed", a, err);
-        A.toast("שמירה לשרת נכשלה — הנתונים נשמרו מקומית באב־טיפוס");
+        A.toast("שמירה לשרת נכשלה");
       }
     },
     true,
@@ -831,22 +772,36 @@ async function bootApp(user: SessionUser) {
   stage.hidden = false;
   const A = await loadPrototype();
   window.__API_MAP__ = { programIds: {}, menuItemIds: {}, user };
+  A.S.hideRoleSwitch = true;
+  const rb = document.querySelector(".rolebox") as HTMLElement | null;
+  if (rb) rb.style.display = "none";
 
+  A.showSkeleton?.(true);
+  let hydrateOk = false;
   try {
     if (user.role === "client") await hydrateClient(A, user);
     else await hydrateCoach(A, user);
+    hydrateOk = true;
+    A.showBanner?.("", false);
   } catch (e) {
     console.error(e);
-    A.toast("טעינה מהשרת חלקית — מציג נתוני דמו");
+    // Authenticated sessions must not silently fall back to demo data.
+    A.showBanner?.("טעינה מהשרת נכשלה. בדקו את החיבור ונסו שוב.", true);
+    A.toast("טעינה מהשרת נכשלה");
+  } finally {
+    A.showSkeleton?.(false);
   }
 
-  // Prefer API role; keep prototype role switch for demo of unstubbed screens,
-  // but label subline with live user.
   const sub = document.getElementById("subline");
   if (sub) sub.textContent = `${user.name} · ${user.email}`;
 
   wireApiActions(A);
-  A.render();
+  try {
+    A.render();
+  } catch (e) {
+    console.error(e);
+    A.showBanner?.("שגיאה בהצגת המסך. נסו לרענן.", true);
+  }
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(() => undefined);

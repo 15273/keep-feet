@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { withRls, adminPool } from "../db/pool.js";
 import { requireAuth } from "../plugins/auth.js";
 import { writeAudit } from "../services/audit.js";
-import { putPublicObject, publicObjectUrl } from "../lib/s3.js";
+import { putPublicObject, publicObjectUrl, deletePrivateObject } from "../lib/s3.js";
 
 const DEFAULT_PERMS = {
   can_edit_library: true,
@@ -320,6 +320,76 @@ export async function adminRoutes(app: FastifyInstance) {
     return lines.join("\n");
   });
 
+
+  app.get("/admin/clients/:id/export", async (req, reply) => {
+    if (req.auth!.role !== "admin") {
+      reply.code(403);
+      return { error: "admin_only" };
+    }
+    const { id } = req.params as { id: string };
+    const client = await adminPool.query(
+      `SELECT cl.*, u.name, u.email, u.phone, u.role, u.status AS user_status
+       FROM clients cl JOIN users u ON u.id=cl.user_id WHERE cl.id=$1`,
+      [id],
+    );
+    if (!client.rows.length) {
+      reply.code(404);
+      return { error: "not_found" };
+    }
+    const q = async (sql: string, params: unknown[] = []) =>
+      (await adminPool.query(sql, params)).rows;
+    const dump = {
+      exportedAt: new Date().toISOString(),
+      client: client.rows[0],
+      healthDeclarations: await q(
+        `SELECT * FROM health_declarations WHERE client_id=$1`,
+        [id],
+      ),
+      invites: await q(`SELECT id, code, status, expires_at, created_at FROM invites WHERE client_id=$1`, [id]),
+      memberships: await q(`SELECT * FROM memberships WHERE client_id=$1`, [id]),
+      programs: await q(`SELECT * FROM programs WHERE client_id=$1`, [id]),
+      programExercises: await q(
+        `SELECT pe.* FROM program_exercises pe JOIN programs p ON p.id=pe.program_id WHERE p.client_id=$1`,
+        [id],
+      ),
+      workoutLogs: await q(`SELECT * FROM workout_logs WHERE client_id=$1`, [id]),
+      menus: await q(`SELECT * FROM menus WHERE client_id=$1`, [id]),
+      meals: await q(
+        `SELECT meal.* FROM meals meal JOIN menus m ON m.id=meal.menu_id WHERE m.client_id=$1`,
+        [id],
+      ),
+      menuItems: await q(
+        `SELECT mi.* FROM menu_items mi
+         JOIN meals meal ON meal.id=mi.meal_id
+         JOIN menus m ON m.id=meal.menu_id WHERE m.client_id=$1`,
+        [id],
+      ),
+      foodLogs: await q(`SELECT * FROM food_logs WHERE client_id=$1`, [id]),
+      measurements: await q(`SELECT * FROM measurements WHERE client_id=$1`, [id]),
+      progressPhotos: await q(
+        `SELECT id, taken_on, angle, storage_key, content_type, bytes, created_at, deleted_at
+         FROM progress_photos WHERE client_id=$1`,
+        [id],
+      ),
+      bookings: await q(`SELECT * FROM bookings WHERE client_id=$1`, [id]),
+      orders: await q(`SELECT * FROM orders WHERE client_id=$1`, [id]),
+      notifications: await q(`SELECT * FROM notifications WHERE client_id=$1`, [id]),
+      weeklySummaries: await q(`SELECT * FROM weekly_summaries WHERE client_id=$1`, [id]),
+      personalFoods: await q(
+        `SELECT * FROM foods WHERE owner_client_id=$1 OR (owner_type='client' AND owner_client_id=$1)`,
+        [id],
+      ),
+    };
+    await adminPool.query(
+      `INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, meta)
+       VALUES ($1,'client.gdpr_export','client',$2,$3::jsonb)`,
+      [req.auth!.userId, id, JSON.stringify({ tables: Object.keys(dump).length })],
+    );
+    reply.header("content-type", "application/json; charset=utf-8");
+    reply.header("content-disposition", `attachment; filename="avivfit-client-${id}.json"`);
+    return dump;
+  });
+
   app.delete("/admin/clients/:id", async (req, reply) => {
     if (req.auth!.role !== "admin") {
       reply.code(403);
@@ -339,38 +409,45 @@ export async function adminRoutes(app: FastifyInstance) {
         return { error: "not_found" };
       }
       const userId = rows[0].user_id;
-      // Soft-delete client data + user
+      const photos = await db.query(
+        `SELECT storage_key FROM progress_photos WHERE client_id=$1 AND deleted_at IS NULL`,
+        [id],
+      );
       await db.query(`UPDATE clients SET deleted_at=now(), frozen=true WHERE id=$1`, [id]);
       await db.query(
         `UPDATE users SET deleted_at=now(), status='deleted', email = email || '.deleted.' || id::text WHERE id=$1`,
         [userId],
       );
-      await db.query(
-        `UPDATE food_logs SET deleted_at=now() WHERE client_id=$1 AND deleted_at IS NULL`,
-        [id],
-      );
-      await db.query(
-        `UPDATE measurements SET deleted_at=now() WHERE client_id=$1 AND deleted_at IS NULL`,
-        [id],
-      );
-      await db.query(
-        `UPDATE progress_photos SET deleted_at=now() WHERE client_id=$1 AND deleted_at IS NULL`,
-        [id],
-      );
-      await db.query(
-        `UPDATE memberships SET deleted_at=now(), status='cancelled' WHERE client_id=$1`,
-        [id],
-      );
+      await db.query(`UPDATE food_logs SET deleted_at=now() WHERE client_id=$1 AND deleted_at IS NULL`, [id]);
+      await db.query(`UPDATE measurements SET deleted_at=now() WHERE client_id=$1 AND deleted_at IS NULL`, [id]);
+      await db.query(`UPDATE progress_photos SET deleted_at=now() WHERE client_id=$1 AND deleted_at IS NULL`, [id]);
+      await db.query(`UPDATE memberships SET deleted_at=now(), status='cancelled' WHERE client_id=$1`, [id]);
       await db.query(
         `UPDATE bookings SET deleted_at=now(), status='cancelled' WHERE client_id=$1 AND status IN ('confirmed','waitlist')`,
         [id],
       );
+      await db.query(`UPDATE workout_logs SET deleted_at=now() WHERE client_id=$1 AND deleted_at IS NULL`, [id]);
+      await db.query(`UPDATE programs SET deleted_at=now() WHERE client_id=$1 AND deleted_at IS NULL`, [id]);
+      await db.query(`UPDATE menus SET deleted_at=now(), active=false WHERE client_id=$1 AND deleted_at IS NULL`, [id]);
+      await db.query(`UPDATE health_declarations SET deleted_at=now() WHERE client_id=$1 AND deleted_at IS NULL`, [id]);
+      await db.query(`UPDATE invites SET deleted_at=now(), status='expired' WHERE client_id=$1 AND deleted_at IS NULL`, [id]);
+      await db.query(`UPDATE notifications SET deleted_at=now() WHERE client_id=$1 AND deleted_at IS NULL`, [id]);
+      await db.query(`UPDATE weekly_summaries SET deleted_at=now() WHERE client_id=$1 AND deleted_at IS NULL`, [id]);
+      await db.query(
+        `UPDATE orders SET status='cancelled', deleted_at=COALESCE(deleted_at, now())
+         WHERE client_id=$1 AND status NOT IN ('cancelled','refunded')`,
+        [id],
+      );
+      await db.query(`UPDATE auth_sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL`, [userId]);
       await db.query(
         `INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, meta)
          VALUES ($1,'client.delete','client',$2,$3::jsonb)`,
-        [req.auth!.userId, id, JSON.stringify({ userId })],
+        [req.auth!.userId, id, JSON.stringify({ userId, photos: photos.rowCount })],
       );
       await db.query("COMMIT");
+      for (const p of photos.rows) {
+        if (p.storage_key) await deletePrivateObject(p.storage_key);
+      }
       return { ok: true };
     } catch (e) {
       await db.query("ROLLBACK");

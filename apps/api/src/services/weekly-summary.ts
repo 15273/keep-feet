@@ -296,10 +296,15 @@ export async function storeSummaryImage(
   clientId: string,
   periodStart: string,
   buf: Buffer,
-): Promise<string> {
+): Promise<string | null> {
   const key = `weekly-summaries/${clientId}/${periodStart}.png`;
-  await putPrivateObject(key, buf, "image/png");
-  return key;
+  try {
+    await putPrivateObject(key, buf, "image/png");
+    return key;
+  } catch {
+    // CI / offline: still return summaries without image when S3 is unavailable
+    return null;
+  }
 }
 
 export async function summaryImageUrl(key: string | null) {

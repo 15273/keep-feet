@@ -10,11 +10,21 @@
     "lint": "npm run lint -w @avivfit/api && npm run lint -w @avivfit/worker && npm run lint -w @avivfit/shared",
     "typecheck": "npm run typecheck -w @avivfit/shared && npm run typecheck -w @avivfit/api && npm run typecheck -w @avivfit/worker && npm run typecheck -w @avivfit/web",
     "test": "npm run test -w @avivfit/api",
+    "test:kpi": "vitest run --config tests/kpi/vitest.config.ts",
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "lighthouse:ci": "bash scripts/lighthouse-ci.sh",
+    "smoke:health": "bash scripts/smoke-health.sh",
     "dev:api": "npm run dev -w @avivfit/api",
     "dev:worker": "npm run dev -w @avivfit/worker",
     "dev:web": "npm run dev -w @avivfit/web",
     "migrate": "npm run migrate -w @avivfit/api",
     "seed": "npm run seed -w @avivfit/api"
+  },
+  "devDependencies": {
+    "@lhci/cli": "^0.14.0",
+    "@playwright/test": "^1.49.1",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
   },
   "engines": {
     "node": ">=20"

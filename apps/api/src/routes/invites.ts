@@ -6,11 +6,13 @@ import { env } from "../config.js";
 import { generateInviteCode, generateToken, hashToken } from "../lib/crypto.js";
 import { sendInviteEmail } from "../lib/mail.js";
 import { requireAuth } from "../plugins/auth.js";
+import { writeAudit } from "../services/audit.js";
+import { requireCoachPerm } from "../plugins/coach-perms.js";
 
 export async function inviteRoutes(app: FastifyInstance) {
   app.post(
     "/coach/clients",
-    { preHandler: requireAuth(["coach", "admin"]) },
+    { preHandler: [requireAuth(["coach", "admin"]), requireCoachPerm("can_invite_clients")] },
     async (req, reply) => {
       const body = z
         .object({
@@ -54,6 +56,13 @@ export async function inviteRoutes(app: FastifyInstance) {
         if (body.sendEmail) {
           await sendInviteEmail(email, body.name, link, code);
         }
+        await writeAudit(adminPool, {
+          actorUserId: req.auth!.userId,
+          action: "invite.create",
+          entityType: "client",
+          entityId: c.rows[0].id,
+          meta: { email, code },
+        });
         return { clientId: c.rows[0].id as string, code, token, link };
       } catch (e) {
         try {
@@ -104,7 +113,15 @@ export async function inviteRoutes(app: FastifyInstance) {
     };
   });
 
-  app.post("/invites/:token/complete", async (req, reply) => {
+  app.post("/invites/:token/complete", {
+    config: {
+      rateLimit: {
+        max: 5,
+        timeWindow: "1 minute",
+        keyGenerator: (req) => `${req.ip}:${(req.params as { token?: string }).token ?? ""}`,
+      },
+    },
+  }, async (req, reply) => {
     const { token } = req.params as { token: string };
     const body = z
       .object({

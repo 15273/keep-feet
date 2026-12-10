@@ -1,0 +1,127 @@
+# Staging stack — same topology as prod, separate volumes + .env.staging
+# Example: docker compose -f docker-compose.staging.yml --env-file .env.staging up -d --build
+#
+# Differences vs prod:
+#   - ENV_FILE defaults to .env.staging
+#   - Separate named volumes (no clash with prod on same host)
+#   - Optional seed on boot via RUN_SEED_ON_BOOT in .env.staging (default false)
+#   - Domain typically staging.$DOMAIN behind Cloudflare
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-avivfit_staging}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data_staging:/var/lib/postgresql/data
+      - ./scripts/postgres-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB:-avivfit_staging}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks:
+      - avivfit_staging
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ${ENV_FILE:-.env.staging}
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-avivfit_staging}
+      APP_DATABASE_URL: ${APP_DATABASE_URL}
+      RUN_MIGRATE_ON_BOOT: "true"
+      RUN_SEED_ON_BOOT: ${RUN_SEED_ON_BOOT:-false}
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    networks:
+      - avivfit_staging
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ${ENV_FILE:-.env.staging}
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-avivfit_staging}
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - avivfit_staging
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: ${PUBLIC_API_URL}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - avivfit_staging
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports:
+      - "${STAGING_HTTP_PORT:-8088}:80"
+      - "${STAGING_HTTPS_PORT:-8443}:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data_staging:/data
+      - caddy_config_staging:/config
+      - ${TLS_CERTS_DIR:-./deploy/certs}:/etc/caddy/certs:ro
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - avivfit_staging
+
+volumes:
+  postgres_data_staging:
+  caddy_data_staging:
+  caddy_config_staging:
+
+networks:
+  avivfit_staging:
+    driver: bridge
