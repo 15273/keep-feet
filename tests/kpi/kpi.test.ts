@@ -44,6 +44,18 @@ describe("KPI: invite → home ≤3 minutes (≤6 discrete actions)", () => {
   });
 });
 
+describe("KPI: licensed media + load budget signals", () => {
+  it("ships SVG exercise media + credits + external logo (no inline base64 logo)", () => {
+    const proto = readRepo("apps/web/src/prototype.js");
+    expect(proto).toMatch(/seedExerciseMedia/);
+    expect(proto).toMatch(/data-a="credits"/);
+    expect(proto).not.toMatch(/LOGO_SRC='data:image\/png;base64,/);
+    expect(proto).toMatch(/LOGO_SRC='\/icons\/logo\.svg'/);
+    expect(existsSync(resolve(root, "apps/web/public/exercises/bench-start.svg"))).toBe(true);
+    expect(existsSync(resolve(root, "docs/media-licenses.md"))).toBe(true);
+  });
+});
+
 describe("KPI: weekly summary zero typing", () => {
   it("generate + send-all endpoints exist in route file", () => {
     const routes = readRepo(WEEKLY_SUMMARY_ZERO_TYPING.apiRouteFile);

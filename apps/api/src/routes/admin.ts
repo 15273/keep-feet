@@ -409,10 +409,15 @@ export async function adminRoutes(app: FastifyInstance) {
         return { error: "not_found" };
       }
       const userId = rows[0].user_id;
+      const emailRes = await db.query(`SELECT email FROM users WHERE id=$1`, [userId]);
+      const rawEmail = String(emailRes.rows[0]?.email || "").toLowerCase();
       const photos = await db.query(
         `SELECT storage_key FROM progress_photos WHERE client_id=$1 AND deleted_at IS NULL`,
         [id],
       );
+      if (rawEmail) {
+        await db.query(`DELETE FROM auth_otps WHERE email=$1`, [rawEmail]);
+      }
       await db.query(`UPDATE clients SET deleted_at=now(), frozen=true WHERE id=$1`, [id]);
       await db.query(
         `UPDATE users SET deleted_at=now(), status='deleted', email = email || '.deleted.' || id::text WHERE id=$1`,
@@ -436,6 +441,12 @@ export async function adminRoutes(app: FastifyInstance) {
       await db.query(
         `UPDATE orders SET status='cancelled', deleted_at=COALESCE(deleted_at, now())
          WHERE client_id=$1 AND status NOT IN ('cancelled','refunded')`,
+        [id],
+      );
+      // Soft-delete personal foods owned by this client
+      await db.query(
+        `UPDATE foods SET deleted_at=now()
+         WHERE owner_type='client' AND owner_client_id=$1 AND deleted_at IS NULL`,
         [id],
       );
       await db.query(`UPDATE auth_sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL`, [userId]);

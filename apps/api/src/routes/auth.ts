@@ -112,11 +112,18 @@ export async function authRoutes(app: FastifyInstance) {
       if (otp.attempts >= 5) {
         return reply.code(429).send({ error: "יותר מדי ניסיונות", code: "otp_locked" });
       }
-      await adminPool.query(`UPDATE auth_otps SET attempts = attempts + 1 WHERE id = $1`, [otp.id]);
       if (hashToken(body.code) !== otp.code_hash) {
+        await adminPool.query(`UPDATE auth_otps SET attempts = attempts + 1 WHERE id = $1`, [otp.id]);
+        const nextAttempts = Number(otp.attempts) + 1;
+        if (nextAttempts >= 5) {
+          return reply.code(429).send({ error: "יותר מדי ניסיונות", code: "otp_locked" });
+        }
         return reply.code(401).send({ error: "קוד לא תקין", code: "invalid_otp" });
       }
-      await adminPool.query(`UPDATE auth_otps SET consumed_at = now() WHERE id = $1`, [otp.id]);
+      await adminPool.query(
+        `UPDATE auth_otps SET consumed_at = now(), attempts = attempts + 1 WHERE id = $1`,
+        [otp.id],
+      );
 
       const userRes = await adminPool.query(
         `SELECT u.id, u.name, u.email, u.role, u.status, c.id AS client_id

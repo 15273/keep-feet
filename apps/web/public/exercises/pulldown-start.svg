@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" role="img" aria-label="pulldown start">
+  <defs>
+    <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8FBFD"/><stop offset="1" stop-color="#E0E7EC"/></linearGradient>
+  </defs>
+  <rect width="200" height="150" fill="url(#fl)"/>
+  <rect x="0" y="132" width="200" height="18" fill="#E8EEF2"/>
+  <ellipse cx="100" cy="134" rx="64" ry="3" fill="#000" opacity=".08"/>
+  <rect x="150" y="20" width="18" height="90" rx="4" fill="#59636D"/>
+  <path d="M88 90 L70 110 L68 128" stroke="#C2CAD1" stroke-width="12" stroke-linecap="round" fill="none"/>
+       <path d="M112 90 L130 110 L132 128" stroke="#C2CAD1" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <rect x="88" y="40" width="24" height="52" rx="10" fill="#D6DCE1" transform="rotate(8 100 66)"/>
+  <path d="M88 52 L60 62 L48 82" stroke="#D6DCE1" stroke-width="10" stroke-linecap="round" fill="none"/>
+    <path d="M112 52 L140 62 L152 82" stroke="#D6DCE1" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <circle cx="100" cy="28" r="11" fill="#D6DCE1"/>
+  <g><rect x="7" y="7" width="42" height="20" rx="10" fill="#fff" opacity=".94"/><circle cx="32" cy="17" r="4.2" fill="#E5473E"/><text x="24" y="21" text-anchor="end" font-size="10.5" font-weight="700" font-family="Heebo,sans-serif" fill="#2F3942">גב</text></g>
+  <text x="196" y="146" text-anchor="end" font-size="8" fill="#8C97A2" font-family="Heebo,sans-serif">התחלה</text>
+</svg>

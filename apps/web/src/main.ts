@@ -130,6 +130,15 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
     programs: Array<{ id: string; name: string; day_label: string; status: string; sort_order: number }>;
     todayNutrition: { k: number; p: number; c: number; f: number };
     stepsYesterday: number;
+    workoutsThisWeek?: number;
+    nextWorkout?: { id: string; name: string; dayLabel?: string; status: string; exCount?: number } | null;
+    nextClass?: {
+      id: string;
+      date: string;
+      startsAt: string;
+      type: string;
+      coach: string;
+    } | null;
   }>("/client/home");
 
   const program = await api<{
@@ -215,7 +224,10 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
       limit: m.limit,
       perDay: m.perDay,
       perMonth: m.perMonth || 0,
-      until: String(m.until).slice(0, 10).split("-").reverse().join("/"),
+      until: (() => {
+        const ymd = String(m.until || "").slice(0, 10);
+        return /^\d{4}-\d{2}-\d{2}$/.test(ymd) ? ymd.split("-").reverse().join("/") : "—";
+      })(),
       entries: m.entries,
       expired: !!m.expired || m.status === "expired",
     };
@@ -227,17 +239,34 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
   if (A.S.health) A.S.health.done = home.client.healthDone;
 
   // Home KPI fields (C2) — applied by homeView via S.liveHome
-  const nextProg = (home.programs || []).find((p) => p.status !== "done") || null;
+  const nextProg =
+    home.nextWorkout ||
+    (home.programs || []).find((p) => p.status !== "done") ||
+    null;
   A.S.liveHome = {
     stepsYesterday: home.stepsYesterday,
     todayNutrition: home.todayNutrition,
     targets: home.client.targets,
-    workoutsThisWeek: (home.programs || []).filter((p) => p.status === "done").length,
+    workoutsThisWeek:
+      home.workoutsThisWeek ?? (home.programs || []).filter((p) => p.status === "done").length,
     workoutsPlan: (home.programs || []).length,
     nextWorkout: nextProg
-      ? { name: nextProg.name, day: nextProg.day_label || "", status: nextProg.status, exCount: 0, estMin: 45 }
+      ? {
+          name: nextProg.name,
+          day:
+            (nextProg as { dayLabel?: string; day_label?: string }).dayLabel ||
+            (nextProg as { day_label?: string }).day_label ||
+            "",
+          status: nextProg.status,
+          exCount: Number((nextProg as { exCount?: number }).exCount) || 0,
+          estMin: 45,
+        }
       : null,
   };
+  if (home.nextClass?.date && /^\d{4}-\d{2}-\d{2}$/.test(home.nextClass.date)) {
+    A.S.liveHome.nextClass = [home.nextClass.date, String(home.nextClass.startsAt).slice(0, 5)];
+    A.S.liveHome.nextClassMeta = `${home.nextClass.type} · ${home.nextClass.coach}`;
+  }
   if (home.client.targets) {
     A.setTargets?.({
       k: Number(home.client.targets.kcal) || 0,
@@ -417,6 +446,16 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
       })),
     };
   });
+
+  // Patch home next-workout exercise count from hydrated program
+  if (A.S.liveHome?.nextWorkout && Array.isArray(A.S.program) && A.S.program.length) {
+    const nw = A.S.liveHome.nextWorkout as { name?: string; exCount?: number };
+    const programs = A.S.program as Array<{ name?: string; status?: string; exs?: unknown[] }>;
+    const match = programs.find((w) => w.name === nw.name) || programs.find((w) => w.status !== "done");
+    if (match?.exs?.length) {
+      (A.S.liveHome.nextWorkout as { exCount: number }).exCount = match.exs.length;
+    }
+  }
 
   // ensure LIB.ex has codes from server
   for (const p of program.programs) {
@@ -661,7 +700,10 @@ function wireApiActions(A: Avivfit) {
             ...A.S.member,
             plan: m.plan,
             kind: m.kind,
-            until: String(m.until).slice(0, 10).split("-").reverse().join("/"),
+            until: (() => {
+              const ymd = String(m.until || "").slice(0, 10);
+              return /^\d{4}-\d{2}-\d{2}$/.test(ymd) ? ymd.split("-").reverse().join("/") : "—";
+            })(),
             entries: m.entries,
             expired: !!m.expired || m.status === "expired",
             limit: m.limit,
@@ -805,6 +847,36 @@ async function bootApp(user: SessionUser) {
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  }
+
+  const syncOffline = () => {
+    if (!navigator.onLine) {
+      A.showBanner?.("אין חיבור לרשת — מוצגים נתונים שמורים במכשיר כשאפשר.", false);
+    } else if (!hydrateOk) {
+      A.showBanner?.("טעינה מהשרת נכשלה. בדקו את החיבור ונסו שוב.", true);
+    } else {
+      A.showBanner?.("", false);
+    }
+  };
+  window.addEventListener("offline", syncOffline);
+  window.addEventListener("online", () => {
+    syncOffline();
+    if (navigator.onLine && !hydrateOk) {
+      // retry hydrate via banner button; also soft-refresh schedule if client
+      A.toast("החיבור חזר");
+    }
+  });
+  syncOffline();
+
+  try {
+    if (hydrateOk) {
+      localStorage.setItem(
+        "avivfit_offline_shell",
+        JSON.stringify({ at: Date.now(), role: user.role, name: user.name }),
+      );
+    }
+  } catch {
+    /* ignore quota */
   }
 }
 

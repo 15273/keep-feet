@@ -4,10 +4,16 @@ import { env } from "../config.js";
 const { Pool } = pg;
 
 /** Owner/migration pool (table owner; use for migrations/seed/bootstrap). */
-export const adminPool = new Pool({ connectionString: env.databaseUrl });
+export const adminPool = new Pool({
+  connectionString: env.databaseUrl,
+  options: "-c TimeZone=Asia/Jerusalem",
+});
 
 /** App role pool — RLS enforced (FORCE RLS on tenant tables). */
-export const appPool = new Pool({ connectionString: env.appDbUrl });
+export const appPool = new Pool({
+  connectionString: env.appDbUrl,
+  options: "-c TimeZone=Asia/Jerusalem",
+});
 
 export type DbClient = pg.PoolClient;
 

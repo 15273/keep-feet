@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="AVIVFIT">
+  <rect width="200" height="200" rx="36" fill="#ffffff"/>
+  <circle cx="100" cy="88" r="46" fill="none" stroke="#3AAE9B" stroke-width="10"/>
+  <path d="M72 88 L92 108 L132 68" fill="none" stroke="#121417" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="100" y="168" text-anchor="middle" font-family="Rubik,Heebo,sans-serif" font-weight="700" font-size="28" fill="#121417">AVIVFIT</text>
+</svg>

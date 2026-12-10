@@ -1,6 +1,13 @@
 /* AVIVFIT offline shell — precache app shell; cache-first /assets/*; network-first pages */
-const CACHE = "avivfit-shell-v2";
-const PRECACHE = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE = "avivfit-shell-v3";
+const PRECACHE = [
+  "/",
+  "/index.html",
+  "/manifest.webmanifest",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/icons/logo.svg",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

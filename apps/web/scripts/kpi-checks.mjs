@@ -80,6 +80,13 @@ ok("sw-precache-shell", /\/index\.html/.test(sw) && /PRECACHE|addAll/.test(sw));
 ok("sw-assets-cache-first", /\/assets\//.test(sw) && /cache-first|Cache-first|assets/.test(sw));
 ok("role-switch-hide", /hideRoleSwitch/.test(proto) && /hideRoleSwitch/.test(main));
 ok("photo-compare", /data-a="photocmp"/.test(proto) || /photoCmpSheet/.test(proto));
+ok(
+  "licensed-exercise-media",
+  /seedExerciseMedia/.test(proto) && /\/exercises\//.test(proto) && /data-a="credits"/.test(proto),
+  "SVG flip media + credits screen",
+);
+ok("logo-not-inline-base64", !/LOGO_SRC='data:image\/png;base64,/.test(proto) && /LOGO_SRC='\/icons\/logo\.svg'/.test(proto));
+ok("offline-banner-hooks", /addEventListener\("offline"/.test(main) && /navigator\.onLine/.test(main));
 
 console.log("AVIVFIT KPI checks\n");
 for (const n of notes) console.log(n);
