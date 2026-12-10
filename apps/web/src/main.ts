@@ -8,12 +8,40 @@ import {
   wireOptimisticBooking,
   type Avivfit,
 } from "./wire-actions";
+import {
+  loadMediaCatalogs,
+  resolveExerciseMedia,
+  setExerciseMediaOverride,
+  clearExerciseMediaOverride,
+  mediaCoverage,
+  muscleMapHtml,
+  musclesForExercise,
+  exerciseAnimHtml,
+  exerciseCreditHtml,
+  exerciseDetailVisualHtml,
+  exerciseCardThumbHtml,
+} from "./media";
+import exerciseMuscles from "./media/exercise-muscles.json";
 
 void initNativeShell();
 
 declare global {
   interface Window {
     __AVIVFIT__?: Avivfit;
+    __EXERCISE_MEDIA__?: {
+      ready: boolean;
+      animHtml: typeof exerciseAnimHtml;
+      creditHtml: typeof exerciseCreditHtml;
+      detailVisualHtml: typeof exerciseDetailVisualHtml;
+      cardThumbHtml: typeof exerciseCardThumbHtml;
+      muscleMapHtml: typeof muscleMapHtml;
+      musclesForExercise: typeof musclesForExercise;
+      resolve: typeof resolveExerciseMedia;
+      setOverride: typeof setExerciseMediaOverride;
+      clearOverride: typeof clearExerciseMediaOverride;
+      coverage: typeof mediaCoverage;
+      byCode: Record<string, { primary: string[]; secondary: string[]; anim: string }>;
+    };
     __API_MAP__?: {
       programIds: Record<string, string>;
       menuItemIds: Record<string, string>;
@@ -43,14 +71,51 @@ declare global {
 const authRoot = document.getElementById("auth-root")!;
 const stage = document.getElementById("app-stage")!;
 
+function installExerciseMediaBridge(): void {
+  window.__EXERCISE_MEDIA__ = {
+    ready: false,
+    animHtml: exerciseAnimHtml,
+    creditHtml: exerciseCreditHtml,
+    detailVisualHtml: exerciseDetailVisualHtml,
+    cardThumbHtml: exerciseCardThumbHtml,
+    muscleMapHtml,
+    musclesForExercise,
+    resolve: resolveExerciseMedia,
+    setOverride: setExerciseMediaOverride,
+    clearOverride: clearExerciseMediaOverride,
+    coverage: mediaCoverage,
+    byCode: exerciseMuscles as Record<string, { primary: string[]; secondary: string[]; anim: string }>,
+  };
+}
+
 async function loadPrototype(): Promise<Avivfit> {
+  installExerciseMediaBridge();
+  try {
+    await loadMediaCatalogs();
+    if (window.__EXERCISE_MEDIA__) window.__EXERCISE_MEDIA__.ready = true;
+  } catch (e) {
+    console.warn("Exercise media catalogs unavailable; using CC0 SVG fallback", e);
+  }
   const prototypeUrl = (await import("./prototype.js?url")).default;
   return new Promise((resolve, reject) => {
     const s = document.createElement("script");
     s.src = prototypeUrl;
     s.onload = () => {
       if (!window.__AVIVFIT__) reject(new Error("prototype failed"));
-      else resolve(window.__AVIVFIT__);
+      else {
+        // Merge muscle maps into demo LIB.ex for offline / pre-hydrate UI
+        const lib = (window.__AVIVFIT__ as unknown as { LIB: { ex: Array<Record<string, unknown>> } }).LIB;
+        for (const x of lib.ex) {
+          const m = (exerciseMuscles as Record<string, { primary: string[]; secondary: string[] }>)[
+            String(x.id)
+          ];
+          if (m) {
+            x.primary = m.primary;
+            x.secondary = m.secondary;
+          }
+        }
+        resolve(window.__AVIVFIT__);
+      }
     };
     s.onerror = () => reject(new Error("failed to load prototype"));
     document.body.appendChild(s);
@@ -155,6 +220,7 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
         exercise_id: string;
         code: string;
         name_he: string;
+        name_en?: string;
         sets: number;
         reps: string;
         rest_sec: number;
@@ -163,6 +229,9 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
         anim_key: string;
         muscle_group: string;
         equipment: string;
+        primary_muscles?: string[];
+        secondary_muscles?: string[];
+        credit?: string;
         alternatives: Array<{ id: string; code: string; name_he: string }>;
         weightHistory: number[];
       }>;
@@ -460,15 +529,22 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
     }
   }
 
-  // ensure LIB.ex has codes from server
+  // ensure LIB.ex has codes from server (+ muscle map fields)
   for (const p of program.programs) {
     for (const e of p.exercises) {
       const lib = (window.__AVIVFIT__ as unknown as { LIB: { ex: Array<Record<string, unknown>> } }).LIB;
+      const localMuscles = (exerciseMuscles as Record<string, { primary: string[]; secondary: string[] }>)[
+        e.code
+      ];
+      const primary = e.primary_muscles?.length ? e.primary_muscles : localMuscles?.primary || [];
+      const secondary = e.secondary_muscles?.length
+        ? e.secondary_muscles
+        : localMuscles?.secondary || [];
       if (!lib.ex.find((x) => x.id === e.code)) {
         lib.ex.push({
           id: e.code,
           n: e.name_he,
-          en: "",
+          en: e.name_en || "",
           m: e.muscle_group,
           eq: e.equipment,
           an: e.anim_key,
@@ -478,11 +554,17 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
           rest: e.rest_sec,
           hist: e.weightHistory || [],
           how: e.instructions || [],
+          primary,
+          secondary,
         });
       } else {
         const x = lib.ex.find((x) => x.id === e.code)!;
         x.hist = e.weightHistory || x.hist;
         x.w = e.prescribed_weight;
+        x.primary = primary;
+        x.secondary = secondary;
+        if (e.name_en) x.en = e.name_en;
+        if (e.instructions?.length) x.how = e.instructions;
       }
     }
   }
@@ -812,7 +894,7 @@ function wireApiActions(A: Avivfit) {
   );
 }
 
-async function bootApp(user: SessionUser) {
+async function bootApp(user: SessionUser, opts: { skipHydrate?: boolean } = {}) {
   authRoot.innerHTML = "";
   stage.hidden = false;
   const A = await loadPrototype();
@@ -824,10 +906,18 @@ async function bootApp(user: SessionUser) {
   A.showSkeleton?.(true);
   let hydrateOk = false;
   try {
-    if (user.role === "client") await hydrateClient(A, user);
-    else await hydrateCoach(A, user);
-    hydrateOk = true;
-    A.showBanner?.("", false);
+    if (opts.skipHydrate) {
+      hydrateOk = true;
+      A.showBanner?.("", false);
+    } else if (user.role === "client") {
+      await hydrateClient(A, user);
+      hydrateOk = true;
+      A.showBanner?.("", false);
+    } else {
+      await hydrateCoach(A, user);
+      hydrateOk = true;
+      A.showBanner?.("", false);
+    }
   } catch (e) {
     console.error(e);
     // Authenticated sessions must not silently fall back to demo data.
@@ -884,6 +974,20 @@ async function bootApp(user: SessionUser) {
 }
 
 async function start() {
+  // Offline visual demo (no API): /?demo=visual — used for media QA screenshots
+  if (new URLSearchParams(location.search).get("demo") === "visual") {
+    await bootApp(
+      {
+        id: "demo-client",
+        name: "נועם",
+        email: "client@avivfit.local",
+        role: "client",
+      } as SessionUser,
+      { skipHydrate: true },
+    );
+    return;
+  }
+
   const existing = localStorage.getItem("avivfit_token");
   if (existing) {
     try {

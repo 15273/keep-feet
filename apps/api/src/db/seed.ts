@@ -22,6 +22,8 @@ type Seed = {
     hist: number[];
     how: string[];
     bodyweight?: boolean;
+    primary_muscles?: string[];
+    secondary_muscles?: string[];
   }>;
   foods: Array<{
     name: string;
@@ -76,7 +78,31 @@ async function seed() {
     await ensureAppRoleGrants(c);
     const existing = await c.query(`SELECT 1 FROM users WHERE email = 'admin@avivfit.local'`);
     if (existing.rowCount) {
-      console.log("seed already applied (admin@avivfit.local exists)");
+      // Idempotent muscle-map backfill for already-seeded databases
+      let updated = 0;
+      for (const e of data.exercises) {
+        const r = await c.query(
+          `UPDATE exercises
+           SET primary_muscles = $2::jsonb,
+               secondary_muscles = $3::jsonb
+           WHERE code = $1
+             AND (
+               primary_muscles IS NULL
+               OR primary_muscles = '[]'::jsonb
+               OR secondary_muscles IS DISTINCT FROM $3::jsonb
+               OR primary_muscles IS DISTINCT FROM $2::jsonb
+             )`,
+          [
+            e.code,
+            JSON.stringify(e.primary_muscles ?? []),
+            JSON.stringify(e.secondary_muscles ?? []),
+          ],
+        );
+        updated += r.rowCount ?? 0;
+      }
+      console.log(
+        `seed already applied (admin@avivfit.local exists); muscle map backfill touched ${updated} rows`,
+      );
       return;
     }
 
@@ -134,8 +160,8 @@ async function seed() {
         `INSERT INTO exercises (
           code, name_he, name_en, muscle_group, equipment, instructions, anim_key,
           default_sets, default_reps, default_rest_sec, default_weight, bodyweight,
-          source, credit, active
-        ) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,'prototype','AVIVFIT demo',true)
+          source, credit, active, primary_muscles, secondary_muscles
+        ) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,'prototype','AVIVFIT demo',true,$13::jsonb,$14::jsonb)
         RETURNING id`,
         [
           e.code,
@@ -150,6 +176,8 @@ async function seed() {
           e.rest,
           e.weight,
           !!e.bodyweight,
+          JSON.stringify(e.primary_muscles ?? []),
+          JSON.stringify(e.secondary_muscles ?? []),
         ],
       );
       exIds[e.code] = rows[0].id;

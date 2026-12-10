@@ -1,0 +1,42 @@
+{
+  "idToHe": {
+    "chest": "חזה",
+    "triceps": "יד אחורית",
+    "biceps": "יד קדמית",
+    "forearm": "אמות",
+    "front-deltoids": "כתף קדמית",
+    "back-deltoids": "כתף אחורית",
+    "trapezius": "טרפז",
+    "upper-back": "גב עליון",
+    "lower-back": "גב תחתון",
+    "abs": "בטן",
+    "obliques": "אלכסונים",
+    "quadriceps": "ירך קדמית",
+    "hamstring": "ירך אחורית",
+    "gluteal": "ישבן",
+    "calves": "שוקיים",
+    "adductor": "מקרבים",
+    "abductors": "מרחיקים",
+    "neck": "צוואר"
+  },
+  "heToId": {
+    "חזה": "chest",
+    "יד אחורית": "triceps",
+    "יד קדמית": "biceps",
+    "אמות": "forearm",
+    "כתף קדמית": "front-deltoids",
+    "כתף אחורית": "back-deltoids",
+    "טרפז": "trapezius",
+    "גב עליון": "upper-back",
+    "גב תחתון": "lower-back",
+    "בטן": "abs",
+    "אלכסונים": "obliques",
+    "ירך קדמית": "quadriceps",
+    "ירך אחורית": "hamstring",
+    "ישבן": "gluteal",
+    "שוקיים": "calves",
+    "מקרבים": "adductor",
+    "מרחיקים": "abductors",
+    "צוואר": "neck"
+  }
+}

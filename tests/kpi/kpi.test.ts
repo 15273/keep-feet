@@ -54,6 +54,51 @@ describe("KPI: licensed media + load budget signals", () => {
     expect(existsSync(resolve(root, "apps/web/public/exercises/bench-start.svg"))).toBe(true);
     expect(existsSync(resolve(root, "docs/media-licenses.md"))).toBe(true);
   });
+
+  it("vendors OED WebP + Everkinetic fallback + media provider + muscle map", () => {
+    const oedPath = resolve(root, "apps/web/public/exercises/oed/catalog.json");
+    expect(existsSync(oedPath)).toBe(true);
+    const oed = JSON.parse(readRepo("apps/web/public/exercises/oed/catalog.json"));
+    expect(oed.license).toMatch(/CC-BY-4/);
+    expect(oed.matchedCount).toBe(47);
+    expect(existsSync(resolve(root, "apps/web/public/exercises/oed/NOTICE.md"))).toBe(true);
+    expect(existsSync(resolve(root, "apps/web/public/exercises/oed/barbell-bench-press.webp"))).toBe(true);
+    expect(existsSync(resolve(root, "apps/web/public/exercises/oed/barbell-bench-press-still.webp"))).toBe(
+      true,
+    );
+
+    const catalogPath = resolve(root, "apps/web/public/exercises/everkinetic/catalog.json");
+    expect(existsSync(catalogPath)).toBe(true);
+    const catalog = JSON.parse(readRepo("apps/web/public/exercises/everkinetic/catalog.json"));
+    expect(catalog.license).toMatch(/CC-BY-SA/);
+    expect(catalog.matchedCount).toBeGreaterThanOrEqual(40);
+
+    const provider = readRepo("apps/web/src/media/provider.ts");
+    expect(provider).toMatch(/resolveExerciseMedia/);
+    expect(provider).toMatch(/setExerciseMediaOverride/);
+    expect(provider).toMatch(/loadOedCatalog|OedCatalog|oed/);
+    expect(provider).toMatch(/override → OED → Everkinetic → CC0|OED → Everkinetic/);
+    expect(provider).toMatch(/movekit/);
+
+    const licenses = readRepo("docs/media-licenses.md");
+    expect(licenses).toMatch(/Open Exercises Dataset/);
+    expect(licenses).toMatch(/Laurent Wu/);
+    expect(licenses).toMatch(/trainedAlgorithmicMedia/);
+    expect(licenses).toMatch(/Everkinetic/);
+    expect(licenses).toMatch(/ShareAlike applies only to these artwork files/);
+    expect(licenses).toMatch(/react-body-highlighter/);
+
+    const seed = JSON.parse(readRepo("apps/api/src/db/seed-data.json"));
+    expect(seed.exercises.every((e: { primary_muscles?: string[] }) => Array.isArray(e.primary_muscles))).toBe(
+      true,
+    );
+    expect(existsSync(resolve(root, "apps/api/migrations/004_exercise_muscles.sql"))).toBe(true);
+
+    const proto = readRepo("apps/web/src/prototype.js");
+    expect(proto).toMatch(/Open Exercises Dataset/);
+    expect(proto).toMatch(/Everkinetic/);
+    expect(proto).toMatch(/muscleBlock/);
+  });
 });
 
 describe("KPI: weekly summary zero typing", () => {
