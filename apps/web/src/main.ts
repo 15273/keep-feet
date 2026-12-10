@@ -288,7 +288,7 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
     if (days.length) A.S.day = days[0];
     const nextBooked = [...booked]
       .map((k) => {
-        const i = k.indexOf("-");
+        const i = k.lastIndexOf("-");
         return [k.slice(0, i), k.slice(i + 1)] as [string, string];
       })
       .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]))[0];
@@ -524,6 +524,10 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
 
 async function hydrateCoach(A: Avivfit, user: SessionUser) {
   A.S.role = "coach";
+  // Coach tabs are clients/notifs/train/cls/biz — never leave client "home" selected
+  if (!["clients", "notifs", "train", "cls", "biz"].includes(String(A.S.tab))) {
+    A.S.tab = "clients";
+  }
   const clients = await api<{
     clients: Array<{
       id: string;
@@ -792,10 +796,11 @@ async function bootApp(user: SessionUser) {
   if (sub) sub.textContent = `${user.name} · ${user.email}`;
 
   wireApiActions(A);
-  if (hydrateOk) A.render();
-  else {
-    // Still render shell so retry is visible, but keep banner.
+  try {
     A.render();
+  } catch (e) {
+    console.error(e);
+    A.showBanner?.("שגיאה בהצגת המסך. נסו לרענן.", true);
   }
 
   if ("serviceWorker" in navigator) {

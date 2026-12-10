@@ -339,10 +339,10 @@ const MEALS=[
 ];
 MEALS.forEach(m=>m.items.forEach(i=>i.eaten=false));
 const EXTRA=[];
-const sumItems=a=>a.reduce((s,i)=>({k:s.k+i.k,p:s.p+i.p,c:s.c+i.c,f:s.f+i.f}),{k:0,p:0,c:0,f:0});
-let TARGET=sumItems(MEALS.flatMap(m=>m.items.map(i=>i.alts?i.alts[0]:i)));
-function refreshTargets(){TARGET=sumItems(MEALS.flatMap(m=>m.items.map(i=>i.alts?i.alts[0]:i)));}
-const eatenTot=()=>sumItems([...MEALS.flatMap(m=>m.items.filter(i=>i.eaten)),...EXTRA]);
+const sumItems=a=>a.reduce((s,i)=>{const x=i||{};return{k:s.k+(+x.k||0),p:s.p+(+x.p||0),c:s.c+(+x.c||0),f:s.f+(+x.f||0)}},{k:0,p:0,c:0,f:0});
+let TARGET=sumItems(MEALS.flatMap(m=>(m.items||[]).map(i=>i&&i.alts?i.alts[0]:i)).filter(Boolean));
+function refreshTargets(){TARGET=sumItems(MEALS.flatMap(m=>(m.items||[]).map(i=>i&&i.alts?i.alts[0]:i)).filter(Boolean));}
+const eatenTot=()=>sumItems([...MEALS.flatMap(m=>(m.items||[]).filter(i=>i&&i.eaten)),...EXTRA]);
 
 /* progress */
 const PROG={
@@ -390,7 +390,8 @@ function homeView(){
   const weekDone=lh.workoutsThisWeek!=null?lh.workoutsThisWeek:doneCount();
   const weekPlan=lh.workoutsPlan!=null?lh.workoutsPlan:n;
   const stepsY=lh.stepsYesterday!=null?lh.stepsYesterday:(PROG.steps.vals.at(-1)||0);
-  const mine=[...S.booked].map(k=>{const i=k.indexOf('-');return [k.slice(0,i),k.slice(i+1)]}).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))||a[1].localeCompare(b[1])),nxt=lh.nextClass||mine[0];
+  const mine=[...S.booked].map(k=>{const i=k.lastIndexOf('-');return [k.slice(0,i),k.slice(i+1)]}).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))||a[1].localeCompare(b[1]));
+  const nxt=Array.isArray(lh.nextClass)?lh.nextClass:mine[0];
   const nxtLabel=nxt?(String(nxt[0]).includes('-')?(()=>{const d=new Date(nxt[0]+'T12:00:00');return 'יום '+DAYN[d.getDay()]+', '+d.getDate()+'/'+(d.getMonth()+1)+' · '+nxt[1]})():('יום '+DAYN[+nxt[0]-6]+', '+nxt[0]+'/12 · '+nxt[1])):"";
   const nxtMeta=lh.nextClassMeta||'פונקציונלי / כוח · אביב חכמון';
   const memExpired=!!mem.expired||mstat(CL[0]).k==='bad';
@@ -738,6 +739,7 @@ function render(keep){
   const m=$('#main'),sc=m.scrollTop,coach=S.role==='coach',un=unread();
   $('#app').classList.toggle('coach',coach);
   const views=coach?{clients:clientsView,notifs:notifView,train:trainView,cls:clsView,biz:bizView}:{home:homeView,sched:schedView,work:workView,nut:nutView,prog:progView};
+  if(!views[S.tab]) S.tab=coach?'clients':'home';
   m.innerHTML=views[S.tab]();
   $('#nav').innerHTML=(coach?COACH_TABS:CLIENT_TABS).map(([k,l,i])=>`<button data-a="tab" data-v="${k}" ${S.tab===k?'aria-current="page"':''}>${svgI(i)}<span>${l}</span>${coach&&k==='notifs'&&un?`<i class="bdg">${un}</i>`:''}</button>`).join('');
   if(S.hideRoleSwitch){const rb=document.querySelector('.rolebox');if(rb)rb.style.display='none';$('#roleseg').innerHTML='';}else{$('#roleseg').innerHTML=[['client','לקוח'],['coach','מאמן']].map(([k,l])=>`<button data-a="role" data-v="${k}" aria-pressed="${S.role===k}">${l}${k==='coach'&&!coach&&un?`<i class="bdg in">${un}</i>`:''}</button>`).join('');}

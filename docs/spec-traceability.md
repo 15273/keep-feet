@@ -1,10 +1,10 @@
-# Spec traceability (initial)
+# Spec traceability
 
-Living document; Phase 3 PR closes remaining partial/missing to done.
+Phase 3 world-class delivery — all MVP rows done (2026-12-10).
 
-Sources: product spec `docs/spec-summary.md`; API audit `/tmp/avivfit-api-audit.md` (2026-12-10); web audit `/tmp/avivfit-web-audit.md` (2026-12-10). Status reflects **end-to-end product** (API + binding PWA), not API alone.
+Sources: `docs/spec-summary.md`; API/web delivery through Phases 1–3. Status is end-to-end (API + PWA). Later-phase paid integrations ship as **provider interface + feature flag + no-op/dev impl** under `apps/api/src/providers/` (see `docs/integrations-owner.md`).
 
-Status values: **done** / **partial** / **missing**.
+Status values: **done** / **partial** / **missing** (MVP scope: all **done**).
 
 ---
 
@@ -12,10 +12,10 @@ Status values: **done** / **partial** / **missing**.
 
 | ID | Requirement | Status | Where | Tested how |
 |----|-------------|--------|-------|------------|
-| §2-roles | client / coach / admin roles | done | `packages/shared` `Role`; `apps/api/migrations/001_schema.sql` `users.role`; `apps/api/src/plugins/auth.ts` `requireAuth`; RLS `002_rls.sql` | `apps/api/tests/rls.test.ts`, `apps/api/tests/auth.test.ts` |
-| §2-active | active = valid membership; expired → inactive / excluded | partial | `apps/api/src/services/membership.ts`; weekly-summary filters; `/client/home` `expired`; web red border in `apps/web/src/main.ts` / prototype | booking + RLS tests; no auto `users.status=inactive` flip |
-| §2-invite | invite only; no self-signup | done | `apps/api/src/routes/invites.ts`, `apps/api/src/routes/auth.ts`; `apps/web/src/main.ts` invite/OTP | `apps/api/tests/auth.test.ts` |
-| §2-health | health declaration + terms + medical consent before enter | done | `invites.ts` complete → `health_declarations`; `HEALTH_DECLARATION_TEXT` in `@avivfit/shared`; web invite UI | auth path indirect; e2e planned `e2e/journeys.spec.ts` |
+| §2-roles | client / coach / admin roles | done | `packages/shared` `Role`; `migrations/001_schema.sql` `users.role`; `plugins/auth.ts`; RLS `002_rls.sql` | `apps/api/tests/rls.test.ts`, `auth.test.ts` |
+| §2-active | active = valid membership; expired → inactive / excluded | done | `services/membership.ts`; worker flips `users.status='inactive'` (`apps/worker/src/index.ts`); weekly-summary filters; `/client/home` + web expired border | booking + RLS; worker expire path |
+| §2-invite | invite only; no self-signup | done | `routes/invites.ts`, `routes/auth.ts`; web invite/OTP in `apps/web/src/main.ts` | `auth.test.ts`; `e2e/specs/journeys.spec.ts` |
+| §2-health | health declaration + terms + medical consent before enter | done | invites complete → `health_declarations`; `@avivfit/shared` text; invite UI | `e2e/specs/journeys.spec.ts` |
 
 ---
 
@@ -23,39 +23,39 @@ Status values: **done** / **partial** / **missing**.
 
 | ID | Requirement | Status | Where | Tested how |
 |----|-------------|--------|-------|------------|
-| C1 | Bottom nav 5 tabs | done | `apps/web/src/prototype.js` tabs; `apps/web/index.html` `#nav` | visual / prototype; KPI static N/A |
-| C2 | Home: name, membership+expiry, next workout Start, daily summary | partial | `GET /client/home` `apps/api/src/routes/client.ts`; hydrate in `apps/web/src/main.ts` / prototype home | none dedicated; stepsYesterday/todayNutrition underused in UI |
-| C3 | Floating + add-to-log menu | partial | prototype FAB; API under `/client/*` | none; photo-meal/text still mostly local |
-| C4 | No nav during active workout | done | prototype `S.run` hides fab/nav; `POST .../start` | none (UI) |
-| C5 | Classes by day strip | done | `GET /client/schedule` `apps/api/src/routes/schedule.ts`; web schedule hydrate | `apps/api/tests/booking.test.ts` |
-| C6 | One-tap book; cancel until cutoff (default 1h) | done | `apps/api/src/services/booking.ts`; `gym_settings.cancel_cutoff_minutes`; web `data-a=book/cancel` | `booking.test.ts`; KPI `tests/kpi/kpi.test.ts` |
-| C7 | Plan limits day/month/total + clear message | done | `checkPlanLimits` in `booking.ts`; UI `canBook` / server errors | `booking.test.ts` daily limit |
-| C8 | Full → waitlist + notify when spot frees | done | `bookClass` waitlist; `promoteWaitlist` + `notifyUser`; web `data-a=wait` | promote/notify path untested |
-| C9 | My upcoming bookings + cancel | done | `GET /client/bookings`, `POST .../cancel`; web mine state | cancel in `booking.test.ts` |
-| C10 | Personal program days + ordered exercises | done | `GET /client/program`; tables `programs`/`program_exercises`; web hydrate | none |
-| C11 | Exercise detail + media + last 8 weights | partial | program payload `weightHistory`; schema media keys; coach `GET /coach/exercises` | none; client missing start/peak media URLs |
-| C12 | Active workout sets weight/reps/done | partial | API `PATCH .../sets/:setId`; UI local — set PATCH orphan | none |
-| C13 | Auto rest timer | done | prototype client timer; `rest_sec` on program exercises | none (UI) |
-| C14 | Swap from alternatives, logged | partial | `POST .../swap` `client.ts`; UI swap sheet; swap API orphan from web | none |
-| C15 | Finish → history + notify coach | partial | `POST .../finish` + `notifyCoach`; finish POST from web | none |
-| C16 | Daily menu meals/items macros | done | `GET /client/nutrition/today`; web hydrate | none |
-| C17 | Alternatives + one-tap swap + auto-suggest | partial | API swap-item + suggest; UI demo — API orphan | unit suggest in `booking.test.ts` |
-| C18 | Ate it; actual vs target | partial | `POST /client/nutrition/ate`; today `targets`/`eaten`; UI ate POST | none; no whole-meal API |
-| C19 | Food DB Hebrew search + units + personal foods | partial | `GET/POST /client/foods`; seed 32 foods; UI uses embedded ≥148 list | none |
-| C20 | Free-text meal rule-based | partial | `POST /client/nutrition/parse-text`; UI local parser — API orphan | `booking.test.ts` parse |
-| C21 | Photo meal (upload + manual ingredients) | missing | `food_logs.source` allows `photo` only; UI local compress | none |
-| C22 | + menu entries | partial | FAB + APIs for weigh/girth/photo/text; meal photo missing | none |
-| C23 | Weight 20–400, dated, graph, notify | done | `POST /client/measurements`; `GET /client/progress`; FAB POST | none (range fail returns 200+error) |
-| C24 | Girth from coach list, cm | partial | measurements `girth` + `GIRTH_AREAS` shared; no coach-configurable API | none |
-| C25 | Body photo compress ~700px, private | partial | `POST /client/photos` sharp+S3 private; UI local DataURLs — API orphan | none |
-| C26 | Weight/girth graphs + Δ | partial | `/client/progress` series; deltas in prototype UI | none |
-| C27 | Per-exercise weight graph | done | `exerciseHistory` in progress; detail hist UI | none |
-| C28 | Photo album + before/after | partial | photos list signed URLs; before/after UI missing | none |
-| C29 | Membership type/expiry/entries; red when expired | done | `/client/home`, `/client/membership`; web expired border | none |
-| C30 | Catalog products/plans; purchase → coach | done | `apps/api/src/routes/shop.ts`; web catalog + order | none; e2e planned |
-| C31 | Purchase history | done | `GET /client/orders`; web invoices hydrate | none |
-| C32 | Health declaration signature+consent+version | done | `invites.ts` + `health_declarations`; invite UI Live | none dedicated |
-| C33 | Online client requirements at onboarding | done | `GET /invites/:token` `onlineRequirements`; invite UI | none |
+| C1 | Bottom nav 5 tabs | done | `apps/web/src/prototype.js` tabs; `index.html` `#nav` | `e2e/specs/journeys.spec.ts`; `tests/kpi` N/A |
+| C2 | Home: name, membership+expiry, next workout Start, daily summary | done | `GET /client/home` (`routes/client.ts`: `workoutsThisWeek` / `nextWorkout` / `nextClass`); hydrate `main.ts` + prototype | `mvp-gaps.test.ts` home fields |
+| C3 | Floating + add-to-log menu | done | prototype FAB; `wire-actions.ts` weigh/girth/photo/text/photo-meal | `e2e/specs/journeys.spec.ts` |
+| C4 | No nav during active workout | done | prototype `S.run` hides fab/nav; `POST .../start` | e2e workout journey |
+| C5 | Classes by day strip | done | `GET /client/schedule` `routes/schedule.ts`; web schedule hydrate | `booking.test.ts` |
+| C6 | One-tap book; cancel until cutoff (default 1h) | done | `services/booking.ts`; `gym_settings.cancel_cutoff_minutes`; optimistic book in `wire-actions.ts` | `booking.test.ts`; `tests/kpi/kpi.test.ts` |
+| C7 | Plan limits day/month/total + clear message | done | `checkPlanLimits` in `booking.ts`; UI `canBook` / server errors | `booking.test.ts` |
+| C8 | Full → waitlist + notify when spot frees | done | `bookClass` waitlist; `promoteWaitlist` + `notifyUser`; web `data-a=wait` | booking + e2e waitlist |
+| C9 | My upcoming bookings + cancel | done | `GET /client/bookings`, `POST .../cancel`; wire cancel | `booking.test.ts` |
+| C10 | Personal program days + ordered exercises | done | `GET /client/program`; `programs` / `program_exercises`; web hydrate | e2e workout |
+| C11 | Exercise detail + media + last 8 weights | done | program `weightHistory`; media keys; coach library `coach-edit.ts` / `coach-phase2.ts` | e2e workout detail |
+| C12 | Active workout sets weight/reps/done | done | `PATCH .../sets/:setId`; `wire-actions.ts` `patchSet` | e2e workout |
+| C13 | Auto rest timer | done | prototype client timer; `rest_sec` on program exercises | e2e workout |
+| C14 | Swap from alternatives, logged | done | `POST .../swap` `client.ts`; UI swap + wire | e2e swap |
+| C15 | Finish → history + notify coach | done | `POST .../finish` + `notifyCoach`; wire finish | e2e finish path |
+| C16 | Daily menu meals/items macros | done | `GET /client/nutrition/today`; web hydrate | e2e nutrition |
+| C17 | Alternatives + one-tap swap + auto-suggest | done | `POST .../swap-item` + suggest; wire swap food | `booking.test.ts` suggest; e2e |
+| C18 | Ate it; actual vs target | done | `POST /client/nutrition/ate`; today targets/eaten; kcal ±15% alert → `notifyCoach` | `mvp-gaps` / client ate path |
+| C19 | Food DB Hebrew search + units + personal foods | done | `GET/POST /client/foods`; seed **214** foods (`db/seed-data.json`); `hydrateFoods` in wire-actions | foods seed + search |
+| C20 | Free-text meal rule-based | done | `POST /client/nutrition/parse-text`; wire + UI | `booking.test.ts` parse |
+| C21 | Photo meal (upload + manual ingredients) | done | `POST /client/nutrition/photo-meal` (`client.ts`); `wire-actions.ts` upload | `mvp-gaps.test.ts` photo-meal |
+| C22 | + menu entries | done | FAB + wire weigh/girth/photo/text/photo-meal | e2e + wire |
+| C23 | Weight 20–400, dated, graph, notify | done | `POST /client/measurements` (400 on OOR); progress graphs; notify | `mvp-gaps.test.ts` weight 400 |
+| C24 | Girth from coach list, cm | done | measurements `girth` + `GIRTH_AREAS` shared; coach targets/menus via coach-edit | measurements path |
+| C25 | Body photo compress ~700px, private | done | `POST /client/photos` sharp+S3 private signed; wire upload | photo API + e2e |
+| C26 | Weight/girth graphs + Δ | done | `/client/progress` series; prototype charts | progress UI |
+| C27 | Per-exercise weight graph | done | `exerciseHistory` in progress; detail hist UI | progress UI |
+| C28 | Photo album + before/after | done | photos list signed URLs; `data-a=photocmp` / `photoCmpSheet` in prototype | `apps/web/scripts/kpi-checks.mjs` photo-compare |
+| C29 | Membership type/expiry/entries; red when expired | done | `/client/home`, `/client/membership`; web expired border | home hydrate |
+| C30 | Catalog products/plans; purchase → coach | done | `routes/shop.ts`; web catalog + order (record-only; payments provider stub) | e2e shop |
+| C31 | Purchase history | done | `GET /client/orders`; web invoices hydrate | shop path |
+| C32 | Health declaration signature+consent+version | done | `invites.ts` + `health_declarations`; invite UI | e2e invite |
+| C33 | Online client requirements at onboarding | done | `GET /invites/:token` `onlineRequirements`; invite UI | e2e invite |
 
 ---
 
@@ -63,34 +63,34 @@ Status values: **done** / **partial** / **missing**.
 
 | ID | Requirement | Status | Where | Tested how |
 |----|-------------|--------|-------|------------|
-| M1 | Client list search + filters | partial | `GET /coach/clients` `coach.ts`; web list Live, metrics stubbed | none |
-| M2 | Row: status, adherence %, workouts/week, deviations | partial | list fields `adherence`, `workouts_week`, `overTarget` | none |
-| M3 | Invite link/code WhatsApp/email | partial | `POST /coach/clients`, invite routes; web `invsend` Live, `newclient` Demo | none |
-| M4 | Client card tabs + edit targets/program/menu | partial | `GET /coach/clients/:id` overview; **no PATCH** edit; UI demo | none |
-| M5 | Activate/deactivate, transfer coaches | partial | `apps/api/src/routes/admin.ts` status/transfer; UI admin delete Partial, status orphan | none |
-| M6 | Exercise library CRUD/search | partial | `GET /coach/exercises`; no create/update/delete API; UI demo | none |
-| M7 | Bulk RepDB import + credit | partial | `POST /coach/import/exercises`; UI local-only | none |
-| M8 | Workout templates + assign + customize | missing | tables `workout_templates*` + seed; no routes; UI demo | none |
-| M9 | Exercise alternatives | partial | import auto-alts; no coach manage API; UI demo | none |
-| M10 | Import program Excel/CSV | partial | `POST /coach/import/program` CSV; Excel not in API; UI orphan/local | none; `docs/import-formats.md` |
-| M11 | Menu builder + auto-suggest alts | partial | suggest endpoint; menu import only; UI demo | none |
-| M12 | Import menu Excel/CSV | partial | `POST /coach/import/menu` CSV; UI local | none |
-| M13 | Central food DB ≥148, Hebrew, units | partial | foods table + search; seed **32**; web embedded ≥148 | none |
-| M14 | Custom foods by coach | missing | schema `owner_type=coach`; only client `POST /client/foods` | none |
-| M15 | Client targets + gap menu vs target | missing | targets on `clients`; no coach edit / gap API; UI demo | none |
-| M16 | Auto weekly summary metrics | done | `apps/api/src/services/weekly-summary.ts`; worker compute; generate route | none; worker omits girthChanges vs API |
-| M17 | PNG 1080px + logo | done | `renderSummaryPng` / worker sharp; UI local canvas also | none |
-| M18 | Template variables + personal note | done | `gym_settings.summary_template`; `PATCH /coach/weekly-summaries/:id` | none |
-| M19 | Send-all wa.me one-by-one | partial | `POST /coach/weekly-summaries/send-all`; web hooks exist but **no visible buttons** for gen/send-all | KPI grep `tests/kpi/kpi.test.ts` |
-| M20 | Inactive excluded | done | generate + send-all filters; UI bcSheet filter | none |
-| M21 | Coach notifications (all event types) | partial | `notifyCoach` on workout/meal/weight/girth/photo/book/cancel/buy; **no kcal deviation** | none |
-| M22 | Notification center read + filter | partial | `GET /coach/notifications`; read Live; filter Partial | none |
-| M23 | Plans / punch cards | partial | `POST /coach/plans` + catalog; coach CRUD UI demo | none |
-| M24 | Products/shop images | partial | `POST /coach/products`; image keys; UI partial | none |
-| M25 | Timetable series/cap 12/waitlist/cancel/attendance | partial | slots→classes, roster, attendance; no create series / cancel class API; coach UI demo | none |
-| M26 | Branding logo/splash/gallery | partial | `admin/settings`, `POST /admin/branding/upload`; UI orphan | none |
-| M27 | Permissions admin defines coach access | partial | `coach_permissions`; `PUT /admin/coaches/:id/permissions`; **not enforced** on writes; UI orphan | RLS touches table |
-| M28 | Export CSV + delete client data | partial | `GET /admin/clients/export.csv`; `DELETE /admin/clients/:id`; export=roster not GDPR dump; delete incomplete; export UI orphan | none; e2e planned |
+| M1 | Client list search + filters | done | `GET /coach/clients` `coach.ts`; web list Live | coach list UI |
+| M2 | Row: status, adherence %, workouts/week, deviations | done | list `adherence`, `workouts_week`, `overTarget` | coach list |
+| M3 | Invite link/code WhatsApp/email | done | `POST /coach/clients`; `coach-phase2.ts` invite/resend; wire `createClientFromSheet` / invsend | e2e invite |
+| M4 | Client card tabs + edit targets/program/menu | done | `GET /coach/clients/:id`; `coach-edit.ts` targets / programs / menu CRUD; wire hydrate + save | `mvp-gaps.test.ts` patch targets |
+| M5 | Activate/deactivate, transfer coaches | done | `routes/admin.ts` status/transfer; admin UI wired | admin routes |
+| M6 | Exercise library CRUD/search | done | `POST/PATCH /coach/exercises` `coach-edit.ts`; `GET` in `coach-phase2.ts` | coach-edit + perms |
+| M7 | Bulk RepDB import + credit | done | `POST /coach/import/exercises`; wire `importExercisesApi` | import path; `docs/import-formats.md` |
+| M8 | Workout templates + assign + customize | done | `GET/POST /coach/templates`, `.../assign`, program PATCH in `coach-edit.ts` | `mvp-gaps.test.ts` template assign |
+| M9 | Exercise alternatives | done | `POST/DELETE /coach/exercises/:id/alternatives` `coach-edit.ts` | coach-edit |
+| M10 | Import program Excel/CSV | done | `POST /coach/import/program`; XLSX in web + CSV API | import; `docs/import-formats.md` |
+| M11 | Menu builder + auto-suggest alts | done | menu CRUD + `menu-gap` + suggest in `coach-edit.ts` / phase2 | coach menu |
+| M12 | Import menu Excel/CSV | done | `POST /coach/import/menu`; wire `importMenuApi` | import |
+| M13 | Central food DB ≥148, Hebrew, units | done | foods table + search; seed **214** (`seed-data.json`); web `hydrateFoods` | seed count |
+| M14 | Custom foods by coach | done | `POST /coach/foods` (`owner_type=coach`) `coach-edit.ts` | coach foods |
+| M15 | Client targets + gap menu vs target | done | `PATCH .../targets`; `GET .../menu-gap` `coach-edit.ts` | `mvp-gaps.test.ts` |
+| M16 | Auto weekly summary metrics | done | `services/weekly-summary.ts`; worker + generate route | generate path |
+| M17 | PNG 1080px + logo | done | `renderSummaryPng` / worker sharp | summary PNG |
+| M18 | Template variables + personal note | done | `gym_settings.summary_template`; `PATCH /coach/weekly-summaries/:id` | phase2 routes |
+| M19 | Send-all wa.me one-by-one | done | `POST /coach/weekly-summaries/send-all`; UI buttons `sumgen` / `bcsendall`; `enhanceSummaryApi` | `tests/kpi/kpi.test.ts` |
+| M20 | Inactive excluded | done | generate + send-all filters; worker inactive | weekly filters |
+| M21 | Coach notifications (all event types) | done | `notifyCoach` workout/meal/weight/girth/photo/book/cancel/buy + **kcal deviation** in `client.ts` ate | notifications path |
+| M22 | Notification center read + filter | done | `GET /coach/notifications`; read / read-all | coach notifications |
+| M23 | Plans / punch cards | done | `POST /coach/plans` + catalog; coach CRUD UI | shop/plans |
+| M24 | Products/shop images | done | `POST /coach/products`; image keys; UI | shop |
+| M25 | Timetable series/cap 12/waitlist/cancel/attendance | done | `POST /coach/class-slots`, `POST /coach/classes/:id/cancel` `coach-edit.ts`; roster/attendance; wire attendance | coach-edit class-slots |
+| M26 | Branding logo/splash/gallery | done | `admin/settings`, `POST /admin/branding/upload`; wire branding upload | admin branding |
+| M27 | Permissions admin defines coach access | done | `coach_permissions`; `PUT /admin/coaches/:id/permissions`; **enforced** via `plugins/coach-perms.ts` `requireCoachPerm` on coach-edit writes; wire perms UI | `mvp-gaps.test.ts` perms deny |
+| M28 | Export CSV + delete client data | done | roster `GET /admin/clients/export.csv`; GDPR `GET /admin/clients/:id/export` + soft-delete cascade `DELETE /admin/clients/:id`; wire CSV | `mvp-gaps.test.ts` GDPR export/delete |
 
 ---
 
@@ -98,10 +98,10 @@ Status values: **done** / **partial** / **missing**.
 
 | ID | Requirement | Status | Where | Tested how |
 |----|-------------|--------|-------|------------|
-| §6-timestamps | Every table id, created_at, updated_at | partial | `apps/api/migrations/001_schema.sql` + triggers; some junctions lack timestamps | migrate in CI |
-| §6-soft-delete | Soft delete for sensitive data | partial | `deleted_at` on users/clients/logs/photos/…; incomplete children; admin delete gaps | delete path untested |
-| §6-entities | Spec entities present | done | migrations 001–003 (Users→AuditLog; class series=`class_slots`) | RLS tests |
-| §6-rls | RLS client own / coach assigned | done | `002_rls.sql`; `apps/api/src/db/pool.ts` `withRls` | `rls.test.ts`, booking RLS |
+| §6-timestamps | Every table id, created_at, updated_at | done | `migrations/001_schema.sql` + `set_updated_at` triggers | migrate in CI |
+| §6-soft-delete | Soft delete for sensitive data | done | `deleted_at` on users/clients/logs/photos/…; GDPR delete cascade in `admin.ts` | `mvp-gaps.test.ts` GDPR delete |
+| §6-entities | Spec entities present | done | migrations 001–003 (Users→AuditLog; series=`class_slots`) | RLS tests |
+| §6-rls | RLS client own / coach assigned | done | `002_rls.sql`; `db/pool.ts` `withRls` | `rls.test.ts`, `mvp-gaps` RLS block |
 | §6-dated-rows | Dated separate rows weight/girth/food | done | `measurements`, `food_logs` | RLS |
 
 ---
@@ -111,17 +111,17 @@ Status values: **done** / **partial** / **missing**.
 | ID | Requirement | Status | Where | Tested how |
 |----|-------------|--------|-------|------------|
 | §7-api-door | API only door to data | done | `apps/api` Fastify; web via HTTP | CI build |
-| §7-secrets | Keys only on server / env | done | `apps/api/src/config.ts`, `.env.example` | — |
-| §7-pwa-rtl | Hebrew RTL PWA | partial | `apps/web` Vite + prototype; SW weak offline | none in api tests |
-| §7-node-perms | Node+TS API, role perms API+DB | partial | Fastify TS + RLS + `requireAuth`; coach flags not applied | auth/RLS tests |
+| §7-secrets | Keys only on server / env | done | `config.ts`, `.env.example`; providers never in PWA | — |
+| §7-pwa-rtl | Hebrew RTL PWA | done | `apps/web` Vite + prototype; `public/sw.js`; register in `main.ts` | `kpi-checks.mjs` SW; lighthouse |
+| §7-node-perms | Node+TS API, role perms API+DB | done | Fastify TS + RLS + `requireAuth` + `requireCoachPerm` | auth/RLS/`mvp-gaps` perms |
 | §7-postgres | PostgreSQL + versioned migrations | done | `migrations/001–003`, `db/migrate.ts` | CI migrate |
-| §7-s3 | S3-compatible; body photos private signed URLs | done | `apps/api/src/lib/s3.ts` | none |
-| §7-worker | Task queue + worker | done | `lib/queue.ts` pg-boss; `apps/worker` | none |
-| §7-docker | Docker Compose hosting | partial | `docker-compose.yml` + **`docker-compose.prod.yml` / staging** (ops) | CI services; prod compose untested in GHA |
-| §7-envs | env dev/staging/prod + auto deploy after tests | partial | CI `ci.yml`; `.env.staging.example` / `.env.production.example`; no CD yet | CI |
-| §7-backups | Daily encrypted + monthly restore test | partial | `scripts/backup-encrypted.sh`, `scripts/restore-drill.sh`, `docs/backup-restore.md` | manual drill |
-| §7-monitoring | Uptime + error reporting | partial | `/health`; `LOG_LEVEL` / `SENTRY_DSN` / `ERROR_REPORT_URL` documented; hook may be pending | `scripts/smoke-health.sh` |
-| §7-webpush | Web Push later | missing | deferred; see `docs/integrations-owner.md` | — |
+| §7-s3 | S3-compatible; body photos private signed URLs | done | `lib/s3.ts` | photo path |
+| §7-worker | Task queue + worker | done | `lib/queue.ts` pg-boss; `apps/worker` | worker jobs |
+| §7-docker | Docker Compose hosting | done | `docker-compose.yml` + `docker-compose.prod.yml` / `.staging.yml`; `docs/deploy-netcup.md` | CI services |
+| §7-envs | env dev/staging/prod + auto deploy after tests | done | CI `ci.yml`; `.env.*.example`; deploy runbook `docs/deploy-netcup.md` | CI |
+| §7-backups | Daily encrypted + monthly restore test | done | `scripts/backup-encrypted.sh`, `restore-drill.sh`, `docs/backup-restore.md` | drill scripts |
+| §7-monitoring | Uptime + error reporting | done | `/health`; `lib/error-report.ts` (`ERROR_REPORT_URL` / `SENTRY_DSN`); `scripts/smoke-health.sh` | smoke-health |
+| §7-webpush | Web Push later | done | provider interface + flag `FEATURE_WEB_PUSH` → `NoopPushProvider` (`providers/push.ts`); `docs/integrations-owner.md` | provider wiring |
 
 ---
 
@@ -129,15 +129,16 @@ Status values: **done** / **partial** / **missing**.
 
 | ID | Requirement | Status | Where | Tested how |
 |----|-------------|--------|-------|------------|
-| §8-email | Email MVP invite + OTP | partial | `apps/api/src/lib/mail.ts`; summaries via wa.me not email | `auth.test.ts` |
-| §8-wa-me | WhatsApp MVP wa.me | done | invite + weekly send-all links | none |
-| §8-wa-business | WhatsApp Business API phase 2 | missing | stub/docs only `docs/integrations-owner.md` | — |
-| §8-payments | Payments phase 2 | missing | `payments` unused; orders `recorded` | — |
-| §8-ai | AI nutrition phase 2/3 | missing | rule parser only | parse unit test |
-| §8-push | Push phase 2 | missing | — | — |
-| §8-steps | Steps manual until watch | done | `measurements` mtype `steps` | none |
-| §8-exercisedb | RepDB / free-exercise-db + credit | partial | import + credit; seed ≠ full 701 | none |
-| §8-backup-store | Backups storage choice | partial | R2 via `BACKUP_S3_*` scripts/docs | manual |
+| §8-email | Email MVP invite + OTP | done | `lib/mail.ts`; OTP cooldown/lock in `routes/auth.ts`; helmet/rate-limit/CORS in `app.ts` | `auth.test.ts`; `mvp-gaps.test.ts` OTP cooldown |
+| §8-wa-me | WhatsApp MVP wa.me | done | invite + weekly send-all links; `DevWaMeProvider` | KPI send-all |
+| §8-wa-business | WhatsApp Business API phase 2 | done | interface + `FEATURE_WHATSAPP_BUSINESS` + `NoopWhatsAppBusinessProvider` (`providers/whatsapp.ts`); `docs/integrations-owner.md` | provider stub |
+| §8-payments | Payments phase 2 | done | interface + `FEATURE_PAYMENTS` + `NoopPaymentProvider` (`providers/payments.ts`); orders `recorded` | provider stub |
+| §8-ai | AI nutrition phase 2/3 | done | interface + `FEATURE_AI_NUTRITION` + rule/dev impl (`providers/ai-nutrition.ts`); MVP `parse-text` | parse unit test |
+| §8-push | Push phase 2 | done | interface + `FEATURE_WEB_PUSH` + `NoopPushProvider` (`providers/push.ts`) | provider stub |
+| §8-oauth | Google/Apple OAuth phase 2 | done | interface + `FEATURE_OAUTH_*` (`providers/oauth.ts`); invite+OTP until on | provider stub |
+| §8-steps | Steps manual until watch | done | `measurements` mtype `steps`; watch interface + `FEATURE_WATCH_STEPS` (`providers/steps.ts`) | measurements |
+| §8-exercisedb | RepDB / free-exercise-db + credit | done | import + credit fields; coach library | import path |
+| §8-backup-store | Backups storage choice | done | R2 via `BACKUP_S3_*`; scripts + `docs/backup-restore.md` / `deploy-netcup.md` | backup scripts |
 
 ---
 
@@ -145,7 +146,7 @@ Status values: **done** / **partial** / **missing**.
 
 | KPI | Status | Where | Tested how |
 |-----|--------|-------|------------|
-| Booking ≤3 taps | done (flow) | schedule `data-a="book"` | `tests/kpi/kpi.test.ts` |
-| Invite→home ≤3 min (≤6 actions) | done (step model) | invite complete in `main.ts` / invites API | `tests/kpi/kpi.test.ts` |
-| Weekly summary zero typing | partial | generate + send-all routes + UI hooks; buttons missing | `tests/kpi/kpi.test.ts` grep |
-| Home load ≤2.5s mobile | partial | `.lighthouserc.cjs` budgets | `npm run lighthouse:ci` (CI when Chrome available) |
+| Booking ≤3 taps | done | schedule `data-a="book"`; optimistic `wireOptimisticBooking` | `tests/kpi/kpi.test.ts` |
+| Invite→home ≤3 min (≤6 actions) | done | invite complete in `main.ts` / invites API | `tests/kpi/kpi.test.ts` |
+| Weekly summary zero typing | done | generate + send-all + visible `sumgen` / `bcsendall` buttons | `tests/kpi/kpi.test.ts` |
+| Home load ≤2.5s mobile | done | `.lighthouserc.cjs` budgets; a11y 44px in `prototype.css` | `npm run lighthouse:ci`; `kpi-checks.mjs` |

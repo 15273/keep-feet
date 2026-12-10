@@ -1,6 +1,6 @@
 # AVIVFIT
 
-Hebrew RTL gym client app + coach panel (Phase 2 MVP pilot).
+Hebrew RTL gym client app + coach panel (full MVP spec delivery).
 
 The interactive prototype in `docs/prototype.html` is the **binding** visual/behavioural spec. This monorepo turns it into an installable PWA backed by a Node/TypeScript API, PostgreSQL (RLS), S3-compatible media, Mailpit, and a pg-boss worker.
 
@@ -111,6 +111,6 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --bui
 
 ## Status
 
-**Works (pilot MVP):** everything in Phase 1 plus schedule/booking/memberships, shop orders, weekly summaries, imports, admin tooling, RLS coverage for new tables.
+**MVP (C1–C33 / M1–M28):** delivered end-to-end — see [docs/spec-traceability.md](docs/spec-traceability.md). Includes coach edit APIs, GDPR export/delete, security hardening, PWA offline shell, Playwright journeys, KPI checks, prod Compose + Netcup/Cloudflare docs.
 
-**Still stubbed / later:** real payments & invoices, WhatsApp Business API, push, AI nutrition/photo, Google/Apple login, watch/Health steps, licensed exercise animations.
+**Later phases (provider stubs + feature flags only):** WhatsApp Business API, Israeli payments, AI nutrition, Web Push, Google/Apple login, watch steps — see [docs/integrations-owner.md](docs/integrations-owner.md).
