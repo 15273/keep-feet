@@ -32,7 +32,13 @@ export async function authRoutes(app: FastifyInstance) {
        VALUES ($1,$2, now() + ($3 || ' minutes')::interval)`,
       [email, codeHash, String(env.otpTtlMinutes)],
     );
-    await sendOtpEmail(email, code);
+    try {
+      await sendOtpEmail(email, code);
+    } catch (e) {
+      // Local/CI without Mailpit: still return ok + devCode so login works
+      app.log.warn({ err: e }, "otp email send failed");
+      if (env.isProd) throw e;
+    }
     return {
       ok: true,
       ...(env.nodeEnv !== "production" ? { devCode: code } : {}),

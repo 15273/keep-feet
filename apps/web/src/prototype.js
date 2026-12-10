@@ -384,7 +384,9 @@ function chart(vals,labs,o={}){
 /* ---------- client screens ---------- */
 function homeView(){
   const e=eatenTot(),left=Math.max(0,TARGET.k-e.k),mem=S.member,nw=nextW(),n=S.program.length;
-  const mine=[...S.booked].map(k=>k.split('-')).sort((a,b)=>a[0]-b[0]||a[1].localeCompare(b[1])),nxt=mine[0];
+  const mine=[...S.booked].map(k=>{const i=k.indexOf('-');return [k.slice(0,i),k.slice(i+1)]}).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))||a[1].localeCompare(b[1])),nxt=mine[0];
+  const nxtLabel=nxt?(String(nxt[0]).includes('-')?(()=>{const d=new Date(nxt[0]+'T12:00:00');return 'יום '+DAYN[d.getDay()]+', '+d.getDate()+'/'+(d.getMonth()+1)+' · '+nxt[1]})():('יום '+DAYN[+nxt[0]-6]+', '+nxt[0]+'/12 · '+nxt[1])):"";
+  const memExpired=!!mem.expired||mstat(CL[0]).k==='bad';
   return `${heroHTML()}
   <section class="card"><div class="row between"><div style="min-width:0"><div class="small muted">האימון הבא</div>${nw?`<h2 style="margin:2px 0 0">${esc(nw.name)}</h2><div class="small muted">${nw.exs.length} תרגילים · כ-${estMin(nw)} דקות · ${esc(nw.day)}</div>`:`<h2 style="margin:2px 0 0">כל האימונים השבוע בוצעו</h2>`}</div><button class="btn" data-a="tab" data-v="work">${nw?(nw.status==='active'?'המשך':'התחל'):'לתוכנית'}</button></div></section>
   <div class="grid2">
@@ -392,16 +394,33 @@ function homeView(){
     <section class="card"><div class="small muted">צעדים אתמול</div><div class="big" style="margin:6px 0">${fmt(PROG.steps.vals.at(-1))}</div><div class="bar"><i style="width:${Math.min(100,PROG.steps.vals.at(-1)/100)}%"></i></div></section>
   </div>
   <section class="card"><h2>קלוריות להיום</h2><div class="row" style="gap:16px">${ring(left/TARGET.k,112,fmt(left),'נותרו')}<div style="flex:1;display:flex;flex-direction:column;gap:9px">${macroBar('חלבון',e.p,TARGET.p,'g')}${macroBar('פחמימות',e.c,TARGET.c,'g')}${macroBar('שומן',e.f,TARGET.f,'g')}</div></div></section>
-  <section class="card"><div class="row between"><div><div class="small muted">השיעור הקרוב</div>${nxt?`<h2 style="margin:2px 0 0">יום ${DAYN[+nxt[0]-6]}, ${nxt[0]}/12 · <span class="num">${nxt[1]}</span></h2><div class="small muted">פונקציונלי / כוח · אביב חכמון</div>`:`<h2 style="margin:2px 0 0">אין שיעור קרוב</h2>`}</div><button class="btn ${nxt?'ghost':''}" data-a="tab" data-v="sched">${nxt?'ליומן':'הזמן שיעור'}</button></div></section>
-  <section class="card"><div class="row between"><h2 style="margin:0">${esc(mem.plan)}</h2>${memPill()}</div><div class="small muted" style="margin:6px 0 8px">בתוקף עד ${mem.until}</div><div class="row between small"><span>${mem.kind==='card'?'כניסות':'שיעורים השבוע'}</span><span class="num">${mem.kind==='card'?mem.entries+' נותרו':weekUsed()+' / '+(mem.limit||'∞')}</span></div><div class="bar" style="margin:6px 0 10px"><i style="width:${memLine().frac*100}%"></i></div><button class="lnk" data-a="tab" data-v="sched" data-s="member">לניהול המנוי</button></section>
+  <section class="card"><div class="row between"><div><div class="small muted">השיעור הקרוב</div>${nxt?`<h2 style="margin:2px 0 0"><span class="num">${esc(nxtLabel)}</span></h2><div class="small muted">פונקציונלי / כוח · אביב חכמון</div>`:`<h2 style="margin:2px 0 0">אין שיעור קרוב</h2>`}</div><button class="btn ${nxt?'ghost':''}" data-a="tab" data-v="sched">${nxt?'ליומן':'הזמן שיעור'}</button></div></section>
+  <section class="card" style="${memExpired?'border:2px solid var(--bad)':''}"><div class="row between"><h2 style="margin:0">${esc(mem.plan)}</h2>${memPill()}</div><div class="small muted" style="margin:6px 0 8px">בתוקף עד ${mem.until}</div><div class="row between small"><span>${mem.kind==='card'?'כניסות':'שיעורים השבוע'}</span><span class="num">${mem.kind==='card'?mem.entries+' נותרו':weekUsed()+' / '+(mem.limit||'∞')}</span></div><div class="bar" style="margin:6px 0 10px"><i style="width:${memLine().frac*100}%"></i></div><button class="lnk" data-a="tab" data-v="sched" data-s="member">לניהול המנוי</button></section>
   ${S.health.done?'':`<section class="card" style="border-color:var(--warn)"><div class="row between"><div><h2 style="margin:0">הצהרת בריאות</h2><div class="small muted">נדרשת לפני האימון הראשון</div></div><button class="btn sm" data-a="health">למילוי</button></div></section>`}
-  <p class="small muted" style="text-align:center;margin:4px 0">אב-טיפוס להדגמה. כל הנתונים לדוגמה ואין חיבור לתשלום או לשרת.</p>`;
+  <p class="small muted" style="text-align:center;margin:4px 0">AVIVFIT · נתונים מהשרת. הזמנות בחנות נרשמות ללא חיוב באפליקציה.</p>`;
 }
 
+function apiDayKey(iso){return iso} // YYYY-MM-DD when using live schedule
 function schedView(){
   const sub=S.sub.sched,m=S.member,ml=memLine();
   let h=seg([['classes','שיעורים'],['member','המנוי שלי'],['shop','חנות']],sub,'sub-sched');
   if(sub==='classes'){
+    if(S.apiSchedule&&S.apiSchedule.days&&S.apiSchedule.days.length){
+      const days=S.apiSchedule.days;
+      if(!days.includes(S.day))S.day=days[0];
+      h+=`<div class="week">${days.map(iso=>{const d=new Date(iso+'T12:00:00');const dn=d.getDay();const dom=d.getDate();
+        return `<button data-a="day" data-v="${iso}" aria-pressed="${S.day===iso}" class="${[...S.booked].some(k=>k.startsWith(iso+'-'))?'has':''}"><span>${SHORT[dn]}</span><b>${dom}</b><i class="dot"></i></button>`;}).join('')}</div>`;
+      const list=(S.apiSchedule.byDate[S.day]||[]);
+      const dlabel=(()=>{const d=new Date(S.day+'T12:00:00');return `יום ${DAYN[d.getDay()]}, ${d.getDate()}/${d.getMonth()+1}`})();
+      h+=`<div class="row between small muted"><span>${dlabel}</span><span>${m.kind==='card'?ml.txt:weekUsed()+' מתוך '+(m.limit||'∞')+' שיעורים בשבוע'}</span></div>`;
+      if(!list.length)h+=`<div class="card muted" style="text-align:center">אין שיעורים ביום זה</div>`;
+      h+=list.map(s=>{
+        const t=s.time,k=S.day+'-'+t,c=s.confirmed+(S.booked.has(k)&&s.myStatus!=='confirmed'?1:0),cap=s.capacity;
+        const mine=S.booked.has(k)||s.myStatus==='confirmed',wl=S.waitlist.has(k)||s.myStatus==='waitlist',full=s.free<=0&&!mine;
+        const btn=mine?`<button class="btn danger sm" data-a="cancel" data-v="${k}">ביטול</button>`:wl?`<button class="btn ghost sm" data-a="unwait" data-v="${k}">ברשימת המתנה</button>`:full?`<button class="btn soft sm" data-a="wait" data-v="${k}">להמתנה</button>`:`<button class="btn sm" data-a="book" data-v="${k}">הרשמה</button>`;
+        return `<div class="card cls ${mine?'mine':''}"><div class="t">${t}</div><div><div style="font-weight:700">${esc(s.type)}</div><div class="small muted">${esc(s.coach)} · <span class="num">${c}/${cap}</span> ${mine?'· <span class="pill good">רשום</span>':full?'· <span class="pill bad">מלא</span>':''}</div><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,c/cap*100)}%"></i></div></div>${btn}</div>`;
+      }).join('');
+    }else{
     h+=`<div class="week">${[6,7,8,9,10,11,12].map(d=>`<button data-a="day" data-v="${d}" aria-pressed="${S.day===d}" class="${[...S.booked].some(k=>k.startsWith(d+'-'))?'has':''}"><span>${SHORT[d-6]}</span><b>${d}</b><i class="dot"></i></button>`).join('')}</div>`;
     const list=classesOn(S.day);
     h+=`<div class="row between small muted"><span>יום ${DAYN[S.day-6]}, ${S.day} בדצמבר</span><span>${m.kind==='card'?ml.txt:weekUsed()+' מתוך '+(m.limit||'∞')+' שיעורים בשבוע'}</span></div>`;
@@ -410,6 +429,7 @@ function schedView(){
       const t=s.time,k=classKey(S.day,t),c=count(S.day,t),cap=s.cap,mine=S.booked.has(k),wl=S.waitlist.has(k),full=c>=cap&&!mine;
       const btn=mine?`<button class="btn danger sm" data-a="cancel" data-v="${k}">ביטול</button>`:wl?`<button class="btn ghost sm" data-a="unwait" data-v="${k}">ברשימת המתנה</button>`:full?`<button class="btn soft sm" data-a="wait" data-v="${k}">להמתנה</button>`:`<button class="btn sm" data-a="book" data-v="${k}">הרשמה</button>`;
       return `<div class="card cls ${mine?'mine':''}"><div class="t">${t}</div><div><div style="font-weight:700">${esc(s.type)}</div><div class="small muted">${esc(s.coach)} · <span class="num">${c}/${cap}</span> ${mine?'· <span class="pill good">רשום</span>':full?'· <span class="pill bad">מלא</span>':''}</div><div class="bar" style="margin-top:6px"><i style="width:${c/cap*100}%"></i></div></div>${btn}</div>`}).join('');
+    }
   }else if(sub==='member'){
     h+=`<section class="card"><div class="row between"><h2 style="margin:0">${esc(m.plan)}</h2>${memPill()}</div><div class="tiles" style="margin-top:12px"><div class="tile"><b>${m.kind==='card'?m.entries:weekUsed()+'/'+(m.limit||'∞')}</b><span>${m.kind==='card'?'כניסות נותרו':'שיעורים השבוע'}</span></div><div class="tile"><b>${m.until.slice(0,5)}</b><span>תוקף עד</span></div><div class="tile"><b>${m.perDay||1}</b><span>שיעורים ביום</span></div></div><button class="btn ghost full" style="margin-top:12px" data-a="sub-sched" data-v="shop">חידוש או שדרוג</button></section>
     <section class="card"><h2>חיובים</h2>${S.invoices.map(i=>`<div class="item"><div class="nm"><div>${esc(i.t)}</div><div class="small muted">${i.d}</div></div><span class="num">₪${fmt(i.p)}</span></div>`).join('')}</section>`;
@@ -730,14 +750,16 @@ document.addEventListener('click',e=>{
   else if(a==='role'){S.role=v;S.tab=v==='coach'?'clients':'home';S.cd=null;S.run=null;S.justDone=null;S.detail=null;closeSheet();render();}
   else if(a==='sub-sched'){S.sub.sched=v;render();}
   else if(a==='sub-prog'){S.sub.prog=v;render();}
-  else if(a==='day'){S.day=+v;render(true);}
-  else if(a==='book'){const er=canBook(v);if(er){toast(er);return}S.booked.add(v);S.waitlist.delete(v);if(S.member.kind==='card')S.member.entries--;const[bd,bt]=v.split('-');notify('book',`נרשם לשיעור ${bt} ביום ${DAYN[+bd-6]} ${bd}/12`);toast('נרשמת לשיעור');render(true);}
-  else if(a==='cancel'){S.booked.delete(v);if(S.member.kind==='card')S.member.entries++;const[cd2,ct]=v.split('-');notify('cancel',`ביטל הרשמה לשיעור ${ct} ביום ${DAYN[+cd2-6]} ${cd2}/12`);toast('ההרשמה בוטלה');render(true);}
-  else if(a==='wait'){S.waitlist.add(v);toast('נוספת לרשימת ההמתנה. נעדכן כשיתפנה מקום');render(true);}
-  else if(a==='unwait'){S.waitlist.delete(v);render(true);}
+  else if(a==='day'){S.day=String(v).includes('-')?v:+v;render(true);}
+  else if(a==='bcsendall'||a==='bcall'){if(window.__AVIVFIT_API__&&window.__AVIVFIT_API__.sendSummaries){window.__AVIVFIT_API__.sendSummaries();return}}
+  else if(a==='sumgen'){if(window.__AVIVFIT_API__&&window.__AVIVFIT_API__.genSummaries){window.__AVIVFIT_API__.genSummaries();return}}
+  else if(a==='book'){if(window.__AVIVFIT_API__&&window.__AVIVFIT_API__.book){window.__AVIVFIT_API__.book(v);return}const er=canBook(v);if(er){toast(er);return}S.booked.add(v);S.waitlist.delete(v);if(S.member.kind==='card')S.member.entries--;const[bd,bt]=v.split('-');notify('book',`נרשם לשיעור ${bt} ביום ${DAYN[+bd-6]} ${bd}/12`);toast('נרשמת לשיעור');render(true);}
+  else if(a==='cancel'){if(window.__AVIVFIT_API__&&window.__AVIVFIT_API__.cancel){window.__AVIVFIT_API__.cancel(v);return}S.booked.delete(v);if(S.member.kind==='card')S.member.entries++;const[cd2,ct]=v.split('-');notify('cancel',`ביטל הרשמה לשיעור ${ct} ביום ${DAYN[+cd2-6]} ${cd2}/12`);toast('ההרשמה בוטלה');render(true);}
+  else if(a==='wait'){if(window.__AVIVFIT_API__&&window.__AVIVFIT_API__.wait){window.__AVIVFIT_API__.wait(v);return}S.waitlist.add(v);toast('נוספת לרשימת ההמתנה. נעדכן כשיתפנה מקום');render(true);}
+  else if(a==='unwait'){if(window.__AVIVFIT_API__&&window.__AVIVFIT_API__.unwait){window.__AVIVFIT_API__.unwait(v);return}S.waitlist.delete(v);render(true);}
   else if(a==='buy'){const pl=LIB.plans.find(x=>x.id===v),pr=LIB.products.find(x=>x.id===v),it=pl||pr;
     sheet(`<h3>אישור הזמנה</h3><div class="card row between"><span>${esc(it.n)}</span><b class="num">₪${fmt(it.price)}</b></div><div class="note">הדגמה בלבד. בגרסה האמיתית כאן עוברים לדף תשלום מאובטח אצל הסולק, ולא מבוצע חיוב.</div><button class="btn" data-a="confirmbuy" data-v="${v}">אישור הזמנה (הדגמה)</button><button class="btn ghost" data-a="closesheet">ביטול</button>`);}
-  else if(a==='confirmbuy'){const pl=LIB.plans.find(x=>x.id===v),pr=LIB.products.find(x=>x.id===v),d='08/12/2026';
+  else if(a==='confirmbuy'){if(window.__AVIVFIT_API__&&window.__AVIVFIT_API__.confirmBuy){window.__AVIVFIT_API__.confirmBuy(v);return}const pl=LIB.plans.find(x=>x.id===v),pr=LIB.products.find(x=>x.id===v),d='08/12/2026';
     if(pl){const m=S.member;if(pl.kind==='card'){if(m.kind==='card')m.entries+=pl.entries;else S.member={planId:pl.id,plan:pl.n,kind:'card',limit:pl.perWeek,perDay:pl.perDay,perMonth:pl.perMonth,until:addDays(d,pl.valid),entries:pl.entries}}
       else S.member={planId:pl.id,plan:pl.n,kind:'period',limit:pl.perWeek,perDay:pl.perDay,perMonth:pl.perMonth,until:addDays(d,pl.months*30),entries:null};
       S.invoices.unshift({d,t:pl.n,p:pl.price});S.sold[pl.id]=(S.sold[pl.id]||0)+1;notify('buy',`רכש ${pl.n} · ₪${fmt(pl.price)}`);S.sub.sched='member'}
@@ -1515,5 +1537,6 @@ window.__AVIVFIT__ = {
   sumItems,
   eatenTot,
   live,
+  closeSheet: typeof closeSheet==="function"?closeSheet:null,
 };
 // boot deferred to main.ts

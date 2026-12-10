@@ -7,6 +7,10 @@ import { authRoutes } from "./routes/auth.js";
 import { inviteRoutes } from "./routes/invites.js";
 import { clientRoutes } from "./routes/client.js";
 import { coachRoutes } from "./routes/coach.js";
+import { scheduleRoutes } from "./routes/schedule.js";
+import { shopRoutes } from "./routes/shop.js";
+import { adminRoutes } from "./routes/admin.js";
+import { coachPhase2Routes } from "./routes/coach-phase2.js";
 
 export async function buildApp() {
   const app = Fastify({
@@ -29,6 +33,10 @@ export async function buildApp() {
   // Encapsulate so requireAuth hooks do not cover public auth/invite routes
   await app.register(clientRoutes);
   await app.register(coachRoutes);
+  await app.register(scheduleRoutes);
+  await app.register(shopRoutes);
+  await app.register(adminRoutes);
+  await app.register(coachPhase2Routes);
 
   app.setErrorHandler((err, _req, reply) => {
     const status = (err as { statusCode?: number }).statusCode ?? 500;

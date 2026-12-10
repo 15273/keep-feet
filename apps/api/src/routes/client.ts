@@ -5,7 +5,9 @@ import { randomUUID } from "node:crypto";
 import { withRls } from "../db/pool.js";
 import { requireAuth } from "../plugins/auth.js";
 import { notifyCoach } from "../services/notifications.js";
-import { putPrivateObject, signedPrivateGetUrl } from "../lib/s3.js";
+import { putPrivateObject, signedPrivateGetUrl, publicObjectUrl } from "../lib/s3.js";
+import { parseMealText, suggestFoodAlternatives } from "../services/food-parse.js";
+import { getActiveMembership } from "../services/membership.js";
 
 function requireClientId(req: { auth?: { clientId: string | null; role: string } }) {
   if (!req.auth?.clientId) throw Object.assign(new Error("not a client"), { statusCode: 403 });
@@ -63,6 +65,11 @@ export async function clientRoutes(app: FastifyInstance) {
         [clientId],
       );
 
+      const membership = await getActiveMembership(c, clientId);
+      const { rows: settings } = await c.query(
+        `SELECT brand_name, logo_key FROM gym_settings WHERE id=1`,
+      );
+
       return {
         client: {
           id: client.id,
@@ -73,18 +80,26 @@ export async function clientRoutes(app: FastifyInstance) {
             carbs: Number(client.target_carbs),
             fat: Number(client.target_fat),
           },
-          membership: client.membership_id
+          membership: membership
             ? {
-                plan: client.plan_name,
-                kind: client.plan_kind === "punch" ? "card" : "period",
-                until: client.ends_at,
-                entries: client.entries_left,
-                status: client.membership_status,
-                limit: client.limit_per_week,
-                perDay: client.limit_per_day,
+                plan: membership.plan_name,
+                kind: membership.plan_kind === "punch" ? "card" : "period",
+                until: membership.ends_at,
+                entries: membership.entries_left,
+                status: membership.status,
+                expired: membership.expired,
+                active: membership.active,
+                limit: membership.limit_per_week,
+                perDay: membership.limit_per_day,
+                perMonth: membership.limit_per_month,
+                perTotal: membership.limit_total,
               }
             : null,
           healthDone: !!hd.length,
+        },
+        branding: {
+          name: settings[0]?.brand_name ?? "AVIVFIT",
+          logoUrl: settings[0]?.logo_key ? publicObjectUrl(settings[0].logo_key) : null,
         },
         programs,
         todayNutrition: eaten[0],
@@ -574,6 +589,66 @@ export async function clientRoutes(app: FastifyInstance) {
         linkEntityId: rows[0].id,
       });
       return { measurement: rows[0] };
+    });
+  });
+
+  app.post("/client/nutrition/parse-text", async (req) => {
+    const body = z.object({ text: z.string().min(1) }).parse(req.body);
+    return withRls(req.auth!, async (c) => {
+      const { rows } = await c.query(
+        `SELECT id, name, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, unit_name, unit_grams
+         FROM foods WHERE deleted_at IS NULL`,
+      );
+      return parseMealText(body.text, rows);
+    });
+  });
+
+  app.get("/client/nutrition/suggest-alternatives", async (req) => {
+    const q = z
+      .object({
+        kcal: z.coerce.number(),
+        protein: z.coerce.number().default(0),
+        carbs: z.coerce.number().default(0),
+        fat: z.coerce.number().default(0),
+        qtyG: z.coerce.number().default(100),
+        excludeName: z.string().optional(),
+      })
+      .parse(req.query);
+    return withRls(req.auth!, async (c) => {
+      const { rows } = await c.query(
+        `SELECT id, name, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, unit_name, unit_grams
+         FROM foods WHERE deleted_at IS NULL AND owner_type IN ('central','client')`,
+      );
+      return {
+        suggestions: suggestFoodAlternatives(
+          { kcal: q.kcal, protein: q.protein, carbs: q.carbs, fat: q.fat },
+          rows,
+          { qtyG: q.qtyG, excludeName: q.excludeName },
+        ),
+      };
+    });
+  });
+
+  app.get("/client/notifications", async (req) => {
+    return withRls(req.auth!, async (c) => {
+      const { rows } = await c.query(
+        `SELECT * FROM notifications
+         WHERE recipient_user_id=$1 AND deleted_at IS NULL
+         ORDER BY created_at DESC LIMIT 50`,
+        [req.auth!.userId],
+      );
+      return { notifications: rows };
+    });
+  });
+
+  app.post("/client/notifications/:id/read", async (req) => {
+    const { id } = req.params as { id: string };
+    return withRls(req.auth!, async (c) => {
+      await c.query(
+        `UPDATE notifications SET read_at=now() WHERE id=$1 AND recipient_user_id=$2`,
+        [id, req.auth!.userId],
+      );
+      return { ok: true };
     });
   });
 

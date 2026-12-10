@@ -437,6 +437,63 @@ async function seed() {
       [orphanU[0].id],
     );
 
+    // Coach permissions + gym settings defaults
+    await c.query(
+      `INSERT INTO coach_permissions (coach_user_id) VALUES ($1)
+       ON CONFLICT (coach_user_id) DO NOTHING`,
+      [coachId],
+    );
+    await c.query(
+      `INSERT INTO gym_settings (id, cancel_cutoff_minutes) VALUES (1, 60)
+       ON CONFLICT (id) DO UPDATE SET cancel_cutoff_minutes = EXCLUDED.cancel_cutoff_minutes`,
+    );
+
+    // Materialise next 14 days of classes + a sample booking for live client
+    const liveClientId = clientIds["c0"];
+    if (liveClientId) {
+      const { rows: slotRows } = await c.query(
+        `SELECT id, dow, starts_at, class_type, coach_name, capacity, cancel_cutoff_minutes
+         FROM class_slots WHERE active`,
+      );
+      for (let offset = 0; offset < 14; offset++) {
+        const d = new Date();
+        d.setUTCHours(12, 0, 0, 0);
+        d.setUTCDate(d.getUTCDate() + offset);
+        const iso = d.toISOString().slice(0, 10);
+        const dow = d.getUTCDay();
+        for (const slot of slotRows) {
+          if (Number(slot.dow) !== dow) continue;
+          await c.query(
+            `INSERT INTO classes (
+               slot_id, class_date, starts_at, class_type, coach_name, capacity, cancel_cutoff_minutes
+             ) VALUES ($1,$2,$3,$4,$5,$6,$7)
+             ON CONFLICT (class_date, starts_at, coach_name) DO NOTHING`,
+            [
+              slot.id,
+              iso,
+              slot.starts_at,
+              slot.class_type,
+              slot.coach_name,
+              slot.capacity,
+              slot.cancel_cutoff_minutes ?? 60,
+            ],
+          );
+        }
+      }
+      const { rows: sampleClass } = await c.query(
+        `SELECT id FROM classes
+         WHERE class_date >= CURRENT_DATE AND starts_at = '17:00' AND cancelled=false
+         ORDER BY class_date LIMIT 1`,
+      );
+      if (sampleClass[0]) {
+        await c.query(
+          `INSERT INTO bookings (class_id, client_id, status)
+           VALUES ($1,$2,'confirmed') ON CONFLICT (class_id, client_id) DO NOTHING`,
+          [sampleClass[0].id, liveClientId],
+        );
+      }
+    }
+
     await c.query("COMMIT");
     console.log("seed complete");
     console.log("logins (email OTP):");
