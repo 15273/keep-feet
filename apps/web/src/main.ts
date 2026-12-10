@@ -264,14 +264,32 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
         }>;
       }>;
     }>;
-    eaten: Array<{ menu_item_id: string | null; name: string }>;
+    eaten: Array<{
+      id?: string;
+      menu_item_id: string | null;
+      name: string;
+      kcal?: number;
+      protein?: number;
+      carbs?: number;
+      fat?: number;
+      qty_g?: number;
+      eaten?: boolean;
+    }>;
   }>("/client/nutrition/today");
 
   const progress = await api<{
-    weight: Array<{ logged_on: string; value: string }>;
+    heightCm?: number | null;
+    weight: Array<{
+      logged_on: string;
+      value: string | number;
+      bodyFatPct?: number | null;
+    }>;
     girths: Array<{ logged_on: string; area: string; value: string }>;
     steps: Array<{ logged_on: string; value: string }>;
+    water?: Array<{ logged_on: string; value: string }>;
     photos?: Array<{ id: string; taken_on: string; angle: string; url: string | null }>;
+    bmi?: number | null;
+    deltas?: Record<string, number | null>;
   }>("/client/progress");
 
   A.S.role = user.role === "admin" ? "coach" : user.role;
@@ -605,21 +623,63 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
   A.refreshTargets?.();
 
   // progress
+  if (progress.heightCm != null) A.S.heightCm = Number(progress.heightCm);
   if (progress.weight.length) {
     A.PROG.weight.vals = progress.weight.map((w) => Number(w.value));
-    A.PROG.weight.labs = progress.weight.map((w) => w.logged_on.slice(5));
+    A.PROG.weight.labs = progress.weight.map((w) => String(w.logged_on).slice(5));
+    A.S.bfVals = progress.weight
+      .map((w) => (w.bodyFatPct != null ? Number(w.bodyFatPct) : null))
+      .filter((x): x is number => x != null && x > 0);
+    A.S.bfLabs = progress.weight
+      .filter((w) => w.bodyFatPct != null)
+      .map((w) => String(w.logged_on).slice(5));
   }
   if (progress.steps.length) {
     A.PROG.steps.vals = progress.steps.map((s) => Number(s.value));
   }
+  if (progress.water?.length) {
+    A.PROG.water = A.PROG.water || { label: "מים", unit: "ליטר", vals: [], labs: [], goal: 2.5 };
+    A.PROG.water.vals = progress.water.map((w) => Number(w.value));
+    A.PROG.water.labs = progress.water.map((w) => String(w.logged_on).slice(5));
+  }
   const girthMap: Record<string, number[]> = {};
   for (const g of progress.girths) {
+    if (!g.area) continue;
     girthMap[g.area] = girthMap[g.area] || [];
     girthMap[g.area].push(Number(g.value));
   }
   if (Object.keys(girthMap).length) {
-    A.PROG.girth.measures = girthMap;
+    A.PROG.girth.measures = { ...A.PROG.girth.measures, ...girthMap };
     A.PROG.girth.cur = Object.keys(girthMap)[0];
+  }
+
+  // free-log extras (no menu item)
+  const freeLogs = nutrition.eaten.filter((e) => !e.menu_item_id && e.eaten !== false);
+  if (freeLogs.length) {
+    A.EXTRA.splice(0, A.EXTRA.length);
+    for (const e of freeLogs) {
+      A.EXTRA.push({
+        n: e.name,
+        k: Number(e.kcal),
+        p: Number(e.protein),
+        c: Number(e.carbs),
+        f: Number(e.fat),
+        qtyG: Number(e.qty_g) || 100,
+        eaten: true,
+        _logId: e.id,
+      });
+    }
+  }
+
+  // nutrition report (default week for charts; day shown in UI period)
+  try {
+    const period = String(A.S.nutPeriod || "week");
+    const rep = await api<{ report: Record<string, unknown> }>(
+      `/client/nutrition/report?period=${encodeURIComponent(period)}`,
+    );
+    A.S.nutReport = rep.report;
+  } catch {
+    /* offline / demo */
   }
 
   // update live client display name in CL[0] + photos
@@ -668,6 +728,9 @@ async function hydrateCoach(A: Avivfit, user: SessionUser) {
       target_kcal: number;
       adherence: number | null;
       overTarget: boolean;
+      noNutritionLog?: boolean;
+      farOffTarget?: boolean;
+      daysLogged?: number;
       expired: boolean;
       frozen: boolean;
     }>;
@@ -685,6 +748,23 @@ async function hydrateCoach(A: Avivfit, user: SessionUser) {
     }>;
   }>("/coach/notifications");
 
+  try {
+    const flags = await api<{
+      flags: Array<{
+        clientId: string;
+        name: string;
+        flag: string;
+        daysLogged: number;
+        avgKcal: number;
+        targetKcal: number;
+        adherencePct: number | null;
+      }>;
+    }>("/coach/nutrition/flags");
+    A.S.nutritionFlags = flags.flags || [];
+  } catch {
+    A.S.nutritionFlags = [];
+  }
+
   A.CL.splice(0, A.CL.length);
   for (const c of clients.clients) {
     A.CL.push({
@@ -697,6 +777,8 @@ async function hydrateCoach(A: Avivfit, user: SessionUser) {
       target: { k: c.target_kcal, p: 0, c: 0, f: 0 },
       kcal: Array(7).fill(c.avg_kcal || c.target_kcal),
       steps: Array(7).fill(6000),
+      noNutritionLog: Boolean((c as { noNutritionLog?: boolean }).noNutritionLog),
+      farOffTarget: Boolean((c as { farOffTarget?: boolean }).farOffTarget),
       work: { done: c.workouts_week, plan: 4 },
       wt: [70],
       wl: ["היום"],
@@ -822,18 +904,59 @@ function wireApiActions(A: Avivfit) {
 
       try {
         if (map.user.role === "client") {
-          if (a === "wgsave") {
+          if (a === "wgsave" || a === "addval") {
             const prev = [...A.PROG.weight.vals];
+            const prevBf = [...((A.S.bfVals as number[]) || [])];
             setTimeout(async () => {
+              if (a === "addval" && A.S.sub && (A.S.sub as { prog?: string }).prog !== "weight") {
+                const sub = (A.S.sub as { prog?: string }).prog;
+                if (sub === "girth") {
+                  const cur = A.PROG.girth.cur;
+                  const last = A.PROG.girth.measures[cur]?.at(-1);
+                  if (last != null) {
+                    try {
+                      await api("/client/measurements", {
+                        method: "POST",
+                        json: { mtype: "girth", area: cur, value: last },
+                      });
+                    } catch (err) {
+                      A.toast((err as Error).message || "שמירת היקף נכשלה");
+                    }
+                  }
+                  return;
+                }
+                if (sub === "steps" || sub === "water") {
+                  const vals =
+                    sub === "steps" ? A.PROG.steps.vals : A.PROG.water?.vals;
+                  const last = vals?.at(-1);
+                  if (last != null) {
+                    try {
+                      await api("/client/measurements", {
+                        method: "POST",
+                        json: { mtype: sub, value: last },
+                      });
+                    } catch (err) {
+                      A.toast((err as Error).message || "שמירה נכשלה");
+                    }
+                  }
+                  return;
+                }
+              }
               const last = A.PROG.weight.vals.at(-1);
+              const bf = (A.S.bfVals as number[] | undefined)?.at(-1);
               if (last) {
                 try {
                   await api("/client/measurements", {
                     method: "POST",
-                    json: { mtype: "weight", value: last },
+                    json: {
+                      mtype: "weight",
+                      value: last,
+                      ...(bf != null && bf > 0 ? { bodyFatPct: bf } : {}),
+                    },
                   });
                 } catch (err) {
                   A.PROG.weight.vals = prev;
+                  A.S.bfVals = prevBf;
                   A.render(true);
                   A.toast((err as Error).message || "שמירת משקל נכשלה");
                 }

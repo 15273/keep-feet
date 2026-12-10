@@ -9,6 +9,8 @@ export type FoodOwner = "central" | "client" | "coach";
 export type FoodLogSource = "menu" | "manual" | "text" | "photo";
 export type MeasurementType = "weight" | "girth" | "steps" | "water";
 export type PhotoAngle = "front" | "side" | "back" | "other";
+export type TrackingReminderKind = "weigh_in" | "nutrition" | "girth";
+export type TrackingReminderCadence = "daily" | "weekly" | "biweekly" | "monthly";
 export type NotificationType =
   | "workout"
   | "meal"
@@ -20,7 +22,8 @@ export type NotificationType =
   | "cancel"
   | "buy"
   | "ok"
-  | "invite";
+  | "invite"
+  | "reminder";
 
 export interface NutritionTargets {
   kcal: number;
@@ -51,4 +54,20 @@ export const HEALTH_DECLARATION_TEXT = `הצהרת בריאות – AVIVFIT
 אני מסכים/ה לעיבוד נתונים רפואיים ותזונתיים לצורך ליווי אימונים ותזונה בלבד.
 גרסת טקסט: 2026-12-10-v1`;
 
-export const GIRTH_AREAS = ["טבור", "ירך", "זרוע", "חזה", "מותן"] as const;
+/** Circumference areas (Hebrew) — neck, chest, waist, hips, arms, thighs, calf. */
+export const GIRTH_AREAS = [
+  "צוואר",
+  "חזה",
+  "מותן",
+  "ירכיים",
+  "זרוע שמאל",
+  "זרוע ימין",
+  "ירך שמאל",
+  "ירך ימין",
+  "שוק",
+] as const;
+
+/** Legacy prototype labels kept for seeded demo data compatibility. */
+export const GIRTH_AREAS_LEGACY = ["טבור", "ירך", "זרוע", "חזה", "מותן"] as const;
+
+export const ALL_GIRTH_AREAS = [...GIRTH_AREAS, ...GIRTH_AREAS_LEGACY] as const;

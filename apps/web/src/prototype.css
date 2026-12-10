@@ -322,3 +322,15 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   .main{padding-inline:14px}
   .hero h2{font-size:20px}
 }
+.tiles.four,.tiles[style*="repeat(3"]{gap:8px}
+.macro-pie{flex:none}
+.nut-report,.coach-nut-report{break-inside:avoid}
+@media print{
+  body.print-nut .nav,body.print-nut .fab,body.print-nut .top,body.print-nut .toast,body.print-nut .ov{display:none!important}
+  body.print-nut .app{max-width:100%;box-shadow:none;border:0;height:auto;overflow:visible}
+  body.print-nut .main{padding-bottom:24px;overflow:visible}
+  body.print-nut .card{break-inside:avoid;border-color:#ccc}
+  body.print-nut{background:#fff;color:#111}
+  body.print-nut .app,body.print-nut .card,body.print-nut .tile{background:#fff;color:#111}
+  body.print-nut .muted{color:#555}
+}

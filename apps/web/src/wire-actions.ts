@@ -43,6 +43,7 @@ export type Avivfit = {
   PROG: {
     weight: { vals: number[]; labs: string[] };
     steps: { vals: number[]; labs: string[] };
+    water?: { label?: string; unit?: string; vals: number[]; labs: string[]; goal?: number };
     girth: { measures: Record<string, number[]>; labs: string[]; cur: string };
   };
   CL: Array<Record<string, unknown>>;
@@ -410,6 +411,32 @@ export function wireExtendedActions(A: Avivfit) {
           if (a === "cdtarget") {
             setTimeout(() => saveCoachTargets(A), 0);
           }
+          if (a === "cdaddw") {
+            setTimeout(() => saveCoachWeighIn(A), 80);
+          }
+          if (a === "cdaddg") {
+            setTimeout(() => saveCoachGirth(A), 80);
+          }
+          if (a === "cdheight") {
+            setTimeout(() => saveCoachHeight(A), 0);
+          }
+          if (a === "cdremind" && v) {
+            setTimeout(() => saveCoachReminder(A, v), 0);
+          }
+          if (a === "cdnutperiod" || a === "nutperiod") {
+            setTimeout(() => refreshNutritionReport(A), 0);
+          }
+          if (a === "nutcsv") {
+            e.preventDefault();
+            e.stopPropagation();
+            downloadNutritionCsv(A);
+          }
+          if (a === "delextra" && v != null) {
+            setTimeout(() => deleteExtraLog(A, Number(v)), 0);
+          }
+          if (a === "saveextra" && v != null) {
+            setTimeout(() => patchExtraLog(A, Number(v)), 80);
+          }
           if (a === "attend" && v) {
             setTimeout(() => openLiveAttendance(A, v), 0);
           }
@@ -564,6 +591,7 @@ async function hydrateClientDetail(A: Avivfit, id: string) {
         target_carbs?: number;
         target_fat?: number;
         notes?: string;
+        height_cm?: number;
       };
       membership: { plan_name?: string; ends_at?: string; status?: string } | null;
       programs: Array<{ id: string; name: string; day_label: string; status: string }>;
@@ -577,6 +605,7 @@ async function hydrateClientDetail(A: Avivfit, id: string) {
     c.email = r.client.email || c.email;
     c.phone = r.client.phone || c.phone;
     c.notes = r.client.notes || c.notes || "";
+    if (r.client.height_cm) c.height = Number(r.client.height_cm);
     c.target = {
       k: Number(r.client.target_kcal) || 0,
       p: Number(r.client.target_protein) || 0,
@@ -597,6 +626,46 @@ async function hydrateClientDetail(A: Avivfit, id: string) {
     }
     c._detail = r;
     c._server = true;
+
+    try {
+      const period = String(
+        ((A.S.cd as { nutPeriod?: string } | null)?.nutPeriod || A.S.nutPeriod || "week") as string,
+      );
+      const rep = await api<{ report: Record<string, unknown> }>(
+        `/coach/clients/${id}/nutrition/report?period=${encodeURIComponent(period)}`,
+      );
+      c.nutReport = rep.report;
+      A.S.nutReport = rep.report;
+    } catch {
+      /* optional */
+    }
+
+    try {
+      const prog = await api<{
+        weight: Array<{ value: number; bodyFatPct?: number | null; logged_on: string }>;
+        girths: Array<{ area: string; value: string; logged_on: string }>;
+        heightCm?: number | null;
+      }>(`/coach/clients/${id}/progress`);
+      if (prog.heightCm) c.height = prog.heightCm;
+      if (prog.weight?.length) {
+        c.wt = prog.weight.map((w) => Number(w.value));
+        c.wl = prog.weight.map((w) => String(w.logged_on).slice(5));
+        c.bfVals = prog.weight
+          .map((w) => (w.bodyFatPct != null ? Number(w.bodyFatPct) : null))
+          .filter((x): x is number => x != null);
+      }
+      if (prog.girths?.length) {
+        const g: Record<string, number[]> = {};
+        for (const row of prog.girths) {
+          g[row.area] = g[row.area] || [];
+          g[row.area].push(Number(row.value));
+        }
+        c.girth = g;
+      }
+    } catch {
+      /* optional */
+    }
+
     A.render(true);
   } catch (err) {
     A.toast((err as Error).message || "טעינת פרטי לקוח נכשלה");
@@ -607,10 +676,10 @@ async function saveCoachTargets(A: Avivfit) {
   const c = A.CL.find((x: Record<string, unknown>) => x.id === (A.S.cd as { id?: string } | null)?.id);
   if (!c?._server && !c?.id) return;
   const body = {
-    targetKcal: +((document.getElementById("tk") as HTMLInputElement)?.value || 0),
-    targetProtein: +((document.getElementById("tp") as HTMLInputElement)?.value || 0),
-    targetCarbs: +((document.getElementById("tc") as HTMLInputElement)?.value || 0),
-    targetFat: +((document.getElementById("tf") as HTMLInputElement)?.value || 0),
+    kcal: +((document.getElementById("tk") as HTMLInputElement)?.value || 0),
+    protein: +((document.getElementById("tp") as HTMLInputElement)?.value || 0),
+    carbs: +((document.getElementById("tc") as HTMLInputElement)?.value || 0),
+    fat: +((document.getElementById("tf") as HTMLInputElement)?.value || 0),
   };
   A.toast("שמירה לשרת…");
   try {
@@ -620,6 +689,175 @@ async function saveCoachTargets(A: Avivfit) {
     const st = (err as Error & { status?: number }).status;
     if (st === 404) A.toast("שמירה לשרת — היעד עדיין לא נתמך (404)");
     else A.toast((err as Error).message || "שמירת יעדים נכשלה");
+  }
+}
+
+function currentCoachClientId(A: Avivfit): string | null {
+  return ((A.S.cd as { id?: string } | null)?.id as string) || null;
+}
+
+async function saveCoachWeighIn(A: Avivfit) {
+  const id = currentCoachClientId(A);
+  if (!id) return;
+  const w = parseFloat(
+    ((document.getElementById("cdw") as HTMLInputElement)?.value || "").replace(",", "."),
+  );
+  if (!(w > 20 && w < 400)) return;
+  const bfRaw = (document.getElementById("cdbf") as HTMLInputElement)?.value;
+  const bf = bfRaw ? parseFloat(bfRaw.replace(",", ".")) : NaN;
+  try {
+    await api(`/coach/clients/${id}/measurements`, {
+      method: "POST",
+      json: {
+        mtype: "weight",
+        value: w,
+        ...(bf > 0 && bf < 70 ? { bodyFatPct: bf } : {}),
+      },
+    });
+    A.toast("שקילה נשמרה בשרת");
+    await hydrateClientDetail(A, id);
+  } catch (err) {
+    A.toast((err as Error).message || "שמירת שקילה נכשלה");
+  }
+}
+
+async function saveCoachGirth(A: Avivfit) {
+  const id = currentCoachClientId(A);
+  if (!id) return;
+  const area = String((A.S.cd as { m?: string } | null)?.m || "");
+  const g = parseFloat(
+    ((document.getElementById("cdg") as HTMLInputElement)?.value || "").replace(",", "."),
+  );
+  if (!(g > 0 && g < 300) || !area) return;
+  try {
+    await api(`/coach/clients/${id}/measurements`, {
+      method: "POST",
+      json: { mtype: "girth", area, value: g },
+    });
+    A.toast("היקף נשמר בשרת");
+    await hydrateClientDetail(A, id);
+  } catch (err) {
+    A.toast((err as Error).message || "שמירת היקף נכשלה");
+  }
+}
+
+async function saveCoachHeight(A: Avivfit) {
+  const id = currentCoachClientId(A);
+  if (!id) return;
+  const heightCm = parseFloat(
+    ((document.getElementById("cdh") as HTMLInputElement)?.value || "").replace(",", "."),
+  );
+  if (!(heightCm >= 100 && heightCm <= 250)) return;
+  try {
+    await api(`/coach/clients/${id}/height`, { method: "PATCH", json: { heightCm } });
+    A.toast("גובה נשמר");
+  } catch (err) {
+    A.toast((err as Error).message || "שמירת גובה נכשלה");
+  }
+}
+
+async function saveCoachReminder(A: Avivfit, kind: string) {
+  const id = currentCoachClientId(A);
+  if (!id) return;
+  const cadence = kind === "nutrition" ? "daily" : kind === "girth" ? "biweekly" : "weekly";
+  try {
+    await api(`/coach/clients/${id}/reminders`, {
+      method: "POST",
+      json: { kind, cadence, weekday: 0, hourLocal: 9, enabled: true },
+    });
+    A.toast("התזכורת נשמרה");
+  } catch (err) {
+    A.toast((err as Error).message || "שמירת תזכורת נכשלה");
+  }
+}
+
+async function refreshNutritionReport(A: Avivfit) {
+  const role = A.S.role;
+  const period = String(
+    ((A.S.cd as { nutPeriod?: string } | null)?.nutPeriod || A.S.nutPeriod || "week") as string,
+  );
+  try {
+    if (role === "coach" || role === "admin") {
+      const id = currentCoachClientId(A);
+      if (!id) return;
+      const r = await api<{ report: Record<string, unknown> }>(
+        `/coach/clients/${id}/nutrition/report?period=${encodeURIComponent(period)}`,
+      );
+      const c = A.CL.find((x) => x.id === id);
+      if (c) c.nutReport = r.report;
+      A.S.nutReport = r.report;
+    } else {
+      const r = await api<{ report: Record<string, unknown> }>(
+        `/client/nutrition/report?period=${encodeURIComponent(period)}`,
+      );
+      A.S.nutReport = r.report;
+    }
+    A.render(true);
+  } catch {
+    /* keep local */
+  }
+}
+
+async function downloadNutritionCsv(A: Avivfit) {
+  const role = A.S.role;
+  const period = String(
+    ((A.S.cd as { nutPeriod?: string } | null)?.nutPeriod || A.S.nutPeriod || "week") as string,
+  );
+  const path =
+    role === "coach" || role === "admin"
+      ? `/coach/clients/${currentCoachClientId(A)}/nutrition/report.csv?period=${encodeURIComponent(period)}`
+      : `/client/nutrition/report.csv?period=${encodeURIComponent(period)}`;
+  try {
+    const token = localStorage.getItem("avivfit_token");
+    const res = await fetch(`${API_BASE}${path}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error("ייצוא נכשל");
+    const blob = await res.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `nutrition-${period}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    A.toast("הקובץ הורד");
+  } catch (err) {
+    A.toast((err as Error).message || "ייצוא CSV נכשל");
+  }
+}
+
+async function deleteExtraLog(A: Avivfit, index: number) {
+  const extras = A.EXTRA as Array<Record<string, unknown>>;
+  const it = extras[index];
+  if (!it) return;
+  const logId = it._logId as string | undefined;
+  if (logId) {
+    try {
+      await api(`/client/nutrition/logs/${logId}`, { method: "DELETE" });
+    } catch (err) {
+      A.toast((err as Error).message || "מחיקה מהשרת נכשלה");
+      return;
+    }
+  }
+}
+
+async function patchExtraLog(A: Avivfit, index: number) {
+  const extras = A.EXTRA as Array<Record<string, unknown>>;
+  const it = extras[index];
+  if (!it?._logId) return;
+  try {
+    await api(`/client/nutrition/logs/${it._logId}`, {
+      method: "PATCH",
+      json: {
+        name: String(it.n),
+        qtyG: Number(it.qtyG) || 100,
+        kcal: Number(it.k) || 0,
+        protein: Number(it.p) || 0,
+        carbs: Number(it.c) || 0,
+        fat: Number(it.f) || 0,
+      },
+    });
+  } catch (err) {
+    A.toast((err as Error).message || "עדכון בשרת נכשל");
   }
 }
 
