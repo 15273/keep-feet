@@ -65,6 +65,8 @@ jobs:
         run: npm run typecheck
       - name: Migrate + seed
         run: npm run migrate && npm run seed
+      - name: Import Tzameret foods
+        run: npm run import:tzameret
       - name: Unit tests
         run: npm test
       - name: KPI checks
@@ -146,6 +148,7 @@ jobs:
           npm run build -w @avivfit/shared
           npm run migrate
           npm run seed
+          npm run import:tzameret
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: Start API
