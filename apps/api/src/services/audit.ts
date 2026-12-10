@@ -1,7 +1,7 @@
-import type { DbClient } from "../db/pool.js";
+type Queryable = { query: (sql: string, params?: unknown[]) => Promise<unknown> };
 
 export async function writeAudit(
-  c: DbClient,
+  c: Queryable,
   opts: {
     actorUserId: string | null;
     action: string;

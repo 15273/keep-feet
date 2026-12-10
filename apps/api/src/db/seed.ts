@@ -23,7 +23,15 @@ type Seed = {
     how: string[];
     bodyweight?: boolean;
   }>;
-  foods: Array<{ name: string; kcal: number; p: number; c: number; fat: number }>;
+  foods: Array<{
+    name: string;
+    kcal: number;
+    p: number;
+    c: number;
+    fat: number;
+    unit_name?: string;
+    unit_grams?: number;
+  }>;
   meals: Array<{
     n: string;
     t: string;
@@ -189,8 +197,8 @@ async function seed() {
     for (const f of data.foods) {
       const { rows } = await c.query(
         `INSERT INTO foods (name, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, unit_name, unit_grams, source, owner_type)
-         VALUES ($1,$2,$3,$4,$5,'גרם',1,'prototype','central') RETURNING id`,
-        [f.name, f.kcal, f.p, f.c, f.fat],
+         VALUES ($1,$2,$3,$4,$5,$6,$7,'prototype','central') RETURNING id`,
+        [f.name, f.kcal, f.p, f.c, f.fat, f.unit_name ?? "גרם", f.unit_grams ?? 1],
       );
       foodIds[f.name] = rows[0].id;
     }

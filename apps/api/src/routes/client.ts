@@ -8,6 +8,7 @@ import { notifyCoach } from "../services/notifications.js";
 import { putPrivateObject, signedPrivateGetUrl, publicObjectUrl } from "../lib/s3.js";
 import { parseMealText, suggestFoodAlternatives } from "../services/food-parse.js";
 import { getActiveMembership } from "../services/membership.js";
+import { writeAudit } from "../services/audit.js";
 
 function requireClientId(req: { auth?: { clientId: string | null; role: string } }) {
   if (!req.auth?.clientId) throw Object.assign(new Error("not a client"), { statusCode: 403 });
@@ -70,6 +71,33 @@ export async function clientRoutes(app: FastifyInstance) {
         `SELECT brand_name, logo_key FROM gym_settings WHERE id=1`,
       );
 
+      const { rows: weekWorkouts } = await c.query(
+        `SELECT COUNT(*)::int AS n FROM workout_logs
+         WHERE client_id=$1 AND finished_at IS NOT NULL AND deleted_at IS NULL
+           AND logged_on >= date_trunc('week', CURRENT_DATE)::date`,
+        [clientId],
+      );
+      const { rows: nextProg } = await c.query(
+        `SELECT id, name, day_label, sort_order, status
+         FROM programs
+         WHERE client_id=$1 AND deleted_at IS NULL AND status IN ('todo','active')
+         ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END, sort_order
+         LIMIT 1`,
+        [clientId],
+      );
+      const { rows: nextClass } = await c.query(
+        `SELECT cl.id, cl.class_date, cl.starts_at, cl.class_type, cl.coach_name, cl.capacity,
+                b.id AS booking_id, b.status AS booking_status
+         FROM bookings b
+         JOIN classes cl ON cl.id = b.class_id
+         WHERE b.client_id=$1 AND b.status='confirmed' AND b.deleted_at IS NULL
+           AND cl.cancelled=false AND cl.deleted_at IS NULL
+           AND (cl.class_date + cl.starts_at) >= now()
+         ORDER BY cl.class_date, cl.starts_at
+         LIMIT 1`,
+        [clientId],
+      );
+
       return {
         client: {
           id: client.id,
@@ -104,6 +132,26 @@ export async function clientRoutes(app: FastifyInstance) {
         programs,
         todayNutrition: eaten[0],
         stepsYesterday: steps[0] ? Number(steps[0].value) : 0,
+        workoutsThisWeek: weekWorkouts[0]?.n ?? 0,
+        nextWorkout: nextProg[0]
+          ? {
+              id: nextProg[0].id,
+              name: nextProg[0].name,
+              dayLabel: nextProg[0].day_label,
+              status: nextProg[0].status,
+            }
+          : null,
+        nextClass: nextClass[0]
+          ? {
+              id: nextClass[0].id,
+              date: nextClass[0].class_date,
+              startsAt: nextClass[0].starts_at,
+              type: nextClass[0].class_type,
+              coach: nextClass[0].coach_name,
+              bookingId: nextClass[0].booking_id,
+              bookingStatus: nextClass[0].booking_status,
+            }
+          : null,
       };
     });
   });
@@ -259,7 +307,7 @@ export async function clientRoutes(app: FastifyInstance) {
     });
   });
 
-  app.post("/client/workouts/:logId/swap", async (req) => {
+  app.post("/client/workouts/:logId/swap", async (req, reply) => {
     const clientId = requireClientId(req);
     const { logId } = req.params as { logId: string };
     const body = z
@@ -270,6 +318,28 @@ export async function clientRoutes(app: FastifyInstance) {
       .parse(req.body);
 
     return withRls(req.auth!, async (c) => {
+      const { rows: cur } = await c.query(
+        `SELECT le.exercise_id, le.planned_exercise_id
+         FROM workout_log_exercises le
+         JOIN workout_logs w ON w.id = le.workout_log_id
+         WHERE le.id=$1 AND w.id=$2 AND w.client_id=$3`,
+        [body.logExerciseId, logId, clientId],
+      );
+      if (!cur.length) return reply.code(404).send({ error: "not_found" });
+      const baseId = cur[0].planned_exercise_id || cur[0].exercise_id;
+      const { rows: allowed } = await c.query(
+        `SELECT 1 FROM exercise_alternatives
+         WHERE exercise_id=$1 AND alternative_id=$2
+         UNION ALL
+         SELECT 1 WHERE $1::uuid = $2::uuid`,
+        [baseId, body.newExerciseId],
+      );
+      if (!allowed.length) {
+        return reply.code(400).send({
+          error: "התרגיל אינו ברשימת החלופות",
+          code: "invalid_alternative",
+        });
+      }
       await c.query(
         `UPDATE workout_log_exercises le SET
            exercise_id=$2,
@@ -427,6 +497,38 @@ export async function clientRoutes(app: FastifyInstance) {
         linkEntityType: "food_log",
         linkEntityId: rows[0].id,
       });
+      await writeAudit(c, {
+        actorUserId: req.auth!.userId,
+        action: "food_log.create",
+        entityType: "food_log",
+        entityId: rows[0].id,
+        meta: { source: body.source, name: body.name },
+      });
+      if (body.eaten) {
+        const { rows: targets } = await c.query(
+          `SELECT target_kcal FROM clients WHERE id=$1`,
+          [clientId],
+        );
+        const target = Number(targets[0]?.target_kcal) || 0;
+        if (target > 0) {
+          const { rows: daySum } = await c.query(
+            `SELECT COALESCE(SUM(kcal),0)::float AS k FROM food_logs
+             WHERE client_id=$1 AND logged_on=CURRENT_DATE AND eaten=true AND deleted_at IS NULL`,
+            [clientId],
+          );
+          const dayKcal = Number(daySum[0]?.k) || 0;
+          if (dayKcal > target * 1.15 || dayKcal < target * 0.85) {
+            const dir = dayKcal > target * 1.15 ? "מעל" : "מתחת";
+            await notifyCoach(c, {
+              clientId,
+              type: "alert",
+              body: `${u[0]?.name ?? "לקוח"} ${dir} יעד קלוריות היום (${Math.round(dayKcal)}/${target})`,
+              linkEntityType: "food_log",
+              linkEntityId: rows[0].id,
+            });
+          }
+        }
+      }
       return { log: rows[0] };
     });
   });
@@ -549,7 +651,7 @@ export async function clientRoutes(app: FastifyInstance) {
     });
   });
 
-  app.post("/client/measurements", async (req) => {
+  app.post("/client/measurements", async (req, reply) => {
     const clientId = requireClientId(req);
     const body = z
       .object({
@@ -561,7 +663,10 @@ export async function clientRoutes(app: FastifyInstance) {
       .parse(req.body);
 
     if (body.mtype === "weight" && (body.value < 20 || body.value > 400)) {
-      return { error: "weight_range", message: "משקל חייב להיות בין 20 ל-400 ק״ג" };
+      return reply.code(400).send({
+        error: "משקל חייב להיות בין 20 ל-400 ק״ג",
+        code: "weight_range",
+      });
     }
 
     return withRls(req.auth!, async (c) => {
@@ -587,6 +692,13 @@ export async function clientRoutes(app: FastifyInstance) {
         body: `${u[0]?.name ?? "לקוח"} ${label}`,
         linkEntityType: "measurement",
         linkEntityId: rows[0].id,
+      });
+      await writeAudit(c, {
+        actorUserId: req.auth!.userId,
+        action: "measurement.create",
+        entityType: "measurement",
+        entityId: rows[0].id,
+        meta: { mtype: body.mtype, value: body.value },
       });
       return { measurement: rows[0] };
     });
@@ -683,8 +795,110 @@ export async function clientRoutes(app: FastifyInstance) {
         linkEntityType: "progress_photo",
         linkEntityId: rows[0].id,
       });
+      await writeAudit(c, {
+        actorUserId: req.auth!.userId,
+        action: "photo.create",
+        entityType: "progress_photo",
+        entityId: rows[0].id,
+        meta: { angle },
+      });
       const url = await signedPrivateGetUrl(key);
       return { photo: { ...rows[0], url } };
+    });
+  });
+
+  // C21 — photo meal: multipart photo + ingredients JSON → food_logs source=photo
+  app.post("/client/nutrition/photo-meal", async (req, reply) => {
+    const clientId = requireClientId(req);
+    const mp = await req.file();
+    if (!mp) return reply.code(400).send({ error: "file_required", code: "file_required" });
+    const fields = mp.fields as Record<string, { value?: string } | { value?: string }[]>;
+    const fieldVal = (k: string) => {
+      const f = fields?.[k];
+      if (!f) return undefined;
+      if (Array.isArray(f)) return f[0]?.value;
+      return f.value;
+    };
+    let ingredients: Array<{
+      name: string;
+      qtyG: number;
+      kcal: number;
+      protein?: number;
+      carbs?: number;
+      fat?: number;
+      foodId?: string;
+    }> = [];
+    const raw = fieldVal("ingredients") || fieldVal("ingredientsJson");
+    if (raw) {
+      try {
+        ingredients = JSON.parse(raw);
+      } catch {
+        return reply.code(400).send({ error: "ingredients_invalid", code: "validation" });
+      }
+    }
+    const mealName = fieldVal("mealName") || "ארוחה מתמונה";
+    if (!Array.isArray(ingredients) || !ingredients.length) {
+      return reply.code(400).send({ error: "ingredients_required", code: "validation" });
+    }
+    const buf = await mp.toBuffer();
+    let compressed = buf;
+    try {
+      compressed = await sharp(buf)
+        .rotate()
+        .resize({ width: 700, height: 700, fit: "inside", withoutEnlargement: true })
+        .jpeg({ quality: 82 })
+        .toBuffer();
+    } catch (e) {
+      app.log.warn({ err: e }, "meal photo compress failed; storing original");
+    }
+    const key = `meal-photos/${clientId}/${randomUUID()}.jpg`;
+    try {
+      await putPrivateObject(key, compressed, "image/jpeg");
+    } catch (e) {
+      app.log.warn({ err: e }, "meal photo S3 upload failed");
+    }
+
+    return withRls(req.auth!, async (c) => {
+      const logs = [];
+      for (const ing of ingredients) {
+        const { rows } = await c.query(
+          `INSERT INTO food_logs (
+             client_id, meal_name, food_id, name, qty_g, kcal, protein, carbs, fat, source, eaten
+           ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'photo',true) RETURNING *`,
+          [
+            clientId,
+            mealName,
+            ing.foodId ?? null,
+            ing.name,
+            ing.qtyG,
+            ing.kcal,
+            ing.protein ?? 0,
+            ing.carbs ?? 0,
+            ing.fat ?? 0,
+          ],
+        );
+        logs.push(rows[0]);
+      }
+      const { rows: u } = await c.query(
+        `SELECT u.name FROM clients cl JOIN users u ON u.id=cl.user_id WHERE cl.id=$1`,
+        [clientId],
+      );
+      await notifyCoach(c, {
+        clientId,
+        type: "meal",
+        body: `${u[0]?.name ?? "לקוח"} תיעד/ה ארוחה מתמונה (${logs.length} פריטים)`,
+        linkEntityType: "food_log",
+        linkEntityId: logs[0]?.id,
+      });
+      await writeAudit(c, {
+        actorUserId: req.auth!.userId,
+        action: "food_log.photo_meal",
+        entityType: "food_log",
+        entityId: logs[0]?.id,
+        meta: { photoKey: key, count: logs.length },
+      });
+      const url = await signedPrivateGetUrl(key).catch(() => null);
+      return { logs, photoKey: key, photoUrl: url };
     });
   });
 }

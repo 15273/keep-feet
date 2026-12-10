@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withRls, adminPool } from "../db/pool.js";
 import { requireAuth } from "../plugins/auth.js";
+import { requireCoachPerm } from "../plugins/coach-perms.js";
 import { notifyCoach } from "../services/notifications.js";
 import { writeAudit } from "../services/audit.js";
 import { publicObjectUrl } from "../lib/s3.js";
@@ -180,7 +181,7 @@ export async function shopRoutes(app: FastifyInstance) {
   // Admin / coach shop management
   app.post(
     "/coach/products",
-    { preHandler: requireAuth(["coach", "admin"]) },
+    { preHandler: [requireAuth(["coach", "admin"]), requireCoachPerm("can_manage_shop")] },
     async (req) => {
       const body = z
         .object({
@@ -205,6 +206,12 @@ export async function shopRoutes(app: FastifyInstance) {
             body.imageKey ?? null,
           ],
         );
+        await writeAudit(c, {
+          actorUserId: req.auth!.userId,
+          action: "product.create",
+          entityType: "product",
+          entityId: rows[0].id,
+        });
         return { product: { ...rows[0], imageUrl: mediaUrl(rows[0].image_key) } };
       });
     },
@@ -212,7 +219,7 @@ export async function shopRoutes(app: FastifyInstance) {
 
   app.post(
     "/coach/plans",
-    { preHandler: requireAuth(["admin", "coach"]) },
+    { preHandler: [requireAuth(["admin", "coach"]), requireCoachPerm("can_manage_memberships")] },
     async (req) => {
       const body = z
         .object({
@@ -252,6 +259,12 @@ export async function shopRoutes(app: FastifyInstance) {
             body.imageKey ?? null,
           ],
         );
+        await writeAudit(pool, {
+          actorUserId: req.auth!.userId,
+          action: "plan.create",
+          entityType: "plan",
+          entityId: rows[0].id,
+        });
         return { plan: rows[0] };
       }
       return withRls(req.auth!, async (c) => {
@@ -274,6 +287,12 @@ export async function shopRoutes(app: FastifyInstance) {
             body.imageKey ?? null,
           ],
         );
+        await writeAudit(c, {
+          actorUserId: req.auth!.userId,
+          action: "plan.create",
+          entityType: "plan",
+          entityId: rows[0].id,
+        });
         return { plan: rows[0] };
       });
     },
