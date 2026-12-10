@@ -10,6 +10,8 @@ import { parseMealText, suggestFoodAlternatives } from "../services/food-parse.j
 import { getActiveMembership } from "../services/membership.js";
 import { writeAudit } from "../services/audit.js";
 import { formatDateInJerusalem, todayInJerusalem } from "../lib/time.js";
+import { macrosFromFood, resolveQtyGrams, bmiFromKgCm } from "../services/nutrition-math.js";
+import { ALL_GIRTH_AREAS } from "@avivfit/shared";
 
 function requireClientId(req: { auth?: { clientId: string | null; role: string } }) {
   if (!req.auth?.clientId) throw Object.assign(new Error("not a client"), { statusCode: 403 });
@@ -457,9 +459,15 @@ export async function clientRoutes(app: FastifyInstance) {
         protein: z.number(),
         carbs: z.number(),
         fat: z.number(),
+        fiber: z.number().optional(),
+        sugar: z.number().optional(),
+        sodiumMg: z.number().optional(),
         eaten: z.boolean().default(true),
         source: z.enum(["menu", "manual", "text", "photo"]).default("menu"),
         foodId: z.string().uuid().optional(),
+        loggedOn: z.string().optional(),
+        servings: z.number().positive().optional(),
+        servingName: z.string().optional(),
       })
       .parse(req.body);
 
@@ -472,22 +480,60 @@ export async function clientRoutes(app: FastifyInstance) {
         );
         return { ok: true };
       }
+
+      let qtyG = body.qtyG;
+      let kcal = body.kcal;
+      let protein = body.protein;
+      let carbs = body.carbs;
+      let fat = body.fat;
+      let fiber = body.fiber ?? 0;
+      let sugar = body.sugar ?? 0;
+      let sodiumMg = body.sodiumMg ?? 0;
+
+      // Prefer server-side math from food per-100g × grams/servings when foodId present.
+      if (body.foodId) {
+        const { rows: foods } = await c.query(
+          `SELECT * FROM foods WHERE id=$1 AND deleted_at IS NULL`,
+          [body.foodId],
+        );
+        if (foods.length) {
+          qtyG = resolveQtyGrams(foods[0], {
+            qtyG: body.qtyG,
+            servings: body.servings,
+            servingName: body.servingName,
+          });
+          const m = macrosFromFood(foods[0], qtyG);
+          kcal = m.kcal;
+          protein = m.protein;
+          carbs = m.carbs;
+          fat = m.fat;
+          fiber = m.fiber;
+          sugar = m.sugar;
+          sodiumMg = m.sodiumMg;
+        }
+      }
+
       const { rows } = await c.query(
         `INSERT INTO food_logs (
-          client_id, meal_name, menu_item_id, food_id, name, qty_g, kcal, protein, carbs, fat, source, eaten
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+          client_id, logged_on, meal_name, menu_item_id, food_id, name, qty_g,
+          kcal, protein, carbs, fat, fiber, sugar, sodium_mg, source, eaten
+        ) VALUES ($1, COALESCE($2::date, CURRENT_DATE), $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
         RETURNING *`,
         [
           clientId,
+          body.loggedOn ?? null,
           body.mealName ?? null,
           body.menuItemId ?? null,
           body.foodId ?? null,
           body.name,
-          body.qtyG,
-          body.kcal,
-          body.protein,
-          body.carbs,
-          body.fat,
+          qtyG,
+          kcal,
+          protein,
+          carbs,
+          fat,
+          fiber,
+          sugar,
+          sodiumMg,
           body.source,
           body.eaten,
         ],
@@ -636,21 +682,15 @@ export async function clientRoutes(app: FastifyInstance) {
   app.get("/client/progress", async (req) => {
     const clientId = requireClientId(req);
     return withRls(req.auth!, async (c) => {
-      const { rows: weight } = await c.query(
-        `SELECT logged_on, value FROM measurements
-         WHERE client_id=$1 AND mtype='weight' AND deleted_at IS NULL ORDER BY logged_on`,
+      const { rows: cl } = await c.query(
+        `SELECT height_cm FROM clients WHERE id=$1`,
         [clientId],
       );
-      const { rows: girths } = await c.query(
-        `SELECT logged_on, area, value FROM measurements
-         WHERE client_id=$1 AND mtype='girth' AND deleted_at IS NULL ORDER BY logged_on`,
-        [clientId],
-      );
-      const { rows: steps } = await c.query(
-        `SELECT logged_on, value FROM measurements
-         WHERE client_id=$1 AND mtype='steps' AND deleted_at IS NULL ORDER BY logged_on`,
-        [clientId],
-      );
+      const heightCm = cl[0]?.height_cm != null ? Number(cl[0].height_cm) : null;
+
+      // Prefer shared aggregator (latest per day) from tracking routes.
+      const { progressPayload } = await import("./tracking.js");
+      const base = await progressPayload(c, clientId, heightCm);
       const { rows: photos } = await c.query(
         `SELECT id, taken_on, angle, storage_key FROM progress_photos
          WHERE client_id=$1 AND deleted_at IS NULL ORDER BY taken_on DESC`,
@@ -674,7 +714,13 @@ export async function clientRoutes(app: FastifyInstance) {
          ORDER BY w.logged_on`,
         [clientId],
       );
-      return { weight, girths, steps, photos: photosWithUrls, exerciseHistory: exHist };
+
+      return {
+        ...base,
+        photos: photosWithUrls,
+        exerciseHistory: exHist,
+        girthAreas: ALL_GIRTH_AREAS,
+      };
     });
   });
 
@@ -686,6 +732,7 @@ export async function clientRoutes(app: FastifyInstance) {
         value: z.number(),
         area: z.string().optional(),
         loggedOn: z.string().optional(),
+        bodyFatPct: z.number().min(1).max(70).optional(),
       })
       .parse(req.body);
 
@@ -695,21 +742,47 @@ export async function clientRoutes(app: FastifyInstance) {
         code: "weight_range",
       });
     }
+    if (
+      body.mtype === "girth" &&
+      body.area &&
+      !(ALL_GIRTH_AREAS as readonly string[]).includes(body.area)
+    ) {
+      return reply.code(400).send({
+        error: "איזור היקף לא תקין",
+        code: "invalid_girth",
+      });
+    }
 
     return withRls(req.auth!, async (c) => {
       const unit = body.mtype === "weight" ? "kg" : body.mtype === "girth" ? "cm" : body.mtype;
       const { rows } = await c.query(
-        `INSERT INTO measurements (client_id, logged_on, mtype, area, value, unit, source)
-         VALUES ($1, COALESCE($2::date, CURRENT_DATE), $3, $4, $5, $6, 'manual') RETURNING *`,
-        [clientId, body.loggedOn ?? null, body.mtype, body.area ?? null, body.value, unit],
+        `INSERT INTO measurements (client_id, logged_on, mtype, area, value, unit, source, body_fat_pct)
+         VALUES ($1, COALESCE($2::date, CURRENT_DATE), $3, $4, $5, $6, 'manual', $7) RETURNING *`,
+        [
+          clientId,
+          body.loggedOn ?? null,
+          body.mtype,
+          body.area ?? null,
+          body.value,
+          unit,
+          body.mtype === "weight" ? (body.bodyFatPct ?? null) : null,
+        ],
       );
       const { rows: u } = await c.query(
         `SELECT u.name FROM clients cl JOIN users u ON u.id=cl.user_id WHERE cl.id=$1`,
         [clientId],
       );
+      const { rows: cl } = await c.query(`SELECT height_cm FROM clients WHERE id=$1`, [clientId]);
+      const heightCm = cl[0]?.height_cm != null ? Number(cl[0].height_cm) : null;
+      const bmi =
+        body.mtype === "weight" ? bmiFromKgCm(body.value, heightCm) : null;
+      const bf =
+        body.mtype === "weight" && body.bodyFatPct != null
+          ? ` · שומן ${body.bodyFatPct}%`
+          : "";
       const label =
         body.mtype === "weight"
-          ? `עדכן/ה משקל: ${body.value} ק״ג`
+          ? `עדכן/ה משקל: ${body.value} ק״ג${bf}`
           : body.mtype === "girth"
             ? `עדכן/ה היקף ${body.area}: ${body.value} ס״מ`
             : `עדכון ${body.mtype}: ${body.value}`;
@@ -725,9 +798,9 @@ export async function clientRoutes(app: FastifyInstance) {
         action: "measurement.create",
         entityType: "measurement",
         entityId: rows[0].id,
-        meta: { mtype: body.mtype, value: body.value },
+        meta: { mtype: body.mtype, value: body.value, bodyFatPct: body.bodyFatPct, bmi },
       });
-      return { measurement: rows[0] };
+      return { measurement: rows[0], bmi };
     });
   });
 
@@ -888,20 +961,48 @@ export async function clientRoutes(app: FastifyInstance) {
     return withRls(req.auth!, async (c) => {
       const logs = [];
       for (const ing of ingredients) {
+        let qtyG = ing.qtyG;
+        let kcal = ing.kcal;
+        let protein = ing.protein ?? 0;
+        let carbs = ing.carbs ?? 0;
+        let fat = ing.fat ?? 0;
+        let fiber = 0;
+        let sugar = 0;
+        let sodiumMg = 0;
+        if (ing.foodId) {
+          const { rows: foods } = await c.query(
+            `SELECT * FROM foods WHERE id=$1 AND deleted_at IS NULL`,
+            [ing.foodId],
+          );
+          if (foods.length) {
+            const m = macrosFromFood(foods[0], qtyG);
+            kcal = m.kcal;
+            protein = m.protein;
+            carbs = m.carbs;
+            fat = m.fat;
+            fiber = m.fiber;
+            sugar = m.sugar;
+            sodiumMg = m.sodiumMg;
+          }
+        }
         const { rows } = await c.query(
           `INSERT INTO food_logs (
-             client_id, meal_name, food_id, name, qty_g, kcal, protein, carbs, fat, source, eaten
-           ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'photo',true) RETURNING *`,
+             client_id, meal_name, food_id, name, qty_g, kcal, protein, carbs, fat,
+             fiber, sugar, sodium_mg, source, eaten
+           ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'photo',true) RETURNING *`,
           [
             clientId,
             mealName,
             ing.foodId ?? null,
             ing.name,
-            ing.qtyG,
-            ing.kcal,
-            ing.protein ?? 0,
-            ing.carbs ?? 0,
-            ing.fat ?? 0,
+            qtyG,
+            kcal,
+            protein,
+            carbs,
+            fat,
+            fiber,
+            sugar,
+            sodiumMg,
           ],
         );
         logs.push(rows[0]);

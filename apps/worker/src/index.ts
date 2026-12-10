@@ -258,6 +258,7 @@ async function main() {
   await boss.createQueue("notify");
   await boss.createQueue("cleanup");
   await boss.createQueue("weekly-summary");
+  await boss.createQueue("tracking-reminders");
 
   await boss.work("notify", async ([job]) => {
     const data = job.data as { notificationId?: string; type?: string };
@@ -337,9 +338,65 @@ async function main() {
     console.log("[weekly-summary] stored", n);
   });
 
+  await boss.work("tracking-reminders", async () => {
+    const KIND_HE: Record<string, string> = {
+      weigh_in: "שקילה",
+      nutrition: "תזונה",
+      girth: "היקפים",
+    };
+    const { rows } = await pool.query(
+      `SELECT r.*, cl.user_id, u.name
+       FROM tracking_reminders r
+       JOIN clients cl ON cl.id = r.client_id AND cl.deleted_at IS NULL
+       JOIN users u ON u.id = cl.user_id
+       WHERE r.enabled AND r.deleted_at IS NULL
+         AND r.next_run_at IS NOT NULL AND r.next_run_at <= now()
+       ORDER BY r.next_run_at
+       LIMIT 100`,
+    );
+    let n = 0;
+    for (const r of rows) {
+      const title = `תזכורת ${KIND_HE[r.kind] || ""}`.trim();
+      const body =
+        r.kind === "weigh_in"
+          ? `${r.name}, הגיע הזמן לשקילה. עדכן/י משקל באפליקציה.`
+          : r.kind === "girth"
+            ? `${r.name}, תזכורת למדידת היקפים.`
+            : `${r.name}, אל תשכח/י לתעד את הארוחות היום.`;
+      const inserted = await pool.query(
+        `INSERT INTO notifications (recipient_user_id, client_id, ntype, title, body, link_entity_type, link_entity_id)
+         VALUES ($1,$2,'reminder',$3,$4,'tracking_reminder',$5) RETURNING id`,
+        [r.user_id, r.client_id, title, body, r.id],
+      );
+      await boss.send("notify", {
+        notificationId: inserted.rows[0].id,
+        type: "reminder",
+        userId: r.user_id,
+        clientId: r.client_id,
+      });
+
+      // Advance next_run_at by cadence
+      const next = new Date();
+      if (r.cadence === "daily") next.setDate(next.getDate() + 1);
+      else if (r.cadence === "biweekly") next.setDate(next.getDate() + 14);
+      else if (r.cadence === "monthly") next.setMonth(next.getMonth() + 1);
+      else next.setDate(next.getDate() + 7);
+      next.setHours(Number(r.hour_local) || 9, 0, 0, 0);
+
+      await pool.query(
+        `UPDATE tracking_reminders SET last_sent_at=now(), next_run_at=$2 WHERE id=$1`,
+        [r.id, next.toISOString()],
+      );
+      n++;
+    }
+    console.log("[tracking-reminders] sent", n);
+  });
+
   await boss.schedule("cleanup", "0 * * * *", {});
   // Sunday 08:00 Israel-ish — use UTC 06:00 as pilot default
   await boss.schedule("weekly-summary", "0 6 * * 0", {});
+  // Hourly check for due weigh-in / nutrition reminders
+  await boss.schedule("tracking-reminders", "15 * * * *", {});
   console.log("worker ready");
 }
 

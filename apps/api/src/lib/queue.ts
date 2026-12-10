@@ -11,7 +11,13 @@ export async function getBoss(): Promise<PgBoss> {
   await boss.createQueue("notify");
   await boss.createQueue("cleanup");
   await boss.createQueue("weekly-summary");
+  await boss.createQueue("tracking-reminders");
   return boss;
+}
+
+export async function enqueueTrackingReminders(payload: Record<string, unknown> = {}) {
+  const b = await getBoss();
+  return b.send("tracking-reminders", payload);
 }
 
 export async function enqueueNotify(payload: Record<string, unknown>) {

@@ -38,22 +38,47 @@ export async function coachRoutes(app: FastifyInstance) {
         [q.q ?? null],
       );
 
-      let list = rows.map((r) => ({
-        ...r,
-        adherence:
+      const { rows: logDays } = await c.query(
+        `SELECT client_id, COUNT(DISTINCT logged_on)::int AS days_logged
+         FROM food_logs
+         WHERE eaten AND deleted_at IS NULL AND logged_on >= CURRENT_DATE - 6
+         GROUP BY client_id`,
+      );
+      const logMap = new Map(logDays.map((r) => [r.client_id, Number(r.days_logged)]));
+
+      let list = rows.map((r) => {
+        const adherence =
           r.target_kcal && r.avg_kcal
             ? Math.round((Number(r.avg_kcal) / Number(r.target_kcal)) * 100)
-            : null,
-        overTarget: r.target_kcal ? Number(r.avg_kcal) > Number(r.target_kcal) * 1.1 : false,
-        expired: r.membership_status === "expired" || (r.ends_at && r.ends_at < new Date()),
-      }));
+            : null;
+        const daysLogged = logMap.get(r.id) ?? 0;
+        const target = Number(r.target_kcal) || 0;
+        const avg = Number(r.avg_kcal) || 0;
+        const farOff =
+          daysLogged > 0 && target > 0 && (avg > target * 1.15 || avg < target * 0.85);
+        return {
+          ...r,
+          adherence,
+          overTarget: r.target_kcal ? Number(r.avg_kcal) > Number(r.target_kcal) * 1.1 : false,
+          daysLogged,
+          noNutritionLog: daysLogged === 0,
+          farOffTarget: farOff,
+          expired: r.membership_status === "expired" || (r.ends_at && r.ends_at < new Date()),
+        };
+      });
 
-      if (q.filter === "over") list = list.filter((r) => r.overTarget);
+      if (q.filter === "over") list = list.filter((r) => r.overTarget || r.farOffTarget);
       if (q.filter === "notrain") list = list.filter((r) => r.workouts_week === 0);
       if (q.filter === "membership") list = list.filter((r) => r.expired);
       if (q.filter === "inactive") list = list.filter((r) => r.frozen || r.expired);
 
-      return { clients: list };
+      const nutritionSummary = {
+        noLog: list.filter((r) => r.noNutritionLog).length,
+        farOff: list.filter((r) => r.farOffTarget).length,
+        overTarget: list.filter((r) => r.overTarget).length,
+      };
+
+      return { clients: list, nutritionSummary };
     });
   });
 
