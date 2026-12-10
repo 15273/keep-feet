@@ -26,6 +26,7 @@ describe("auth flow", () => {
   });
 
   it("request + verify otp for seeded client", async () => {
+    await adminPool.query(`DELETE FROM auth_otps WHERE email='client@avivfit.local'`);
     const req = await app.inject({
       method: "POST",
       url: "/auth/request-otp",

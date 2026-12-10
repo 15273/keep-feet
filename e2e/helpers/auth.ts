@@ -8,48 +8,52 @@ export const SEED = {
   admin: "admin@avivfit.local",
 } as const;
 
-/** Request OTP via API then enter it in the PWA auth UI (or API verify + inject). */
+/**
+ * Prefer API OTP + localStorage inject for reliability across serial tests
+ * (avoids Mailpit race / OTP cooldown / consumed codes). Falls back to UI.
+ */
 export async function loginWithOtp(page: Page, email: string) {
-  await page.goto("/");
-  // Prefer UI if auth form is visible
-  const emailInput = page.locator('input[type="email"], input[name="email"]').first();
-  if (await emailInput.isVisible({ timeout: 5000 }).catch(() => false)) {
-    await emailInput.fill(email);
-    const sendBtn = page.getByRole("button", { name: /שלחו|קוד|OTP|send/i }).first();
-    if (await sendBtn.isVisible().catch(() => false)) {
-      await sendBtn.click();
-    } else {
-      await page.getByText(/שלחו לי קוד/i).click();
+  const afterMs = Date.now();
+  async function requestCode(): Promise<string> {
+    const req = await fetch(`${API}/auth/request-otp`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    const reqJson = (await req.json()) as {
+      ok?: boolean;
+      devCode?: string;
+      error?: string;
+      code?: string;
+      retryAfterSeconds?: number;
+    };
+    if (req.status === 429) {
+      const waitSec = Math.max(1, Number(reqJson.retryAfterSeconds) || 1);
+      await new Promise((r) => setTimeout(r, waitSec * 1000 + 200));
+      return requestCode();
     }
-    const code = await waitForOtp(email);
-    const otpInput = page.locator('input[name="otp"], input[autocomplete="one-time-code"], input[inputmode="numeric"]').first();
-    await otpInput.fill(code);
-    const verify = page.getByRole("button", { name: /כניסה|אישור|verify|התחבר/i }).first();
-    if (await verify.isVisible().catch(() => false)) await verify.click();
-    else await otpInput.press("Enter");
-    await page.waitForTimeout(1500);
-    return;
+    if (!req.ok) throw new Error(`request-otp failed: ${req.status} ${JSON.stringify(reqJson)}`);
+    if (reqJson.devCode) return reqJson.devCode;
+    return waitForOtp(email, { afterMs, timeoutMs: 15_000 });
   }
+  const code = await requestCode();
 
-  // Fallback: API OTP + set token if UI chrome differs
-  const req = await fetch(`${API}/auth/request-otp`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email }),
-  });
-  if (!req.ok) throw new Error(`request-otp failed: ${req.status}`);
-  const reqJson = (await req.json()) as { devCode?: string };
-  const code = reqJson.devCode || (await waitForOtp(email));
   const ver = await fetch(`${API}/auth/verify-otp`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ email, code }),
   });
-  if (!ver.ok) throw new Error(`verify-otp failed: ${ver.status}`);
+  if (!ver.ok) {
+    const body = await ver.text();
+    throw new Error(`verify-otp failed: ${ver.status} ${body}`);
+  }
   const { token } = (await ver.json()) as { token: string };
+
   await page.addInitScript((t) => {
     localStorage.setItem("avivfit_token", t);
     localStorage.setItem("token", t);
   }, token);
   await page.goto("/");
+  // Wait for app shell (auth overlay hidden / nav present)
+  await page.locator("#nav button, #main, .nav").first().waitFor({ state: "visible", timeout: 25_000 });
 }

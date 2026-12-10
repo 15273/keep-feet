@@ -7,12 +7,14 @@ export type MailpitMessage = {
   Created: string;
 };
 
+/** Prefer newest matching message; optionally ignore OTPs seen before `afterMs`. */
 export async function waitForOtp(
   email: string,
-  opts: { timeoutMs?: number; pollMs?: number } = {},
+  opts: { timeoutMs?: number; pollMs?: number; afterMs?: number } = {},
 ): Promise<string> {
   const timeoutMs = opts.timeoutMs ?? 30_000;
-  const pollMs = opts.pollMs ?? 1_000;
+  const pollMs = opts.pollMs ?? 500;
+  const afterMs = opts.afterMs ?? 0;
   const start = Date.now();
   const needle = email.toLowerCase();
 
@@ -23,8 +25,12 @@ export async function waitForOtp(
       continue;
     }
     const list = (await listRes.json()) as { messages?: MailpitMessage[] };
-    const messages = list.messages ?? [];
+    const messages = [...(list.messages ?? [])].sort((a, b) =>
+      String(b.Created).localeCompare(String(a.Created)),
+    );
     for (const m of messages) {
+      const created = Date.parse(m.Created);
+      if (afterMs && Number.isFinite(created) && created < afterMs - 500) continue;
       const to = (m.To || []).map((t) => t.Address.toLowerCase());
       if (!to.includes(needle)) continue;
       const fullRes = await fetch(`${MAILPIT}/api/v1/message/${m.ID}`);

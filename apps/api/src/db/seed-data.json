@@ -998,224 +998,1926 @@
       "kcal": 165,
       "p": 31,
       "c": 0,
-      "fat": 3.6
+      "fat": 3.6,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "פרגית מבושלת",
       "kcal": 190,
       "p": 27,
       "c": 0,
-      "fat": 9
+      "fat": 9,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "סינטה מבושלת",
       "kcal": 217,
       "p": 26,
       "c": 0,
-      "fat": 12
+      "fat": 12,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "טונה במים",
       "kcal": 116,
       "p": 26,
       "c": 0,
-      "fat": 1
+      "fat": 1,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "סלמון אפוי",
       "kcal": 206,
       "p": 22,
       "c": 0,
-      "fat": 12
+      "fat": 12,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "ביצה",
       "kcal": 143,
       "p": 13,
       "c": 1.1,
-      "fat": 10
+      "fat": 10,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "יוגורט יווני 0%",
       "kcal": 59,
       "p": 10,
       "c": 3.6,
-      "fat": 0.4
+      "fat": 0.4,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "קוטג׳ 5%",
       "kcal": 98,
       "p": 11,
       "c": 3.4,
-      "fat": 4.3
+      "fat": 4.3,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "גבינה לבנה 5%",
       "kcal": 110,
       "p": 9,
       "c": 3.5,
-      "fat": 5
+      "fat": 5,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "חלב 3%",
       "kcal": 61,
       "p": 3.2,
       "c": 4.8,
-      "fat": 3.3
+      "fat": 3.3,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "אבקת חלבון",
       "kcal": 400,
       "p": 80,
       "c": 8,
-      "fat": 6
+      "fat": 6,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "אורז לבן מבושל",
       "kcal": 130,
       "p": 2.7,
       "c": 28,
-      "fat": 0.3
+      "fat": 0.3,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "פסטה מבושלת",
       "kcal": 158,
       "p": 5.8,
       "c": 31,
-      "fat": 0.9
+      "fat": 0.9,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "קינואה מבושלת",
       "kcal": 120,
       "p": 4.4,
       "c": 21,
-      "fat": 1.9
+      "fat": 1.9,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "בטטה אפויה",
       "kcal": 90,
       "p": 2,
       "c": 21,
-      "fat": 0.1
+      "fat": 0.1,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "תפוח אדמה מבושל",
       "kcal": 87,
       "p": 1.9,
       "c": 20,
-      "fat": 0.1
+      "fat": 0.1,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "שיבולת שועל",
       "kcal": 389,
       "p": 17,
       "c": 66,
-      "fat": 7
+      "fat": 7,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "לחם מלא",
       "kcal": 250,
       "p": 10,
       "c": 45,
-      "fat": 3.5
+      "fat": 3.5,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "פיתה מלאה",
       "kcal": 275,
       "p": 9,
       "c": 55,
-      "fat": 3
+      "fat": 3,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "עדשים מבושלות",
       "kcal": 116,
       "p": 9,
       "c": 20,
-      "fat": 0.4
+      "fat": 0.4,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "חומוס מוכן",
       "kcal": 166,
       "p": 8,
       "c": 14,
-      "fat": 10
+      "fat": 10,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "אבוקדו",
       "kcal": 160,
       "p": 2,
       "c": 9,
-      "fat": 15
+      "fat": 15,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "שמן זית",
       "kcal": 884,
       "p": 0,
       "c": 0,
-      "fat": 100
+      "fat": 100,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "טחינה",
       "kcal": 595,
       "p": 17,
       "c": 21,
-      "fat": 54
+      "fat": 54,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "שקדים",
       "kcal": 579,
       "p": 21,
       "c": 22,
-      "fat": 50
+      "fat": 50,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "חמאת בוטנים",
       "kcal": 588,
       "p": 25,
       "c": 20,
-      "fat": 50
+      "fat": 50,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "בננה",
       "kcal": 89,
       "p": 1.1,
       "c": 23,
-      "fat": 0.3
+      "fat": 0.3,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "תפוח",
       "kcal": 52,
       "p": 0.3,
       "c": 14,
-      "fat": 0.2
+      "fat": 0.2,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "ברוקולי",
       "kcal": 34,
       "p": 2.8,
       "c": 7,
-      "fat": 0.4
+      "fat": 0.4,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "מלפפון",
       "kcal": 15,
       "p": 0.7,
       "c": 3.6,
-      "fat": 0.1
+      "fat": 0.1,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "עגבנייה",
       "kcal": 18,
       "p": 0.9,
       "c": 3.9,
-      "fat": 0.2
+      "fat": 0.2,
+      "unit_name": "גרם",
+      "unit_grams": 1
     },
     {
       "name": "דבש",
       "kcal": 304,
       "p": 0,
       "c": 82,
-      "fat": 0
+      "fat": 0,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "חזה הודו מבושל",
+      "kcal": 135,
+      "p": 30,
+      "c": 0,
+      "fat": 1.5,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "פילה סלמון",
+      "kcal": 208,
+      "p": 20,
+      "c": 0,
+      "fat": 13,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "ביצה שלמה",
+      "kcal": 155,
+      "p": 13,
+      "c": 1.1,
+      "fat": 11,
+      "unit_name": "יחידה",
+      "unit_grams": 50
+    },
+    {
+      "name": "חלמון ביצה",
+      "kcal": 322,
+      "p": 16,
+      "c": 3.6,
+      "fat": 27,
+      "unit_name": "יחידה",
+      "unit_grams": 17
+    },
+    {
+      "name": "חלבון ביצה",
+      "kcal": 52,
+      "p": 11,
+      "c": 0.7,
+      "fat": 0.2,
+      "unit_name": "יחידה",
+      "unit_grams": 33
+    },
+    {
+      "name": "גבינה לבנה 9%",
+      "kcal": 140,
+      "p": 9,
+      "c": 3,
+      "fat": 9,
+      "unit_name": "כף",
+      "unit_grams": 15
+    },
+    {
+      "name": "קוטג' 5%",
+      "kcal": 98,
+      "p": 11,
+      "c": 2.5,
+      "fat": 4.5,
+      "unit_name": "כף",
+      "unit_grams": 15
+    },
+    {
+      "name": "יוגורט יווני 2%",
+      "kcal": 73,
+      "p": 10,
+      "c": 3.6,
+      "fat": 2,
+      "unit_name": "כוס",
+      "unit_grams": 170
+    },
+    {
+      "name": "יוגורט טבעי 1.5%",
+      "kcal": 56,
+      "p": 5,
+      "c": 5,
+      "fat": 1.5,
+      "unit_name": "כוס",
+      "unit_grams": 200
+    },
+    {
+      "name": "חלב 1%",
+      "kcal": 42,
+      "p": 3.4,
+      "c": 5,
+      "fat": 1,
+      "unit_name": "כוס",
+      "unit_grams": 240
+    },
+    {
+      "name": "חלב שקדים",
+      "kcal": 25,
+      "p": 0.6,
+      "c": 1,
+      "fat": 2,
+      "unit_name": "כוס",
+      "unit_grams": 240
+    },
+    {
+      "name": "טופו רך",
+      "kcal": 76,
+      "p": 8,
+      "c": 1.9,
+      "fat": 4.8,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "טופו קשה",
+      "kcal": 144,
+      "p": 17,
+      "c": 3,
+      "fat": 9,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "חומוס מבושל",
+      "kcal": 164,
+      "p": 8.9,
+      "c": 27,
+      "fat": 2.6,
+      "unit_name": "כוס",
+      "unit_grams": 165
+    },
+    {
+      "name": "שעועית לבנה מבושלת",
+      "kcal": 139,
+      "p": 9.7,
+      "c": 25,
+      "fat": 0.5,
+      "unit_name": "כוס",
+      "unit_grams": 180
+    },
+    {
+      "name": "שעועית שחורה מבושלת",
+      "kcal": 132,
+      "p": 8.9,
+      "c": 24,
+      "fat": 0.5,
+      "unit_name": "כוס",
+      "unit_grams": 170
+    },
+    {
+      "name": "אפונה ירוקה מבושלת",
+      "kcal": 84,
+      "p": 5.4,
+      "c": 16,
+      "fat": 0.4,
+      "unit_name": "כוס",
+      "unit_grams": 160
+    },
+    {
+      "name": "אדממה",
+      "kcal": 121,
+      "p": 12,
+      "c": 9,
+      "fat": 5,
+      "unit_name": "כוס",
+      "unit_grams": 155
+    },
+    {
+      "name": "טונה בשמן",
+      "kcal": 198,
+      "p": 29,
+      "c": 0,
+      "fat": 8,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "דג לברק",
+      "kcal": 124,
+      "p": 24,
+      "c": 0,
+      "fat": 2.9,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "דג בורי",
+      "kcal": 117,
+      "p": 23,
+      "c": 0,
+      "fat": 2.3,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "שרימפס מבושל",
+      "kcal": 99,
+      "p": 24,
+      "c": 0.2,
+      "fat": 0.3,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "פרגית בגריל",
+      "kcal": 185,
+      "p": 28,
+      "c": 0,
+      "fat": 7.5,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "המבורגר בקר 15%",
+      "kcal": 250,
+      "p": 26,
+      "c": 0,
+      "fat": 16,
+      "unit_name": "יחידה",
+      "unit_grams": 100
+    },
+    {
+      "name": "נקניקיות הודו",
+      "kcal": 170,
+      "p": 15,
+      "c": 2,
+      "fat": 11,
+      "unit_name": "יחידה",
+      "unit_grams": 50
+    },
+    {
+      "name": "פסטרמה הודו",
+      "kcal": 120,
+      "p": 18,
+      "c": 2,
+      "fat": 4,
+      "unit_name": "פרוסה",
+      "unit_grams": 20
+    },
+    {
+      "name": "אורז מלא מבושל",
+      "kcal": 112,
+      "p": 2.3,
+      "c": 24,
+      "fat": 0.8,
+      "unit_name": "כוס",
+      "unit_grams": 160
+    },
+    {
+      "name": "כוסמת מבושלת",
+      "kcal": 92,
+      "p": 3.4,
+      "c": 20,
+      "fat": 0.6,
+      "unit_name": "כוס",
+      "unit_grams": 170
+    },
+    {
+      "name": "פסטה מלאה מבושלת",
+      "kcal": 124,
+      "p": 5.3,
+      "c": 26,
+      "fat": 1.1,
+      "unit_name": "כוס",
+      "unit_grams": 140
+    },
+    {
+      "name": "קוסקוס מבושל",
+      "kcal": 112,
+      "p": 3.8,
+      "c": 23,
+      "fat": 0.2,
+      "unit_name": "כוס",
+      "unit_grams": 160
+    },
+    {
+      "name": "בורגול מבושל",
+      "kcal": 83,
+      "p": 3.1,
+      "c": 19,
+      "fat": 0.2,
+      "unit_name": "כוס",
+      "unit_grams": 180
+    },
+    {
+      "name": "לחם מלא פרוסה",
+      "kcal": 247,
+      "p": 13,
+      "c": 41,
+      "fat": 3.4,
+      "unit_name": "פרוסה",
+      "unit_grams": 30
+    },
+    {
+      "name": "לחם לבן פרוסה",
+      "kcal": 265,
+      "p": 9,
+      "c": 49,
+      "fat": 3.2,
+      "unit_name": "פרוסה",
+      "unit_grams": 30
+    },
+    {
+      "name": "פיתה לבנה",
+      "kcal": 275,
+      "p": 9,
+      "c": 55,
+      "fat": 1.2,
+      "unit_name": "יחידה",
+      "unit_grams": 60
+    },
+    {
+      "name": "לחם שיפון",
+      "kcal": 259,
+      "p": 8.5,
+      "c": 48,
+      "fat": 3.3,
+      "unit_name": "פרוסה",
+      "unit_grams": 30
+    },
+    {
+      "name": "טורטיה קמח",
+      "kcal": 312,
+      "p": 8,
+      "c": 52,
+      "fat": 7.5,
+      "unit_name": "יחידה",
+      "unit_grams": 50
+    },
+    {
+      "name": "טורטיה מלאה",
+      "kcal": 290,
+      "p": 9,
+      "c": 48,
+      "fat": 6,
+      "unit_name": "יחידה",
+      "unit_grams": 50
+    },
+    {
+      "name": "שיבולת שועל יבשה",
+      "kcal": 389,
+      "p": 17,
+      "c": 66,
+      "fat": 7,
+      "unit_name": "כוס",
+      "unit_grams": 80
+    },
+    {
+      "name": "גרנולה",
+      "kcal": 471,
+      "p": 10,
+      "c": 64,
+      "fat": 20,
+      "unit_name": "כוס",
+      "unit_grams": 100
+    },
+    {
+      "name": "קורנפלקס",
+      "kcal": 357,
+      "p": 7.5,
+      "c": 84,
+      "fat": 0.5,
+      "unit_name": "כוס",
+      "unit_grams": 30
+    },
+    {
+      "name": "בטטה מבושלת",
+      "kcal": 76,
+      "p": 1.4,
+      "c": 18,
+      "fat": 0.1,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "תירס מבושל",
+      "kcal": 96,
+      "p": 3.4,
+      "c": 21,
+      "fat": 1.5,
+      "unit_name": "כוס",
+      "unit_grams": 165
+    },
+    {
+      "name": "פופקורן טבעי",
+      "kcal": 387,
+      "p": 13,
+      "c": 78,
+      "fat": 4.5,
+      "unit_name": "כוס",
+      "unit_grams": 8
+    },
+    {
+      "name": "אורז בסמטי מבושל",
+      "kcal": 121,
+      "p": 3.5,
+      "c": 25,
+      "fat": 0.4,
+      "unit_name": "כוס",
+      "unit_grams": 160
+    },
+    {
+      "name": "נודלס אורז מבושלים",
+      "kcal": 109,
+      "p": 0.9,
+      "c": 25,
+      "fat": 0.2,
+      "unit_name": "כוס",
+      "unit_grams": 175
+    },
+    {
+      "name": "שמן קנולה",
+      "kcal": 884,
+      "p": 0,
+      "c": 0,
+      "fat": 100,
+      "unit_name": "כף",
+      "unit_grams": 14
+    },
+    {
+      "name": "חמאה",
+      "kcal": 717,
+      "p": 0.9,
+      "c": 0.1,
+      "fat": 81,
+      "unit_name": "כף",
+      "unit_grams": 14
+    },
+    {
+      "name": "טחינה גולמית",
+      "kcal": 595,
+      "p": 17,
+      "c": 21,
+      "fat": 54,
+      "unit_name": "כף",
+      "unit_grams": 15
+    },
+    {
+      "name": "טחינה מוכנה",
+      "kcal": 320,
+      "p": 8,
+      "c": 12,
+      "fat": 28,
+      "unit_name": "כף",
+      "unit_grams": 15
+    },
+    {
+      "name": "אגוזי מלך",
+      "kcal": 654,
+      "p": 15,
+      "c": 14,
+      "fat": 65,
+      "unit_name": "יחידה",
+      "unit_grams": 4
+    },
+    {
+      "name": "קשיו",
+      "kcal": 553,
+      "p": 18,
+      "c": 30,
+      "fat": 44,
+      "unit_name": "יחידה",
+      "unit_grams": 1.6
+    },
+    {
+      "name": "בוטנים",
+      "kcal": 567,
+      "p": 26,
+      "c": 16,
+      "fat": 49,
+      "unit_name": "יחידה",
+      "unit_grams": 1
+    },
+    {
+      "name": "זרעי צ'יה",
+      "kcal": 486,
+      "p": 17,
+      "c": 42,
+      "fat": 31,
+      "unit_name": "כף",
+      "unit_grams": 10
+    },
+    {
+      "name": "זרעי פשתן",
+      "kcal": 534,
+      "p": 18,
+      "c": 29,
+      "fat": 42,
+      "unit_name": "כף",
+      "unit_grams": 10
+    },
+    {
+      "name": "זרעי חמניות",
+      "kcal": 584,
+      "p": 21,
+      "c": 20,
+      "fat": 51,
+      "unit_name": "כף",
+      "unit_grams": 10
+    },
+    {
+      "name": "זיתים ירוקים",
+      "kcal": 145,
+      "p": 1,
+      "c": 3.8,
+      "fat": 15,
+      "unit_name": "יחידה",
+      "unit_grams": 4
+    },
+    {
+      "name": "זיתים שחורים",
+      "kcal": 116,
+      "p": 0.8,
+      "c": 6,
+      "fat": 11,
+      "unit_name": "יחידה",
+      "unit_grams": 4
+    },
+    {
+      "name": "מיונז",
+      "kcal": 680,
+      "p": 1,
+      "c": 0.6,
+      "fat": 75,
+      "unit_name": "כף",
+      "unit_grams": 14
+    },
+    {
+      "name": "גבינת שמנת",
+      "kcal": 342,
+      "p": 6,
+      "c": 4,
+      "fat": 34,
+      "unit_name": "כף",
+      "unit_grams": 15
+    },
+    {
+      "name": "גבינה צהובה 28%",
+      "kcal": 350,
+      "p": 25,
+      "c": 1.5,
+      "fat": 28,
+      "unit_name": "פרוסה",
+      "unit_grams": 20
+    },
+    {
+      "name": "מוצרלה",
+      "kcal": 280,
+      "p": 22,
+      "c": 2.2,
+      "fat": 21,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "פטה",
+      "kcal": 265,
+      "p": 14,
+      "c": 4,
+      "fat": 21,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "פלפל אדום",
+      "kcal": 31,
+      "p": 1,
+      "c": 6,
+      "fat": 0.3,
+      "unit_name": "יחידה",
+      "unit_grams": 120
+    },
+    {
+      "name": "פלפל ירוק",
+      "kcal": 20,
+      "p": 0.9,
+      "c": 4.6,
+      "fat": 0.2,
+      "unit_name": "יחידה",
+      "unit_grams": 120
+    },
+    {
+      "name": "חסה",
+      "kcal": 15,
+      "p": 1.4,
+      "c": 2.9,
+      "fat": 0.2,
+      "unit_name": "כוס",
+      "unit_grams": 50
+    },
+    {
+      "name": "גזר",
+      "kcal": 41,
+      "p": 0.9,
+      "c": 10,
+      "fat": 0.2,
+      "unit_name": "יחידה",
+      "unit_grams": 60
+    },
+    {
+      "name": "ברוקולי מבושל",
+      "kcal": 35,
+      "p": 2.4,
+      "c": 7,
+      "fat": 0.4,
+      "unit_name": "כוס",
+      "unit_grams": 150
+    },
+    {
+      "name": "כרובית מבושלת",
+      "kcal": 23,
+      "p": 1.8,
+      "c": 4.5,
+      "fat": 0.5,
+      "unit_name": "כוס",
+      "unit_grams": 120
+    },
+    {
+      "name": "קישוא",
+      "kcal": 17,
+      "p": 1.2,
+      "c": 3.1,
+      "fat": 0.3,
+      "unit_name": "יחידה",
+      "unit_grams": 150
+    },
+    {
+      "name": "חציל",
+      "kcal": 25,
+      "p": 1,
+      "c": 6,
+      "fat": 0.2,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "בצל",
+      "kcal": 40,
+      "p": 1.1,
+      "c": 9.3,
+      "fat": 0.1,
+      "unit_name": "יחידה",
+      "unit_grams": 100
+    },
+    {
+      "name": "שום",
+      "kcal": 149,
+      "p": 6.4,
+      "c": 33,
+      "fat": 0.5,
+      "unit_name": "יחידה",
+      "unit_grams": 3
+    },
+    {
+      "name": "תרד",
+      "kcal": 23,
+      "p": 2.9,
+      "c": 3.6,
+      "fat": 0.4,
+      "unit_name": "כוס",
+      "unit_grams": 30
+    },
+    {
+      "name": "פטריות",
+      "kcal": 22,
+      "p": 3.1,
+      "c": 3.3,
+      "fat": 0.3,
+      "unit_name": "כוס",
+      "unit_grams": 70
+    },
+    {
+      "name": "שעועית ירוקה מבושלת",
+      "kcal": 35,
+      "p": 1.9,
+      "c": 7.9,
+      "fat": 0.3,
+      "unit_name": "כוס",
+      "unit_grams": 125
+    },
+    {
+      "name": "כרוב",
+      "kcal": 25,
+      "p": 1.3,
+      "c": 5.8,
+      "fat": 0.1,
+      "unit_name": "כוס",
+      "unit_grams": 90
+    },
+    {
+      "name": "סלק מבושל",
+      "kcal": 44,
+      "p": 1.7,
+      "c": 10,
+      "fat": 0.2,
+      "unit_name": "יחידה",
+      "unit_grams": 80
+    },
+    {
+      "name": "דלעת מבושלת",
+      "kcal": 26,
+      "p": 1,
+      "c": 6.5,
+      "fat": 0.1,
+      "unit_name": "כוס",
+      "unit_grams": 120
+    },
+    {
+      "name": "אספרגוס",
+      "kcal": 20,
+      "p": 2.2,
+      "c": 3.9,
+      "fat": 0.1,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "קולורבי",
+      "kcal": 27,
+      "p": 1.7,
+      "c": 6.2,
+      "fat": 0.1,
+      "unit_name": "יחידה",
+      "unit_grams": 150
+    },
+    {
+      "name": "עגבניות שרי",
+      "kcal": 18,
+      "p": 0.9,
+      "c": 3.9,
+      "fat": 0.2,
+      "unit_name": "יחידה",
+      "unit_grams": 15
+    },
+    {
+      "name": "גמבה צהובה",
+      "kcal": 27,
+      "p": 1,
+      "c": 6.3,
+      "fat": 0.2,
+      "unit_name": "יחידה",
+      "unit_grams": 120
+    },
+    {
+      "name": "תפוז",
+      "kcal": 47,
+      "p": 0.9,
+      "c": 12,
+      "fat": 0.1,
+      "unit_name": "יחידה",
+      "unit_grams": 130
+    },
+    {
+      "name": "אגס",
+      "kcal": 57,
+      "p": 0.4,
+      "c": 15,
+      "fat": 0.1,
+      "unit_name": "יחידה",
+      "unit_grams": 180
+    },
+    {
+      "name": "אפרסק",
+      "kcal": 39,
+      "p": 0.9,
+      "c": 10,
+      "fat": 0.3,
+      "unit_name": "יחידה",
+      "unit_grams": 150
+    },
+    {
+      "name": "שזיף",
+      "kcal": 46,
+      "p": 0.7,
+      "c": 11,
+      "fat": 0.3,
+      "unit_name": "יחידה",
+      "unit_grams": 70
+    },
+    {
+      "name": "ענבים",
+      "kcal": 69,
+      "p": 0.7,
+      "c": 18,
+      "fat": 0.2,
+      "unit_name": "כוס",
+      "unit_grams": 150
+    },
+    {
+      "name": "תות שדה",
+      "kcal": 32,
+      "p": 0.7,
+      "c": 7.7,
+      "fat": 0.3,
+      "unit_name": "כוס",
+      "unit_grams": 150
+    },
+    {
+      "name": "אוכמניות",
+      "kcal": 57,
+      "p": 0.7,
+      "c": 14,
+      "fat": 0.3,
+      "unit_name": "כוס",
+      "unit_grams": 150
+    },
+    {
+      "name": "אבטיח",
+      "kcal": 30,
+      "p": 0.6,
+      "c": 7.6,
+      "fat": 0.2,
+      "unit_name": "כוס",
+      "unit_grams": 150
+    },
+    {
+      "name": "מלון",
+      "kcal": 34,
+      "p": 0.8,
+      "c": 8.2,
+      "fat": 0.2,
+      "unit_name": "כוס",
+      "unit_grams": 160
+    },
+    {
+      "name": "קיווי",
+      "kcal": 61,
+      "p": 1.1,
+      "c": 15,
+      "fat": 0.5,
+      "unit_name": "יחידה",
+      "unit_grams": 75
+    },
+    {
+      "name": "מנגו",
+      "kcal": 60,
+      "p": 0.8,
+      "c": 15,
+      "fat": 0.4,
+      "unit_name": "יחידה",
+      "unit_grams": 200
+    },
+    {
+      "name": "אננס",
+      "kcal": 50,
+      "p": 0.5,
+      "c": 13,
+      "fat": 0.1,
+      "unit_name": "כוס",
+      "unit_grams": 165
+    },
+    {
+      "name": "רימון",
+      "kcal": 83,
+      "p": 1.7,
+      "c": 19,
+      "fat": 1.2,
+      "unit_name": "כוס",
+      "unit_grams": 175
+    },
+    {
+      "name": "תמר מגהול",
+      "kcal": 277,
+      "p": 1.8,
+      "c": 75,
+      "fat": 0.2,
+      "unit_name": "יחידה",
+      "unit_grams": 24
+    },
+    {
+      "name": "צימוקים",
+      "kcal": 299,
+      "p": 3.1,
+      "c": 79,
+      "fat": 0.5,
+      "unit_name": "כף",
+      "unit_grams": 10
+    },
+    {
+      "name": "לימון",
+      "kcal": 29,
+      "p": 1.1,
+      "c": 9.3,
+      "fat": 0.3,
+      "unit_name": "יחידה",
+      "unit_grams": 60
+    },
+    {
+      "name": "חלבון מי גבינה",
+      "kcal": 400,
+      "p": 80,
+      "c": 8,
+      "fat": 5,
+      "unit_name": "כף",
+      "unit_grams": 30
+    },
+    {
+      "name": "חטיף חלבון",
+      "kcal": 350,
+      "p": 30,
+      "c": 30,
+      "fat": 10,
+      "unit_name": "יחידה",
+      "unit_grams": 60
+    },
+    {
+      "name": "שקדי מרק",
+      "kcal": 520,
+      "p": 10,
+      "c": 55,
+      "fat": 28,
+      "unit_name": "כף",
+      "unit_grams": 10
+    },
+    {
+      "name": "חומוס מסעדה",
+      "kcal": 180,
+      "p": 7,
+      "c": 15,
+      "fat": 10,
+      "unit_name": "כף",
+      "unit_grams": 25
+    },
+    {
+      "name": "פלאפל כדור",
+      "kcal": 333,
+      "p": 13,
+      "c": 32,
+      "fat": 18,
+      "unit_name": "יחידה",
+      "unit_grams": 20
+    },
+    {
+      "name": "שקשוקה מנה",
+      "kcal": 140,
+      "p": 8,
+      "c": 6,
+      "fat": 9,
+      "unit_name": "כוס",
+      "unit_grams": 250
+    },
+    {
+      "name": "סחוג",
+      "kcal": 120,
+      "p": 2,
+      "c": 8,
+      "fat": 9,
+      "unit_name": "כף",
+      "unit_grams": 10
+    },
+    {
+      "name": "עמבה",
+      "kcal": 80,
+      "p": 0.5,
+      "c": 18,
+      "fat": 0.5,
+      "unit_name": "כף",
+      "unit_grams": 15
+    },
+    {
+      "name": "טחינה עם לימון",
+      "kcal": 300,
+      "p": 7,
+      "c": 10,
+      "fat": 27,
+      "unit_name": "כף",
+      "unit_grams": 15
+    },
+    {
+      "name": "סלט קולוסלאו",
+      "kcal": 150,
+      "p": 1,
+      "c": 12,
+      "fat": 11,
+      "unit_name": "כוס",
+      "unit_grams": 120
+    },
+    {
+      "name": "אורז עם עדשים מג'דרה",
+      "kcal": 145,
+      "p": 5,
+      "c": 25,
+      "fat": 3,
+      "unit_name": "כוס",
+      "unit_grams": 180
+    },
+    {
+      "name": "מרק ירקות",
+      "kcal": 35,
+      "p": 1.5,
+      "c": 6,
+      "fat": 0.5,
+      "unit_name": "כוס",
+      "unit_grams": 240
+    },
+    {
+      "name": "מרק עוף",
+      "kcal": 36,
+      "p": 4,
+      "c": 1,
+      "fat": 1.5,
+      "unit_name": "כוס",
+      "unit_grams": 240
+    },
+    {
+      "name": "קפה שחור",
+      "kcal": 2,
+      "p": 0.1,
+      "c": 0,
+      "fat": 0,
+      "unit_name": "כוס",
+      "unit_grams": 200
+    },
+    {
+      "name": "תה ללא סוכר",
+      "kcal": 1,
+      "p": 0,
+      "c": 0,
+      "fat": 0,
+      "unit_name": "כוס",
+      "unit_grams": 200
+    },
+    {
+      "name": "מיץ תפוזים טבעי",
+      "kcal": 45,
+      "p": 0.7,
+      "c": 10,
+      "fat": 0.2,
+      "unit_name": "כוס",
+      "unit_grams": 240
+    },
+    {
+      "name": "מים",
+      "kcal": 0,
+      "p": 0,
+      "c": 0,
+      "fat": 0,
+      "unit_name": "כוס",
+      "unit_grams": 240
+    },
+    {
+      "name": "סודה",
+      "kcal": 0,
+      "p": 0,
+      "c": 0,
+      "fat": 0,
+      "unit_name": "כוס",
+      "unit_grams": 240
+    },
+    {
+      "name": "קוקה קולה",
+      "kcal": 42,
+      "p": 0,
+      "c": 10.6,
+      "fat": 0,
+      "unit_name": "כוס",
+      "unit_grams": 240
+    },
+    {
+      "name": "בירה בהירה",
+      "kcal": 43,
+      "p": 0.5,
+      "c": 3.6,
+      "fat": 0,
+      "unit_name": "כוס",
+      "unit_grams": 330
+    },
+    {
+      "name": "יין אדום",
+      "kcal": 85,
+      "p": 0.1,
+      "c": 2.6,
+      "fat": 0,
+      "unit_name": "כוס",
+      "unit_grams": 150
+    },
+    {
+      "name": "שוקולד מריר 70%",
+      "kcal": 598,
+      "p": 7.8,
+      "c": 46,
+      "fat": 43,
+      "unit_name": "יחידה",
+      "unit_grams": 10
+    },
+    {
+      "name": "גלידה וניל",
+      "kcal": 207,
+      "p": 3.5,
+      "c": 24,
+      "fat": 11,
+      "unit_name": "כוס",
+      "unit_grams": 100
+    },
+    {
+      "name": "סוכר לבן",
+      "kcal": 387,
+      "p": 0,
+      "c": 100,
+      "fat": 0,
+      "unit_name": "כף",
+      "unit_grams": 12
+    },
+    {
+      "name": "סירופ מייפל",
+      "kcal": 260,
+      "p": 0,
+      "c": 67,
+      "fat": 0.1,
+      "unit_name": "כף",
+      "unit_grams": 20
+    },
+    {
+      "name": "ריבת תות",
+      "kcal": 250,
+      "p": 0.4,
+      "c": 65,
+      "fat": 0.1,
+      "unit_name": "כף",
+      "unit_grams": 20
+    },
+    {
+      "name": "קטשופ",
+      "kcal": 112,
+      "p": 1.7,
+      "c": 27,
+      "fat": 0.2,
+      "unit_name": "כף",
+      "unit_grams": 15
+    },
+    {
+      "name": "חרדל",
+      "kcal": 66,
+      "p": 4,
+      "c": 5,
+      "fat": 3.5,
+      "unit_name": "כף",
+      "unit_grams": 15
+    },
+    {
+      "name": "רוטב סויה",
+      "kcal": 53,
+      "p": 8,
+      "c": 5,
+      "fat": 0.1,
+      "unit_name": "כף",
+      "unit_grams": 15
+    },
+    {
+      "name": "חומץ בלסמי",
+      "kcal": 88,
+      "p": 0.5,
+      "c": 17,
+      "fat": 0,
+      "unit_name": "כף",
+      "unit_grams": 15
+    },
+    {
+      "name": "אבקת קקאו",
+      "kcal": 228,
+      "p": 20,
+      "c": 58,
+      "fat": 14,
+      "unit_name": "כף",
+      "unit_grams": 5
+    },
+    {
+      "name": "קמח חיטה",
+      "kcal": 364,
+      "p": 10,
+      "c": 76,
+      "fat": 1,
+      "unit_name": "כוס",
+      "unit_grams": 120
+    },
+    {
+      "name": "קמח שקדים",
+      "kcal": 571,
+      "p": 21,
+      "c": 21,
+      "fat": 50,
+      "unit_name": "כוס",
+      "unit_grams": 100
+    },
+    {
+      "name": "שיבולת שועל מבושלת",
+      "kcal": 71,
+      "p": 2.5,
+      "c": 12,
+      "fat": 1.5,
+      "unit_name": "כוס",
+      "unit_grams": 230
+    },
+    {
+      "name": "אורז פרסי עם שמן",
+      "kcal": 160,
+      "p": 3,
+      "c": 28,
+      "fat": 4,
+      "unit_name": "כוס",
+      "unit_grams": 160
+    },
+    {
+      "name": "מג'דרה עם בצל",
+      "kcal": 160,
+      "p": 5.5,
+      "c": 26,
+      "fat": 4,
+      "unit_name": "כוס",
+      "unit_grams": 180
+    },
+    {
+      "name": "סביח מנה",
+      "kcal": 280,
+      "p": 10,
+      "c": 28,
+      "fat": 14,
+      "unit_name": "יחידה",
+      "unit_grams": 250
+    },
+    {
+      "name": "שווארמה הודו",
+      "kcal": 170,
+      "p": 20,
+      "c": 3,
+      "fat": 8,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "קבב בקר",
+      "kcal": 280,
+      "p": 18,
+      "c": 2,
+      "fat": 22,
+      "unit_name": "יחידה",
+      "unit_grams": 80
+    },
+    {
+      "name": "שניצל עוף מטוגן",
+      "kcal": 250,
+      "p": 18,
+      "c": 15,
+      "fat": 13,
+      "unit_name": "יחידה",
+      "unit_grams": 120
+    },
+    {
+      "name": "שניצל עוף אפוי",
+      "kcal": 180,
+      "p": 22,
+      "c": 10,
+      "fat": 6,
+      "unit_name": "יחידה",
+      "unit_grams": 120
+    },
+    {
+      "name": "קציצות בקר",
+      "kcal": 240,
+      "p": 16,
+      "c": 8,
+      "fat": 15,
+      "unit_name": "יחידה",
+      "unit_grams": 50
+    },
+    {
+      "name": "מרק עדשים",
+      "kcal": 80,
+      "p": 5,
+      "c": 12,
+      "fat": 1.5,
+      "unit_name": "כוס",
+      "unit_grams": 240
+    },
+    {
+      "name": "סלט ישראלי",
+      "kcal": 40,
+      "p": 1.5,
+      "c": 6,
+      "fat": 1.5,
+      "unit_name": "כוס",
+      "unit_grams": 150
+    },
+    {
+      "name": "טבולה",
+      "kcal": 120,
+      "p": 3,
+      "c": 18,
+      "fat": 4,
+      "unit_name": "כוס",
+      "unit_grams": 140
+    },
+    {
+      "name": "פאטוש",
+      "kcal": 90,
+      "p": 2,
+      "c": 12,
+      "fat": 3.5,
+      "unit_name": "כוס",
+      "unit_grams": 140
+    },
+    {
+      "name": "חומוס עם ביצה",
+      "kcal": 200,
+      "p": 10,
+      "c": 14,
+      "fat": 12,
+      "unit_name": "כוס",
+      "unit_grams": 200
+    },
+    {
+      "name": "לבנה",
+      "kcal": 150,
+      "p": 8,
+      "c": 4,
+      "fat": 11,
+      "unit_name": "כף",
+      "unit_grams": 20
+    },
+    {
+      "name": "שמנת לבישול 15%",
+      "kcal": 170,
+      "p": 2.5,
+      "c": 3.5,
+      "fat": 15,
+      "unit_name": "כף",
+      "unit_grams": 15
+    },
+    {
+      "name": "גבינת עיזים",
+      "kcal": 290,
+      "p": 18,
+      "c": 2,
+      "fat": 24,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "גבינה בולגרית 5%",
+      "kcal": 120,
+      "p": 12,
+      "c": 2,
+      "fat": 7,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "יוגורט עם פרי",
+      "kcal": 95,
+      "p": 3.5,
+      "c": 15,
+      "fat": 2.5,
+      "unit_name": "כוס",
+      "unit_grams": 150
+    },
+    {
+      "name": "פודינג חלב",
+      "kcal": 110,
+      "p": 3,
+      "c": 18,
+      "fat": 3,
+      "unit_name": "כוס",
+      "unit_grams": 120
+    },
+    {
+      "name": "קרקר מלא",
+      "kcal": 420,
+      "p": 10,
+      "c": 70,
+      "fat": 10,
+      "unit_name": "יחידה",
+      "unit_grams": 8
+    },
+    {
+      "name": "בייגלה מלוח",
+      "kcal": 380,
+      "p": 11,
+      "c": 72,
+      "fat": 5,
+      "unit_name": "יחידה",
+      "unit_grams": 5
+    },
+    {
+      "name": "חטיף אנרגיה תמרים",
+      "kcal": 380,
+      "p": 6,
+      "c": 60,
+      "fat": 12,
+      "unit_name": "יחידה",
+      "unit_grams": 40
+    },
+    {
+      "name": "חמאת שקדים",
+      "kcal": 614,
+      "p": 21,
+      "c": 19,
+      "fat": 56,
+      "unit_name": "כף",
+      "unit_grams": 16
+    },
+    {
+      "name": "שמן שומשום",
+      "kcal": 884,
+      "p": 0,
+      "c": 0,
+      "fat": 100,
+      "unit_name": "כף",
+      "unit_grams": 14
+    },
+    {
+      "name": "מי סויה",
+      "kcal": 33,
+      "p": 2.8,
+      "c": 4,
+      "fat": 1.5,
+      "unit_name": "כוס",
+      "unit_grams": 240
+    },
+    {
+      "name": "יוגורט סויה",
+      "kcal": 60,
+      "p": 4,
+      "c": 5,
+      "fat": 2.5,
+      "unit_name": "כוס",
+      "unit_grams": 150
+    },
+    {
+      "name": "לחם טורקי",
+      "kcal": 270,
+      "p": 9,
+      "c": 52,
+      "fat": 2.5,
+      "unit_name": "יחידה",
+      "unit_grams": 70
+    },
+    {
+      "name": "בגט",
+      "kcal": 274,
+      "p": 9,
+      "c": 55,
+      "fat": 1.5,
+      "unit_name": "פרוסה",
+      "unit_grams": 30
+    },
+    {
+      "name": "לחם ללא גלוטן",
+      "kcal": 240,
+      "p": 4,
+      "c": 45,
+      "fat": 5,
+      "unit_name": "פרוסה",
+      "unit_grams": 30
+    },
+    {
+      "name": "אורז יסמין מבושל",
+      "kcal": 129,
+      "p": 2.7,
+      "c": 28,
+      "fat": 0.3,
+      "unit_name": "כוס",
+      "unit_grams": 160
+    },
+    {
+      "name": "פסטה פנה מבושלת",
+      "kcal": 131,
+      "p": 5,
+      "c": 25,
+      "fat": 1.1,
+      "unit_name": "כוס",
+      "unit_grams": 140
+    },
+    {
+      "name": "ספגטי מבושל",
+      "kcal": 131,
+      "p": 5,
+      "c": 25,
+      "fat": 1.1,
+      "unit_name": "כוס",
+      "unit_grams": 140
+    },
+    {
+      "name": "אורז עם ירקות",
+      "kcal": 120,
+      "p": 3,
+      "c": 22,
+      "fat": 2,
+      "unit_name": "כוס",
+      "unit_grams": 180
+    },
+    {
+      "name": "תירס גמדי",
+      "kcal": 23,
+      "p": 1.7,
+      "c": 4.5,
+      "fat": 0.2,
+      "unit_name": "יחידה",
+      "unit_grams": 10
+    },
+    {
+      "name": "לבבות דקל",
+      "kcal": 28,
+      "p": 2.5,
+      "c": 4.6,
+      "fat": 0.5,
+      "unit_name": "גרם",
+      "unit_grams": 1
+    },
+    {
+      "name": "ארטישוק מבושל",
+      "kcal": 47,
+      "p": 3.3,
+      "c": 11,
+      "fat": 0.2,
+      "unit_name": "יחידה",
+      "unit_grams": 120
+    },
+    {
+      "name": "במיה מבושלת",
+      "kcal": 33,
+      "p": 1.9,
+      "c": 7.5,
+      "fat": 0.2,
+      "unit_name": "כוס",
+      "unit_grams": 160
+    },
+    {
+      "name": "לוביה מבושלת",
+      "kcal": 116,
+      "p": 7.7,
+      "c": 21,
+      "fat": 0.5,
+      "unit_name": "כוס",
+      "unit_grams": 170
+    },
+    {
+      "name": "פול ירוק",
+      "kcal": 88,
+      "p": 8,
+      "c": 14,
+      "fat": 0.7,
+      "unit_name": "כוס",
+      "unit_grams": 150
+    },
+    {
+      "name": "גרגירי חומוס קלויים",
+      "kcal": 450,
+      "p": 20,
+      "c": 55,
+      "fat": 15,
+      "unit_name": "כוס",
+      "unit_grams": 100
+    },
+    {
+      "name": "פופקורן עם שמן",
+      "kcal": 450,
+      "p": 8,
+      "c": 50,
+      "fat": 25,
+      "unit_name": "כוס",
+      "unit_grams": 11
+    },
+    {
+      "name": "חטיף אורז",
+      "kcal": 380,
+      "p": 7,
+      "c": 82,
+      "fat": 1,
+      "unit_name": "יחידה",
+      "unit_grams": 10
+    },
+    {
+      "name": "וופלים דקים",
+      "kcal": 420,
+      "p": 6,
+      "c": 70,
+      "fat": 12,
+      "unit_name": "יחידה",
+      "unit_grams": 8
+    },
+    {
+      "name": "עוגיית שיבולת שועל",
+      "kcal": 450,
+      "p": 6,
+      "c": 65,
+      "fat": 18,
+      "unit_name": "יחידה",
+      "unit_grams": 25
+    },
+    {
+      "name": "מאפין בננה",
+      "kcal": 320,
+      "p": 5,
+      "c": 50,
+      "fat": 12,
+      "unit_name": "יחידה",
+      "unit_grams": 80
+    },
+    {
+      "name": "פנקייק",
+      "kcal": 227,
+      "p": 6,
+      "c": 28,
+      "fat": 10,
+      "unit_name": "יחידה",
+      "unit_grams": 50
+    },
+    {
+      "name": "וופל בלגי",
+      "kcal": 291,
+      "p": 8,
+      "c": 40,
+      "fat": 11,
+      "unit_name": "יחידה",
+      "unit_grams": 70
+    },
+    {
+      "name": "קרם בוטן טבעי",
+      "kcal": 590,
+      "p": 25,
+      "c": 18,
+      "fat": 50,
+      "unit_name": "כף",
+      "unit_grams": 16
+    },
+    {
+      "name": "סירופ תמרים",
+      "kcal": 280,
+      "p": 1,
+      "c": 70,
+      "fat": 0,
+      "unit_name": "כף",
+      "unit_grams": 20
+    },
+    {
+      "name": "סילאן",
+      "kcal": 280,
+      "p": 1,
+      "c": 70,
+      "fat": 0,
+      "unit_name": "כף",
+      "unit_grams": 20
     }
   ],
   "meals": [

@@ -36,6 +36,7 @@ jobs:
       SMTP_FROM: AVIVFIT <noreply@avivfit.local>
       S3_ENDPOINT: http://127.0.0.1:9
       NODE_ENV: test
+      OTP_COOLDOWN_SECONDS: "0"
       WEB_ORIGIN: http://localhost:5173
 
     steps:

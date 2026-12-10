@@ -149,6 +149,32 @@ async function computeAndStore(
   const weekAgo = bw.find((r) => String(r.logged_on).slice(0, 10) <= periodStart);
   const change = latest != null && weekAgo ? Math.round((latest - Number(weekAgo.v)) * 10) / 10 : null;
 
+  const { rows: girthAreas } = await pool.query(
+    `SELECT DISTINCT area FROM measurements
+     WHERE client_id=$1 AND mtype='girth' AND area IS NOT NULL AND deleted_at IS NULL`,
+    [clientId],
+  );
+  const girthChanges: Array<{ area: string; from: number; to: number; change: number }> = [];
+  for (const g of girthAreas) {
+    const { rows: series } = await pool.query(
+      `SELECT value::float AS v, logged_on FROM measurements
+       WHERE client_id=$1 AND mtype='girth' AND area=$2 AND deleted_at IS NULL
+       ORDER BY logged_on`,
+      [clientId, g.area],
+    );
+    if (series.length < 1) continue;
+    const to = Number(series[series.length - 1].v);
+    const fromRow =
+      series.find((r) => String(r.logged_on).slice(0, 10) >= periodStart) ?? series[0];
+    const from = Number(fromRow.v);
+    girthChanges.push({
+      area: g.area as string,
+      from,
+      to,
+      change: Math.round((to - from) * 10) / 10,
+    });
+  }
+
   const computed = {
     name: cl.name,
     periodStart,
@@ -162,7 +188,7 @@ async function computeAndStore(
     workingWeights: weights.map((w) => ({ name: w.name_he, weight: Number(w.w) })),
     bodyWeight: latest,
     bodyWeightChange: change,
-    girthChanges: [] as Array<{ area: string; from: number; to: number; change: number }>,
+    girthChanges,
   };
 
   const { rows: settings } = await pool.query(`SELECT * FROM gym_settings WHERE id=1`);
@@ -249,6 +275,27 @@ async function main() {
     await pool.query(
       `UPDATE memberships SET status='expired'
        WHERE status='active' AND ends_at IS NOT NULL AND ends_at < CURRENT_DATE AND deleted_at IS NULL`,
+    );
+    // §2 — membership expired → user inactive when no other active membership
+    await pool.query(
+      `UPDATE users u SET status='inactive'
+       FROM clients c
+       WHERE c.user_id = u.id
+         AND u.role = 'client'
+         AND u.status = 'active'
+         AND u.deleted_at IS NULL
+         AND c.deleted_at IS NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM memberships m
+           WHERE m.client_id = c.id
+             AND m.deleted_at IS NULL
+             AND m.status = 'active'
+             AND (m.ends_at IS NULL OR m.ends_at >= CURRENT_DATE)
+         )
+         AND EXISTS (
+           SELECT 1 FROM memberships m2
+           WHERE m2.client_id = c.id AND m2.deleted_at IS NULL AND m2.status = 'expired'
+         )`,
     );
     console.log("[cleanup] ran");
   });

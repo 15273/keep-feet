@@ -4,6 +4,7 @@ import {
   GetObjectCommand,
   CreateBucketCommand,
   HeadBucketCommand,
+  DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "../config.js";
@@ -91,4 +92,12 @@ export async function signedPrivateGetUrl(key: string) {
     new GetObjectCommand({ Bucket: env.s3.bucketPrivate, Key: key }),
     { expiresIn: env.s3.signedUrlTtl },
   );
+}
+
+export async function deletePrivateObject(key: string) {
+  try {
+    await s3.send(new DeleteObjectCommand({ Bucket: env.s3.bucketPrivate, Key: key }));
+  } catch {
+    /* best-effort */
+  }
 }

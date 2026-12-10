@@ -49,6 +49,7 @@ services:
       S3_SECRET_KEY: any
       RUN_MIGRATE_ON_BOOT: "true"
       RUN_SEED_ON_BOOT: "true"
+      OTP_COOLDOWN_SECONDS: "0"
     ports:
       - "3000:3000"
     depends_on:

@@ -23,6 +23,19 @@ function req(name: string, fallback?: string): string {
   return v;
 }
 
+function flag(name: string, fallback = false): boolean {
+  const v = process.env[name];
+  if (v === undefined || v === "") return fallback;
+  return v === "true" || v === "1";
+}
+
+function parseOrigins(raw: string): string[] {
+  return raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   isProd: (process.env.NODE_ENV ?? "development") === "production",
@@ -39,10 +52,16 @@ export const env = {
     "postgres://avivfit_app:avivfit_app_password@localhost:5432/avivfit",
   jwtSecret: req("JWT_SECRET", "dev-only-jwt-secret-change-in-prod-please-32chars"),
   webOrigin: process.env.WEB_ORIGIN ?? "http://localhost:5173",
+  webOrigins: parseOrigins(process.env.WEB_ORIGIN ?? "http://localhost:5173"),
   publicWebUrl: process.env.PUBLIC_WEB_URL ?? "http://localhost:5173",
   publicApiUrl: process.env.PUBLIC_API_URL ?? "http://localhost:3000",
   otpTtlMinutes: Number(process.env.OTP_TTL_MINUTES ?? 10),
+  otpCooldownSeconds: Number(process.env.OTP_COOLDOWN_SECONDS ?? 60),
   inviteTtlDays: Number(process.env.INVITE_TTL_DAYS ?? 14),
+  authCookie: flag("AUTH_COOKIE", false),
+  cookieName: process.env.AUTH_COOKIE_NAME ?? "avivfit_token",
+  sentryDsn: process.env.SENTRY_DSN || undefined,
+  errorReportUrl: process.env.ERROR_REPORT_URL || undefined,
   smtp: {
     host: process.env.SMTP_HOST ?? "localhost",
     port: Number(process.env.SMTP_PORT ?? 1025),
@@ -64,4 +83,13 @@ export const env = {
   healthDeclarationVersion: process.env.HEALTH_DECLARATION_VERSION ?? "2026-12-10-v1",
   runMigrateOnBoot: process.env.RUN_MIGRATE_ON_BOOT === "true",
   runSeedOnBoot: process.env.RUN_SEED_ON_BOOT === "true",
+  features: {
+    whatsappBusiness: flag("FEATURE_WHATSAPP_BUSINESS"),
+    payments: flag("FEATURE_PAYMENTS"),
+    aiNutrition: flag("FEATURE_AI_NUTRITION"),
+    webPush: flag("FEATURE_WEB_PUSH"),
+    oauthGoogle: flag("FEATURE_OAUTH_GOOGLE"),
+    oauthApple: flag("FEATURE_OAUTH_APPLE"),
+    watchSteps: flag("FEATURE_WATCH_STEPS"),
+  },
 };
