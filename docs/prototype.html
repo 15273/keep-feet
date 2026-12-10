@@ -34,7 +34,7 @@ input,select,textarea{font:inherit;color:inherit}
 .top h1{margin:0;font-size:16px;line-height:1.2;font-weight:700}
 .top small{color:var(--muted);font-size:12px}
 .top .grow{flex:1;min-width:0}
-.main{flex:1;overflow-y:auto;padding:4px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.main{flex:1;overflow-y:auto;padding:4px 16px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}.main.has-fab,.app.has-fab .main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}.ratio{unicode-bidi:isolate;direction:ltr;display:inline-block;font-variant-numeric:tabular-nums;font-family:var(--font-num)}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface);border-top:1px solid var(--line);padding:0 4px max(8px,env(safe-area-inset-bottom))}
 .nav button{background:none;border:0;border-top:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 4px;font-size:11.5px;color:var(--muted)}
 .nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -186,7 +186,7 @@ svg.anim{background:radial-gradient(circle at 50% 35%,#F8FBFD,#E0E7EC)}
 
 .logo{width:auto;height:42px;border-radius:10px;background:#fff;padding:3px 6px}
 .logo img{height:36px;display:block}
-.hero{border-radius:18px;min-height:132px;padding:16px;display:flex;justify-content:space-between;align-items:flex-end;color:#fff;background:linear-gradient(135deg,#0f3c42,#0b6b72) center/cover}
+.hero{border-radius:18px;min-height:132px;padding:16px;display:flex;justify-content:flex-start;align-items:flex-end;color:#fff;background:linear-gradient(135deg,#0f3c42,#0b6b72) center/cover}
 .hero img{height:46px;background:#fff;border-radius:10px;padding:3px 6px}
 .gal{display:flex;gap:8px;overflow-x:auto;padding:2px 0}
 .gal button{flex:none;border:0;padding:0;background:none;border-radius:12px;overflow:hidden}
@@ -237,7 +237,7 @@ svg.anim{background:radial-gradient(circle at 50% 35%,#F8FBFD,#E0E7EC)}
 .mediael{width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff;border-radius:14px;display:block}
 .thumb .mediael{height:100%;aspect-ratio:auto;border-radius:0}
 .flipbox{position:relative;overflow:hidden}.flipbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.flipbox .b{animation:flp 1.8s ease-in-out infinite}@keyframes flp{0%,30%{opacity:0}50%,80%{opacity:1}100%{opacity:0}}
-.fab{position:absolute;bottom:88px;left:16px;width:58px;height:58px;border-radius:18px;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:5;cursor:pointer}
+.fab{position:absolute;bottom:calc(88px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));width:58px;height:58px;border-radius:18px;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:5;cursor:pointer}.fab[hidden]{display:none!important}
 .lgopt{display:flex;align-items:center;gap:14px;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 4px;color:var(--ink);font:inherit;cursor:pointer}
 .lgic{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;font-size:26px;flex:none}
 </style>
@@ -613,7 +613,13 @@ function sheet(html){const ae=document.activeElement;if(ae&&ae!==document.body&&
 function closeSheet(){const o=$('#ov');if(o&&o.parentNode)o.parentNode.removeChild(o)}
 const seg=(opts,cur,act)=>`<div class="seg" role="group">${opts.map(([k,l])=>`<button data-a="${act}" data-v="${k}" aria-pressed="${String(k)===String(cur)}">${l}</button>`).join('')}</div>`;
 const ring=(frac,size,label,sub)=>{const R=size/2-8,C=2*Math.PI*R,f=Math.max(0,Math.min(1,frac));return `<div style="position:relative;width:${size}px;height:${size}px;flex:none"><svg width="${size}" height="${size}" style="transform:rotate(-90deg)" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${R}" fill="none" stroke="var(--surface2)" stroke-width="9"/><circle cx="${size/2}" cy="${size/2}" r="${R}" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}"/></svg><div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><div class="big" style="font-size:${size>110?26:20}px">${label}</div><div class="small muted">${sub}</div></div></div>`};
-const macroBar=(n,v,t,u)=>`<div><div class="row between small"><span>${n}</span><span class="num muted">${fmt(v)} / ${fmt(t)}${u}</span></div><div class="bar"><i style="width:${Math.min(100,t?v/t*100:0)}%"></i></div></div>`;
+const ratioHtml=(a,b,unit='')=>{
+  const A=typeof a==='number'?fmt(a):String(a??'');
+  const B=typeof b==='number'?fmt(b):String(b??'');
+  return `<span class="ratio num" dir="ltr"><bdi>${A}</bdi> / <bdi>${B}</bdi>${unit?` ${unit}`:''}</span>`;
+};
+const gUnit=n=>`<span class="num" dir="ltr"><bdi>${typeof n==='number'?r1(n):n}</bdi> גר׳</span>`;
+const macroBar=(n,v,t)=>`<div><div class="row between small"><span>${n}</span><span class="muted">${ratioHtml(v,t,'גר׳')}</span></div><div class="bar"><i style="width:${Math.min(100,t?v/t*100:0)}%"></i></div></div>`;
 const MEDIA={};
 const mediaEl=(m,cls)=>m.type==='video'?`<video class="anim mediael ${cls}" src="${esc(m.src)}" autoplay loop muted playsinline></video>`:m.type==='flip'?`<div class="anim mediael flipbox ${cls}"><img src="${esc(m.srcs[0])}" alt=""><img class="b" src="${esc(m.srcs[1])}" alt=""></div>`:`<img class="anim mediael ${cls}" src="${esc(m.src)}" alt="">`;
 const anim=(key,cls='')=>MEDIA[key]?mediaEl(MEDIA[key],cls):`<svg class="anim ${cls}" data-anim="${key}" viewBox="0 0 200 150"></svg>`;
@@ -646,9 +652,9 @@ function homeView(){
     <section class="card"><div class="small muted">אימונים השבוע</div><div class="big" style="margin:6px 0">${doneCount()}<span class="muted" style="font-size:16px">/${n}</span></div><div class="bar good"><i style="width:${doneCount()/n*100}%"></i></div></section>
     <section class="card"><div class="small muted">צעדים אתמול</div><div class="big" style="margin:6px 0">${fmt(PROG.steps.vals.at(-1))}</div><div class="bar"><i style="width:${Math.min(100,PROG.steps.vals.at(-1)/100)}%"></i></div></section>
   </div>
-  <section class="card"><h2>קלוריות להיום</h2><div class="row" style="gap:16px">${ring(left/TARGET.k,112,fmt(left),'נותרו')}<div style="flex:1;display:flex;flex-direction:column;gap:9px">${macroBar('חלבון',e.p,TARGET.p,'g')}${macroBar('פחמימות',e.c,TARGET.c,'g')}${macroBar('שומן',e.f,TARGET.f,'g')}</div></div></section>
+  <section class="card"><h2>קלוריות להיום</h2><div class="row" style="gap:16px">${ring(left/TARGET.k,112,fmt(left),'נותרו')}<div style="flex:1;display:flex;flex-direction:column;gap:9px">${macroBar('חלבון',e.p,TARGET.p)}${macroBar('פחמימות',e.c,TARGET.c)}${macroBar('שומן',e.f,TARGET.f)}</div></div></section>
   <section class="card"><div class="row between"><div><div class="small muted">השיעור הקרוב</div>${nxt?`<h2 style="margin:2px 0 0">יום ${DAYN[+nxt[0]-6]}, ${nxt[0]}/12 · <span class="num">${nxt[1]}</span></h2><div class="small muted">פונקציונלי / כוח · אביב חכמון</div>`:`<h2 style="margin:2px 0 0">אין שיעור קרוב</h2>`}</div><button class="btn ${nxt?'ghost':''}" data-a="tab" data-v="sched">${nxt?'ליומן':'הזמן שיעור'}</button></div></section>
-  <section class="card"><div class="row between"><h2 style="margin:0">${esc(mem.plan)}</h2>${memPill()}</div><div class="small muted" style="margin:6px 0 8px">בתוקף עד ${mem.until}</div><div class="row between small"><span>${mem.kind==='card'?'כניסות':'שיעורים השבוע'}</span><span class="num">${mem.kind==='card'?mem.entries+' נותרו':weekUsed()+' / '+(mem.limit||'∞')}</span></div><div class="bar" style="margin:6px 0 10px"><i style="width:${memLine().frac*100}%"></i></div><button class="lnk" data-a="tab" data-v="sched" data-s="member">לניהול המנוי</button></section>
+  <section class="card"><div class="row between"><h2 style="margin:0">${esc(mem.plan)}</h2>${memPill()}</div><div class="small muted" style="margin:6px 0 8px">בתוקף עד ${mem.until}</div><div class="row between small"><span>${mem.kind==='card'?'כניסות':'שיעורים השבוע'}</span><span class="muted">${mem.kind==='card'?`<span class=\"num\" dir=\"ltr\"><bdi>${mem.entries}</bdi></span> נותרו`:ratioHtml(weekUsed(),mem.limit||'∞')}</span></div><div class="bar" style="margin:6px 0 10px"><i style="width:${memLine().frac*100}%"></i></div><button class="lnk" data-a="tab" data-v="sched" data-s="member">לניהול המנוי</button></section>
   ${S.health.done?'':`<section class="card" style="border-color:var(--warn)"><div class="row between"><div><h2 style="margin:0">הצהרת בריאות</h2><div class="small muted">נדרשת לפני האימון הראשון</div></div><button class="btn sm" data-a="health">למילוי</button></div></section>`}
   <p class="small muted" style="text-align:center;margin:4px 0">אב-טיפוס להדגמה. כל הנתונים לדוגמה ואין חיבור לתשלום או לשרת.</p>`;
 }
@@ -740,7 +746,7 @@ function mealIc(t){const h=parseInt(t)||12;
   return['linear-gradient(135deg,#2b2a5c,#46438f)','<svg viewBox="0 0 32 32" fill="none" stroke="#c9c4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a9 9 0 11-10-12 7 7 0 0010 12z" fill="#8b84f0"/><path d="M24 6v4M22 8h4M27 14v3M25.5 15.5h3"/></svg>']}
 function nutView(){
   const e=eatenTot(),left=TARGET.k-e.k;
-  let h=`<div class="nday"><span>היום</span><span class="num">${fmt(e.k)} / ${fmt(TARGET.k)} קק״ל</span></div><section class="card nsum"><div class="row" style="gap:18px">${ring(Math.max(0,left)/TARGET.k,116,fmt(Math.max(0,left)),left<0?'חריגה':'נותרו')}<div style="flex:1;display:flex;flex-direction:column;gap:10px">${macroBar('חלבון',e.p,TARGET.p,'g')}${macroBar('פחמימות',e.c,TARGET.c,'g')}${macroBar('שומן',e.f,TARGET.f,'g')}</div></div>${left<0?`<div class="pill bad" style="margin-top:12px">חרגת מהיעד ב-${fmt(-left)} קלוריות</div>`:''}</section>`;
+  let h=`<div class="nday"><span>היום</span><span class="num">${fmt(e.k)} / ${fmt(TARGET.k)} קק״ל</span></div><section class="card nsum"><div class="row" style="gap:18px">${ring(Math.max(0,left)/TARGET.k,116,fmt(Math.max(0,left)),left<0?'חריגה':'נותרו')}<div style="flex:1;display:flex;flex-direction:column;gap:10px">${macroBar('חלבון',e.p,TARGET.p)}${macroBar('פחמימות',e.c,TARGET.c)}${macroBar('שומן',e.f,TARGET.f)}</div></div>${left<0?`<div class="pill bad" style="margin-top:12px">חרגת מהיעד ב-${fmt(-left)} קלוריות</div>`:''}</section>`;
   h+=MEALS.map((m,mi)=>{const t=sumItems(m.items),n=m.items.filter(i=>i.eaten).length,[bg,ic]=mealIc(m.t),all=n===m.items.length;
    return `<section class="card nm4"><div class="hd4"><span class="ic4" style="background:${bg}">${ic}</span><div class="tt4"><div><b>${esc(m.n)}</b><span class="tm4" style="color:var(--accent)">${esc(m.t)}</span></div><div class="sm4"><span><b class="num">${fmt(t.k)}</b> קק״ל</span><span>ח <b class="num">${r1(t.p)}</b></span><span>פ <b class="num">${r1(t.c)}</b></span><span>ש <b class="num">${r1(t.f)}</b></span></div></div></div><div class="pg4"><i style="width:${n/m.items.length*100}%"></i></div>
    ${m.items.map((i,ii)=>{const key=mi+'-'+ii,open=S.altOpen===key;return `<div class="it4"><div class="r4"><button class="ck4" data-a="eat" data-v="${key}" aria-pressed="${i.eaten}" aria-label="סמן כנאכל">${svgI('check')}</button><div class="nmx ${i.eaten?'done':''}"><div class="t">${esc(i.n)}</div><div class="mc"><span class="k">${fmt(i.k)} קק״ל</span><span class="p">חלבון ${r1(i.p)}g</span><span class="c">פחמימה ${r1(i.c)}g</span><span class="f">שומן ${r1(i.f)}g</span></div>
@@ -1154,7 +1160,7 @@ function clListHTML(list){
    <div class="clst"><div><b class="num">${fmt(s.avgK)}</b><span>ממוצע קק״ל · יעד ${fmt(s.d.target.k)}</span></div><div><b class="num">${fmt(s.stepsAvg)}</b><span>צעדים ביום</span></div><div><b class="num">${s.d.work.done}/${s.d.work.plan}</b><span>אימונים</span></div></div></button>`).join('')}
 
 /* hero + gallery (client home) */
-function heroHTML(){const m=S.media;return `<section class="hero" style="${m.home?`background-image:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.7)),url(${m.home})`:''}"><div><div class="small" style="opacity:.85">ברוך הבא</div><h2 style="margin:0;font-size:21px">נועם</h2></div><img src="${LOGO_SRC}" alt="AVIVFIT"></section>${m.gallery.length?`<div class="gal">${m.gallery.map((u,i)=>`<button data-a="galopen" data-v="${i}" aria-label="תמונה ${i+1}"><img src="${u}" alt=""></button>`).join('')}</div>`:''}`}
+function heroHTML(){const m=S.media;return `<section class="hero" style="${m.home?`background-image:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.7)),url(${m.home})`:''}"><div><div class="small" style="opacity:.85">ברוך הבא</div><h2 style="margin:0;font-size:21px">נועם</h2></div></section>${m.gallery.length?`<div class="gal">${m.gallery.map((u,i)=>`<button data-a="galopen" data-v="${i}" aria-label="תמונה ${i+1}"><img src="${u}" alt=""></button>`).join('')}</div>`:''}`}
 function mediaView(){const m=S.media;
   return `<div class="note">בהדגמה התמונות נשמרות רק עד סגירת הדף. בגרסה האמיתית הן יישמרו בשרת.</div>
   <section class="card"><h2>תמונת רקע לדף הבית</h2>${m.home?imgTag(m.home):'<div class="muted small">לא נבחרה תמונה. מוצג רקע ברירת מחדל.</div>'}<div class="row" style="margin-top:10px"><button class="btn" data-a="imgpick" data-v="home">${m.home?'החלפת תמונה':'העלאת תמונה'}</button>${m.home?'<button class="btn danger" data-a="imgdel" data-v="home">הסרה</button>':''}</div></section>
@@ -1702,7 +1708,14 @@ function wgSheet(){sheet(`<h3>שקילה חדשה</h3><div class="field"><label 
 function msSheet(){const ks=Object.keys(PROG.girth.measures);sheet(`<h3>מדידה חדשה</h3><div class="field"><label for="ms-k">איזור</label><select id="ms-k">${ks.map(k=>`<option>${esc(k)}</option>`).join('')}</select></div><div class="field"><label for="ms-v">היקף (ס״מ)</label><input id="ms-v" inputmode="decimal" dir="ltr"></div><button class="btn" data-a="mssave">שמירה</button><button class="btn ghost" data-a="closesheet">ביטול</button>`)}
 const FABSVG='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 const fab=document.createElement('button');fab.id='fab';fab.className='fab';fab.dataset.a='logmenu';fab.setAttribute('aria-label','הוספה ליומן');fab.innerHTML=FABSVG;$('#app').appendChild(fab);
-function fabSync(){fab.style.display=(S.role==='client'&&!S.join&&!S.detail&&!S.run&&['home','nut','prog'].includes(S.tab))?'grid':'none'}
+function fabSync(){
+  const on=S.role==='client'&&!S.join&&!S.detail&&!S.run&&['home','nut','prog'].includes(S.tab);
+  fab.style.display=on?'grid':'none';
+  fab.hidden=!on;
+  const app=$('#app'),main=$('#main');
+  if(app)app.classList.toggle('has-fab',on);
+  if(main)main.classList.toggle('has-fab',on);
+}
 {const _r=render;render=function(k){_r(k);fabSync()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT'||b.tagName==='INPUT')return;const a=b.dataset.a,v=b.dataset.v;
   if(a==='logmenu')logMenu();
@@ -1752,6 +1765,7 @@ async function libImport(){const jf=$('#li-j').files[0],imgs=[...$('#li-i').file
   S.credit=true;closeSheet();toast(`יובאו ${n} תרגילים`);render(true)}
 {const _l=libView;libView=function(){return _l().replace('<button class="btn" data-a="newex">תרגיל חדש</button>','<div class="row" style="gap:8px"><button class="btn soft" data-a="libimp">ייבוא ספרייה</button><button class="btn" data-a="newex">תרגיל חדש</button></div>')+(S.credit?'<div class="small muted" style="margin-top:6px">Exercise data by RepDB (repdb.co)</div>':'')}}
 
+window.__AVIVFIT__={get S(){return S},render,toast};
 render();
 </script>
 </body>
