@@ -294,7 +294,7 @@ const S={
   program:LIB.tpl.map((t,i)=>makeInst(t,['היום · ג׳ 8/12','ה׳ 10/12','ו׳ 11/12','א׳ 13/12'][i])),
   run:null,justDone:null,flash:null,restLeft:0,detail:null,q:'',mf:'הכל',ef:'הכל',te:null,
   notifs:[],cd:null,cq:'',cf:'הכל',ps:null,pr:null,sl:null,att:{},orders:[],excNotified:false,sold:{p1:14,p2:9,p3:21,p4:6},
-  nutPeriod:'day',nutReport:null,heightCm:178,bfVals:[],bfLabs:[],nutritionFlags:[]
+  nutPeriod:'week',nutReport:null,heightCm:178,bfVals:[],bfLabs:[],nutritionFlags:[]
 };
 const wk=id=>S.program.find(w=>w.id===id);
 const doneCount=()=>S.program.filter(w=>w.status==='done').length;
@@ -348,8 +348,8 @@ const MEALS=[
 MEALS.forEach(m=>m.items.forEach(i=>i.eaten=false));
 const EXTRA=[];
 const sumItems=a=>a.reduce((s,i)=>{const x=i||{};return{k:s.k+(+x.k||0),p:s.p+(+x.p||0),c:s.c+(+x.c||0),f:s.f+(+x.f||0)}},{k:0,p:0,c:0,f:0});
-let TARGET=sumItems(MEALS.flatMap(m=>(m.items||[]).map(i=>i&&i.alts?i.alts[0]:i)).filter(Boolean));
-function refreshTargets(){TARGET=sumItems(MEALS.flatMap(m=>(m.items||[]).map(i=>i&&i.alts?i.alts[0]:i)).filter(Boolean));}
+let TARGET=sumItems(MEALS.flatMap(m=>(m.items||[]).map(i=>i&&i.alts&&i.alts.length?i.alts[0]:i)).filter(Boolean));
+function refreshTargets(){TARGET=sumItems(MEALS.flatMap(m=>(m.items||[]).map(i=>i&&i.alts&&i.alts.length?i.alts[0]:i)).filter(Boolean));}
 const eatenTot=()=>sumItems([...MEALS.flatMap(m=>(m.items||[]).filter(i=>i&&i.eaten)),...EXTRA]);
 
 /* progress — girth areas: neck/chest/waist/hips/arms/thighs/calf (+ legacy demo keys) */
@@ -378,7 +378,7 @@ function nutReportHTML(){
   let h=seg([['day','יומי'],['week','שבועי'],['month','חודשי']],per,'nutperiod');
   h+=`<section class="card nut-report" id="nut-report"><div class="row between"><h2 style="margin:0">דוח תזונה</h2><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm soft" data-a="nutcsv">ייצוא CSV</button><button class="btn sm ghost" data-a="nutprint">הדפסה / PDF</button></div></div>`;
   if(!r){return h+`<div class="small muted" style="margin-top:8px">טוען סיכום מהשרת… או הצג נתוני היום למטה.</div></section>`}
-  const avg=r.averages||{},adh=avg.adherencePct,trend=(r.calorieTrend||[]).map(d=>d.kcal),labs=(r.calorieTrend||[]).map(d=>String(d.date||'').slice(5));
+  const avg=r.averages||{},adh=avg.adherencePct,trend=(r.calorieTrend||[]).map(d=>d.kcal),labs=(r.calorieTrend||[]).map(d=>String(d.date||'').slice(0,10));
   h+=`<div class="tiles" style="margin-top:10px"><div class="tile"><b>${fmt(Math.round(avg.kcal||0))}</b><span>ממוצע קק״ל</span></div><div class="tile"><b>${adh!=null?adh+'%':'—'}</b><span>עמידה ביעד</span></div><div class="tile"><b>${avg.daysLogged||0}/${avg.daysTotal||0}</b><span>ימים עם תיעוד</span></div></div>`;
   h+=`<div class="row" style="gap:14px;margin-top:12px;align-items:stretch;flex-wrap:wrap">${pieMacro(r.macroSplit)}<div style="flex:1;min-width:160px"><div class="small muted" style="margin-bottom:6px">מגמת קלוריות</div>${trend.length?bars(trend,labs,{line:r.targets?.kcal,name:'קלוריות',f:v=>fmt(Math.round(v))}):'<div class="muted small">אין נתונים</div>'}</div></div>`;
   h+=`<div class="small muted" style="margin-top:10px">חלבונים ${r1(avg.protein||0)} · פחמימות ${r1(avg.carbs||0)} · שומן ${r1(avg.fat||0)} · סיבים ${r1(avg.fiber||0)} · סוכר ${r1(avg.sugar||0)} · נתרן ${r1(avg.sodiumMg||0)} מ״ג</div></section>`;
@@ -421,21 +421,85 @@ const muscleBlock=(x)=>{
   return '';
 };
 
+/** Aggregate series to one point per calendar day (latest wins). labs/dates stay aligned. */
+function seriesByDay(vals,labs,extra){
+  const map=new Map();
+  for(let i=0;i<vals.length;i++){
+    const raw=String(labs[i]||i), key=raw.length>=10?raw.slice(0,10):raw;
+    map.set(key,{v:vals[i],l:raw,e:extra?extra[i]:undefined,i});
+  }
+  const keys=[...map.keys()].sort();
+  return{vals:keys.map(k=>map.get(k).v),labs:keys.map(k=>map.get(k).l),extra:extra?keys.map(k=>map.get(k).e):undefined,dates:keys};
+}
+function fmtChartLab(raw){
+  const s=String(raw||'');
+  // YYYY-MM-DD or ISO → dd/MM
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  if(m)return `${m[3]}/${m[2]}`;
+  // already MM-DD
+  const m2=/^(\d{2})-(\d{2})/.exec(s);
+  if(m2)return `${m2[2]}/${m2[1]}`;
+  return s.slice(0,5);
+}
+/** Monotone cubic Hermite (Fritsch–Carlson) — no overshoot. */
+function monotoneLine(pts){
+  const n=pts.length;
+  if(!n)return'';
+  if(n===1)return`M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  const dx=[],dy=[],m=[];
+  for(let i=0;i<n-1;i++){dx[i]=pts[i+1][0]-pts[i][0];dy[i]=pts[i+1][1]-pts[i][1];m[i]=dx[i]?dy[i]/dx[i]:0}
+  const t=[m[0]];
+  for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2;
+  t[n-1]=m[n-2];
+  for(let i=0;i<n-1;i++){
+    if(Math.abs(m[i])<1e-12){t[i]=0;t[i+1]=0;continue}
+    const a=t[i]/m[i],b=t[i+1]/m[i],s=a*a+b*b;
+    if(s>9){const k=3/Math.sqrt(s);t[i]=k*a*m[i];t[i+1]=k*b*m[i]}
+  }
+  let d=`M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for(let i=0;i<n-1;i++){
+    const x1=pts[i][0],y1=pts[i][1],x2=pts[i+1][0],y2=pts[i+1][1];
+    const h=dx[i]/3;
+    d+=`C${(x1+h).toFixed(1)} ${(y1+t[i]*h).toFixed(1)} ${(x2-h).toFixed(1)} ${(y2-t[i+1]*h).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  }
+  return d;
+}
 function chart(vals,labs,o={}){
-  const W=340,H=170,L=38,R=12,T=16,B=24;
-  let lo=Math.min(...vals,o.goal??Infinity),hi=Math.max(...vals,o.goal??-Infinity);
-  const pad=(hi-lo)*.14||1;lo-=pad;hi+=pad;
-  const X=i=>L+(vals.length===1?(W-L-R)/2:i*(W-L-R)/(vals.length-1)),Y=v=>T+(hi-v)*(H-T-B)/(hi-lo),dec=hi-lo<10?1:0;
-  let g='';for(let i=0;i<4;i++){const v=lo+(hi-lo)*i/3,y=Y(v);g+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y}" y2="${y}"/><text x="${L-5}" y="${y+3}" text-anchor="end">${dec?r1(v):fmt(v)}</text>`}
-  const pts=vals.map((v,i)=>[X(i),Y(v)]);
-  let line='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);
-  for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
-    const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
-    line+=`C${c1[0].toFixed(1)} ${Math.max(T,Math.min(H-B,c1[1])).toFixed(1)} ${c2[0].toFixed(1)} ${Math.max(T,Math.min(H-B,c2[1])).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`}
+  if(!vals||!vals.length)return'<div class="muted small">אין מדידות עדיין</div>';
+  // Dedupe same-day labels when caller did not pre-aggregate
+  let V=vals,L=labs||vals.map((_,i)=>String(i+1)),D=o.dates;
+  if(!o.raw&&L.some((l,i)=>i&&l===L[i-1])){const a=seriesByDay(V,L);V=a.vals;L=a.labs;D=a.dates}
+  const W=340,H=170,Lpad=38,R=12,T=16,B=28;
+  let lo=Math.min(...V,o.goal??Infinity),hi=Math.max(...V,o.goal??-Infinity);
+  if(!(hi>lo)){lo=lo-1;hi=hi+1}
+  const pad=Math.max((hi-lo)*.18, Math.abs(hi)*.02||0.5);lo-=pad;hi+=pad;
+  // Time-proportional x when dates available
+  let xs;
+  if(D&&D.length===V.length){
+    const ts=D.map(d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d));return m?Date.UTC(+m[1],+m[2]-1,+m[3]):NaN});
+    if(ts.every(Number.isFinite)){
+      const t0=Math.min(...ts),t1=Math.max(...ts),span=Math.max(1,t1-t0);
+      xs=ts.map(t=>Lpad+((t-t0)/span)*(W-Lpad-R));
+    }
+  }
+  if(!xs)xs=V.map((_,i)=>Lpad+(V.length===1?(W-Lpad-R)/2:i*(W-Lpad-R)/(V.length-1)));
+  const X=i=>xs[i],Y=v=>T+(hi-v)*(H-T-B)/(hi-lo),dec=hi-lo<8?1:0;
+  let g='';for(let i=0;i<4;i++){const v=lo+(hi-lo)*i/3,y=Y(v);g+=`<line class="grid" x1="${Lpad}" x2="${W-R}" y1="${y}" y2="${y}"/><text x="${Lpad-5}" y="${y+3}" text-anchor="end">${dec?r1(v):fmt(Math.round(v))}</text>`}
+  const pts=V.map((v,i)=>[X(i),Y(v)]);
+  const line=monotoneLine(pts);
   const area=line+`L${pts.at(-1)[0]} ${H-B}L${pts[0][0]} ${H-B}Z`;
-  const gl=o.goal!=null?`<line class="gl" x1="${L}" x2="${W-R}" y1="${Y(o.goal)}" y2="${Y(o.goal)}"/><text x="${W-R}" y="${Y(o.goal)-4}" text-anchor="end" style="fill:var(--good)">יעד ${fmt(o.goal)}</text>`:'';
-  const xl=labs.map((l,i)=>(vals.length<=8||i%2===0||i===vals.length-1)?`<text x="${X(i)}" y="${H-7}" text-anchor="middle">${esc(l)}</text>`:'').join('');
-  const last=pts.at(-1),lv=vals.at(-1);
+  const gl=o.goal!=null?`<line class="gl" x1="${Lpad}" x2="${W-R}" y1="${Y(o.goal)}" y2="${Y(o.goal)}"/><text x="${W-R}" y="${Y(o.goal)-4}" text-anchor="end" style="fill:var(--good)">יעד ${fmt(o.goal)}</text>`:'';
+  // Thin labels: at most ~5 on narrow viewports / dense series
+  const compact=o.compact|| (typeof window!=='undefined'&&window.innerWidth<=420)||V.length>8;
+  const maxLabs=compact?Math.min(5,V.length):Math.min(8,V.length);
+  const step=Math.max(1,Math.ceil((V.length-1)/Math.max(1,maxLabs-1)));
+  const show=new Set([0,V.length-1]);
+  for(let i=step;i<V.length-1;i+=step)show.add(i);
+  const xl=[...show].sort((a,b)=>a-b).map(i=>{
+    const lab=fmtChartLab(L[i]);
+    return`<text x="${X(i)}" y="${H-8}" text-anchor="middle">${esc(lab)}</text>`;
+  }).join('');
+  const last=pts.at(-1),lv=V.at(-1);
   return `<svg class="chart" dir="ltr" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="גרף ${esc(o.name||'')}">${g}${gl}<path class="ar" d="${area}"/><path class="ln" d="${line}"/><circle class="pt" cx="${last[0]}" cy="${last[1]}" r="4.5"/><text x="${last[0]}" y="${last[1]-9}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${dec?r1(lv):fmt(lv)}</text>${xl}</svg>`;
 }
 
@@ -601,8 +665,9 @@ function progView(){
   } else {
     h+=`<div class="tiles"><div class="tile"><b>${f(cur)}</b><span>נוכחי</span></div><div class="tile"><b>${f(avg)}</b><span>ממוצע</span></div><div class="tile"><b dir="ltr" style="color:${chg<=0?'var(--good)':'var(--warn)'}">${chg>0?'+':chg<0?'−':''}${f(Math.abs(chg))}</b><span>שינוי</span></div></div>`;
   }
-  h+=`<section class="card"><h2>${name}${k==='girth'?' · '+P.cur:''} <span class="muted small" style="font-weight:400">${P.unit}</span></h2>${vals.length?chart(vals,P.labs,{goal:P.goal,name}):'<div class="muted small">אין מדידות עדיין</div>'}${P.hint?`<div class="small muted" style="margin-top:6px">${P.hint}</div>`:''}</section>`;
-  if(k==='weight'&&(S.bfVals||[]).length)h+=`<section class="card"><h2>אחוז שומן גוף</h2>${chart(S.bfVals,S.bfLabs||PROG.weight.labs,{name:'שומן %'})}</section>`;
+  const chartLabs=k==='girth'?(P.labsByArea&&P.labsByArea[P.cur])||P.labs||[]:P.labs||[];
+  h+=`<section class="card"><h2>${name}${k==='girth'?' · '+P.cur:''} <span class="muted small" style="font-weight:400">${P.unit}</span></h2>${vals.length?chart(vals,chartLabs,{goal:P.goal,name,dates:chartLabs}):'<div class="muted small">אין מדידות עדיין</div>'}${P.hint?`<div class="small muted" style="margin-top:6px">${P.hint}</div>`:''}</section>`;
+  if(k==='weight'&&(S.bfVals||[]).length)h+=`<section class="card"><h2>אחוז שומן גוף</h2>${chart(S.bfVals,S.bfLabs||PROG.weight.labs,{name:'שומן %',dates:S.bfLabs||PROG.weight.labs})}</section>`;
   if(k==='weight'){
     h+=`<section class="card"><h2>שקילה חדשה</h2><div class="grid2"><div class="field"><label for="newval">משקל (ק״ג)</label><input id="newval" inputmode="decimal" dir="ltr" placeholder="${f(cur)}"></div><div class="field"><label for="newbf">שומן גוף % <span class="muted">(אופציונלי)</span></label><input id="newbf" inputmode="decimal" dir="ltr" placeholder="18.5"></div></div><button class="btn" data-a="addval" style="margin-top:10px">שמירה</button></section>`;
   } else {
@@ -692,8 +757,15 @@ const ini=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2);
 const bellIcon={workout:['dumb','good'],meal:['food',''],alert:['bell','bad'],book:['cal',''],cancel:['cal','warn'],buy:['bag','warn'],weight:['chart',''],ok:['check','good']};
 
 function bars(vals,labs,o={}){
-  const W=340,H=150,L=8,R=8,T=18,B=22,n=vals.length,mx=Math.max(...vals,o.line||0)*1.15||1,bw=(W-L-R)/n*.6,X=i=>L+(i+.5)*(W-L-R)/n,Y=v=>T+(1-v/mx)*(H-T-B);
-  const b=vals.map((v,i)=>`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,H-B-Y(v)).toFixed(1)}" rx="5" fill="${o.color?o.color(v,i):'var(--accent)'}"/><text x="${X(i).toFixed(1)}" y="${(Y(v)-4).toFixed(1)}" text-anchor="middle">${o.f?o.f(v):fmt(v)}</text><text x="${X(i).toFixed(1)}" y="${H-7}" text-anchor="middle">${labs[i]}</text>`).join('');
+  const V=vals&&vals.length?vals:[0],Lb=labs&&labs.length===V.length?labs:V.map((_,i)=>String(i+1));
+  const W=340,H=150,L=8,R=8,T=18,B=22,n=Math.max(1,V.length),mx=Math.max(...V,o.line||0,1)*1.15,bw=(W-L-R)/n*.55,X=i=>L+(i+.5)*(W-L-R)/n,Y=v=>T+(1-v/mx)*(H-T-B);
+  const b=V.map((v,i)=>{
+    const h=v>0?Math.max(2,H-B-Y(v)):0;
+    const lab=fmtChartLab(Lb[i]||'');
+    const valTxt=v>0?`<text x="${X(i).toFixed(1)}" y="${(Y(v)-4).toFixed(1)}" text-anchor="middle">${o.f?o.f(v):fmt(Math.round(v))}</text>`:'';
+    const rect=v>0?`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${o.color?o.color(v,i):'var(--accent)'}"/>`:'';
+    return `${rect}${valTxt}<text x="${X(i).toFixed(1)}" y="${H-7}" text-anchor="middle">${esc(lab)}</text>`;
+  }).join('');
   const ln=o.line?`<line class="gl" x1="${L}" x2="${W-R}" y1="${Y(o.line)}" y2="${Y(o.line)}"/>`:'';
   return `<svg class="chart" dir="ltr" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.name||'גרף')}">${ln}${b}</svg>`}
 
@@ -934,7 +1006,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.alt!==undefined){if(t.value==='')return;const[mi,ii]=t.dataset.alt.split('-').map(Number),i=MEALS[mi].items[ii],a=i.alts[+t.value];Object.assign(i,{n:a.n,k:a.k,p:a.p,c:a.c,f:a.f});render(true);}
-  else if(t.id==='meas'){PROG.girth.cur=t.value;render(true);}
+  else if(t.id==='meas'){PROG.girth.cur=t.value;if(PROG.girth.labsByArea)PROG.girth.labs=PROG.girth.labsByArea[t.value]||PROG.girth.labs;render(true);}
   else if(t.id==='ef-an'){const s=$('#ef-prev');ANIM.delete(s);s.dataset.anim=t.value;s.dataset.m='';mountAll($('#ov'));}
 });
 document.addEventListener('input',e=>{
@@ -1113,8 +1185,8 @@ const mealCard=(m,mi)=>{const t=sumItems(m.items);return `<div class="mb"><div c
 function nutTabHTML(c,d){const t=d.target,M=menuOf(c),tot=sumItems(M.flatMap(m=>m.items)),diff=tot.k-t.k;
   const r=c.nutReport||S.nutReport,per=S.cd?.nutPeriod||S.nutPeriod||'week';
   const avg=r?.averages||{},trend=(r?.calorieTrend||d.kcal||[]).map(x=>typeof x==='object'?x.kcal:x);
-  const labs=(r?.calorieTrend||[]).map(x=>String(x.date||'').slice(5));
-  const trendLabs=labs.length?labs:WDAY;
+  const labs=(r?.calorieTrend||[]).map(x=>String(x.date||'').slice(0,10));
+  const trendLabs=labs.length===trend.length&&labs.length?labs:(trend.length===7?WDAY:trend.map((_,i)=>String(i+1)));
   return `<section class="card coach-nut-report" id="coach-nut-report"><div class="row between"><h2 style="margin:0">דוח תזונה של ${esc(c.n)}</h2><div class="row" style="gap:6px"><button class="btn sm soft" data-a="nutcsv">CSV</button><button class="btn sm ghost" data-a="nutprint">הדפסה</button></div></div>
   ${seg([['day','יומי'],['week','שבועי'],['month','חודשי']],per,'cdnutperiod')}
   <div class="tiles" style="margin-top:10px"><div class="tile"><b>${fmt(Math.round(avg.kcal||avgA(d.kcal||[])))}</b><span>ממוצע קק״ל</span></div><div class="tile"><b>${avg.adherencePct!=null?avg.adherencePct+'%':(t.k?Math.round(avgA(d.kcal||[])/t.k*100)+'%':'—')}</b><span>עמידה ביעד</span></div><div class="tile"><b>${avg.daysLogged!=null?`${avg.daysLogged}/${avg.daysTotal}`:(d.kcal||[]).filter(x=>x>0).length+'/7'}</b><span>ימים עם תיעוד</span></div></div>
@@ -1201,23 +1273,24 @@ function exTabHTML(c,d){
   <section class="card"><h2>היסטוריה · ${unit}</h2>${vals.map((v,i)=>({v,i,p:i?Math.round((v-vals[i-1])/(vals[i-1]||1)*100):null})).reverse().map(({v,i,p})=>`<div class="item"><div class="nm">לפני ${vals.length-1-i} שבועות</div><b class="num">${fmt(v)}</b>${p===null?'<span class="pill mute">התחלה</span>':`<span class="pill ${p>=0?'good':'bad'} num" dir="ltr" style="min-width:64px;justify-content:center">${p>=0?'▲':'▼'} ${Math.abs(p)}%</span>`}</div>`).join('')}</section>`}
 function bodyTabHTML(c,d){
   const vals=d.wt||[],labs=d.wl||[],girth=d.girth||GIRTH_DEFAULT,m=S.cd.m||Object.keys(girth)[0]||'מותן',gv=girth[m]||[],hCm=c.height||170,hm=hCm/100;
-  const bf=c.bfVals||[];
-  const rows=vals.map((v,i)=>({v,l:labs[i],bf:bf[i]})).reverse().slice(0,8);
+  const bf=c.bfVals||[],bfLabs=c.bfLabs||labs;
+  const gLabs=(c.girthLabs&&c.girthLabs[m])||labs;
+  const rows=vals.map((v,i)=>({v,l:fmtChartLab(labs[i]||''),bf:bf[i]})).reverse().slice(0,8);
   const last=vals.at(-1)||0;
   const st=v=>v>=10000?['good','הגיע ליעד']:v>=9000?['warn','קרוב ליעד']:v>=5000?['warn','חצי יעד']:['bad','מתחת ליעד'];
-  return `<div class="tiles four"><div class="tile"><b>${r1(last)}</b><span>משקל</span></div><div class="tile"><b dir="ltr" style="color:${vals.length&&last<=vals[0]?'var(--good)':'var(--warn)'}">${vals.length?(last>vals[0]?'+':'−')+r1(Math.abs(last-vals[0])):'—'}</b><span>מההתחלה</span></div><div class="tile"><b>${vals.length?(last/(hm*hm)).toFixed(1):'—'}</b><span>BMI</span></div><div class="tile"><b>${bf.length?r1(bf.at(-1))+'%':'—'}</b><span>שומן</span></div></div>
-  <section class="card"><h2>שקילות <span class="muted small" style="font-weight:400">ק״ג</span></h2>${vals.length?chart(vals,labs,{name:'משקל'}):'<div class="muted small">אין שקילות</div>'}
+  return `<div class="tiles four coach-body-tiles"><div class="tile"><b>${r1(last)}</b><span>משקל</span></div><div class="tile"><b dir="ltr" style="color:${vals.length&&last<=vals[0]?'var(--good)':'var(--warn)'}">${vals.length?(last>vals[0]?'+':'−')+r1(Math.abs(last-vals[0])):'—'}</b><span>מההתחלה</span></div><div class="tile"><b>${vals.length?(last/(hm*hm)).toFixed(1):'—'}</b><span>BMI</span></div><div class="tile"><b>${bf.length?r1(bf.at(-1))+'%':'—'}</b><span>שומן</span></div></div>
+  <section class="card"><h2>שקילות <span class="muted small" style="font-weight:400">ק״ג</span></h2>${vals.length?chart(vals,labs,{name:'משקל',dates:labs}):'<div class="muted small">אין שקילות</div>'}
   <div class="grid2" style="margin-top:10px"><div class="field"><label for="cdw">משקל</label><input id="cdw" inputmode="decimal" dir="ltr" placeholder="${r1(last||70)}"></div><div class="field"><label for="cdbf">שומן % (אופציונלי)</label><input id="cdbf" inputmode="decimal" dir="ltr"></div></div>
   <div class="row" style="margin-top:8px;flex-wrap:wrap"><div class="field" style="width:92px"><label for="cdh">גובה</label><input id="cdh" inputmode="numeric" dir="ltr" value="${hCm}"></div><button class="btn" data-a="cdaddw" style="align-self:flex-end">שמירת שקילה</button><button class="btn soft" data-a="cdheight" style="align-self:flex-end">עדכון גובה</button></div>
   <div class="trow hd" style="grid-template-columns:1fr 1fr 1fr 1fr;border:0;margin-top:8px"><span>תאריך</span><span style="text-align:center">משקל</span><span style="text-align:center">BMI</span><span style="text-align:center">שומן</span></div>${rows.map(r=>`<div class="trow" style="grid-template-columns:1fr 1fr 1fr 1fr"><span class="small">${esc(r.l||'')}</span><b class="num" style="text-align:center">${r1(r.v)}</b><span class="num" style="text-align:center">${(r.v/(hm*hm)).toFixed(1)}</span><span class="num" style="text-align:center">${r.bf!=null?r1(r.bf)+'%':'—'}</span></div>`).join('')}</section>
-  <section class="card"><div class="row between"><h2 style="margin:0">היקפים <span class="muted small" style="font-weight:400">ס״מ</span></h2><select id="cdm" data-a="cdm" aria-label="מדידה" class="search" style="width:auto;min-height:36px;padding:4px 8px">${Object.keys(girth).map(k=>`<option ${k===m?'selected':''}>${k}</option>`).join('')}</select></div>${gv.length?chart(gv,(labs.length?labs:PROG.girth.labs).slice(-gv.length),{name:'היקף '+m}):'<div class="muted small">אין מדידות</div>'}
+  <section class="card"><div class="row between"><h2 style="margin:0">היקפים <span class="muted small" style="font-weight:400">ס״מ</span></h2><select id="cdm" data-a="cdm" aria-label="מדידה" class="search" style="width:auto;min-height:36px;padding:4px 8px">${Object.keys(girth).map(k=>`<option ${k===m?'selected':''}>${k}</option>`).join('')}</select></div>${gv.length?chart(gv,gLabs.slice(-gv.length),{name:'היקף '+m,dates:gLabs.slice(-gv.length)}):'<div class="muted small">אין מדידות</div>'}
   <div class="row" style="margin-top:10px"><div class="field" style="flex:1"><label for="cdg">הוספת היקף</label><input id="cdg" inputmode="decimal" dir="ltr" placeholder="ס״מ"></div><button class="btn" data-a="cdaddg" style="align-self:flex-end">שמירה</button></div></section>
   <section class="card"><h2>תזכורות מעקב</h2><div class="small muted">התראה ללקוח דרך מערכת ההתראות הקיימת.</div><div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn soft" data-a="cdremind" data-v="weigh_in">שקילה שבועית</button><button class="btn soft" data-a="cdremind" data-v="nutrition">תזונה יומית</button><button class="btn soft" data-a="cdremind" data-v="girth">היקפים דו-שבועי</button></div></section>
   <section class="card"><h2>צעדים <span class="muted small" style="font-weight:400">יעד 10,000</span></h2>${bars(d.steps||[],WDAY,{line:10000,color:v=>v>=10000?'var(--good)':'var(--accent)',name:'צעדים',f:v=>(v/1000).toFixed(1)+'K'})}
   <div class="tiles" style="margin:10px 0"><div class="tile"><b>${fmt(avgA(d.steps||[]))}</b><span>ממוצע צעדים</span></div><div class="tile"><b>${(avgA(d.steps||[])*.000704).toFixed(2)}</b><span>ק״מ ביום</span></div><div class="tile"><b>${Math.round(avgA(d.steps||[])/100)}%</b><span>מהיעד</span></div></div>
   <div class="trow hd" style="grid-template-columns:1fr 1fr 1fr 1fr;border:0"><span>תאריך</span><span style="text-align:center">צעדים</span><span style="text-align:center">סטטוס</span><span style="text-align:center">ק״מ</span></div>${(d.steps||[]).map((v,i)=>({v,i})).reverse().map(({v,i})=>{const s=st(v);return `<div class="trow" style="grid-template-columns:1fr 1fr 1fr 1fr"><span class="small">${WDATE[i]}/12</span><b class="num" style="text-align:center">${fmt(v)}</b><span class="pill ${s[0]}" style="justify-content:center">${s[1]}</span><span class="num" style="text-align:center">${(v*.000704).toFixed(2)}</span></div>`}).join('')}</section>
   <section class="card"><h2>צריכת מים <span class="muted small" style="font-weight:400">יעד 2.5 ליטר</span></h2>${bars(d.water||[],WDAY,{line:2.5,color:v=>v>=2.5?'var(--good)':'var(--accent)',name:'מים',f:v=>r1(v)})}</section>`}
-function photosCoach(c){return `<section class="card"><div class="row between"><h2 style="margin:0">תמונות התקדמות</h2><button class="btn sm" data-a="imgpick" data-v="cphoto">הוספת תמונה</button></div>${c.photos.length?`<div class="galg" style="margin-top:10px">${c.photos.map(p=>`<div class="gi"><img src="${p.u}" alt=""><span class="gd">${p.d}</span></div>`).join('')}</div>`:'<div class="muted small" style="margin-top:8px">הלקוח עדיין לא העלה תמונות.</div>'}</section>`}
+function photosCoach(c){const ph=c.photos||[];return `<section class="card"><div class="row between"><h2 style="margin:0">תמונות התקדמות</h2><button class="btn sm" data-a="imgpick" data-v="cphoto">הוספת תמונה</button></div>${ph.length?`<div class="galg" style="margin-top:10px">${ph.map(p=>`<div class="gi"><img src="${p.u}" alt=""><span class="gd">${p.d||''}</span></div>`).join('')}</div>`:'<div class="muted small" style="margin-top:8px">הלקוח עדיין לא העלה תמונות.</div>'}</section>`}
 function photosView(){const c=CL[0];return seg([['weight','משקל'],['steps','צעדים'],['water','מים'],['girth','היקפים'],['photos','תמונות']],S.sub.prog,'sub-prog')+`<section class="card"><div class="row between"><h2 style="margin:0">תמונות התקדמות</h2><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm soft" data-a="photocmp" ${c.photos.length<2?'disabled':''}>לפני / אחרי</button><button class="btn sm" data-a="imgpick" data-v="cphoto0">הוספת תמונה</button></div></div>${c.photos.length?`<div class="galg" style="margin-top:10px">${c.photos.map((p,i)=>`<button class="gi" data-a="photopick" data-v="${i}" type="button"><img src="${p.u}" alt="תמונת התקדמות"><span class="gd">${esc(p.d||'')}</span></button>`).join('')}</div>`:'<div class="muted small" style="margin-top:8px">אין תמונות עדיין. צלם תמונה כל כמה שבועות כדי לראות שינוי.</div>'}</section>`}
 function photoCmpSheet(){const c=CL[0],ph=c.photos||[];
   if(ph.length<2){toast('צריך לפחות שתי תמונות להשוואה');return}

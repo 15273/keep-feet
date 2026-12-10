@@ -53,6 +53,7 @@ type Seed = {
   prog: {
     weight: { vals: number[]; labs: string[] };
     steps: { vals: number[] };
+    water?: { vals: number[] };
     girth: { measures: Record<string, number[]>; labs: string[] };
   };
   templates: Array<{ code: string; name: string; exs: Array<[string, number, string, number]> }>;
@@ -72,6 +73,150 @@ function monthDates(count: number, end = new Date()): string[] {
     out.push(x.toISOString().slice(0, 10));
   }
   return out;
+}
+
+/** One weigh-in every `gapDays` days ending at `end` (Jerusalem calendar dates). */
+function spacedDates(count: number, gapDays = 3, end = new Date()): string[] {
+  const out: string[] = [];
+  const d = new Date(Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()));
+  for (let i = count - 1; i >= 0; i--) {
+    const x = new Date(d);
+    x.setUTCDate(d.getUTCDate() - i * gapDays);
+    out.push(x.toISOString().slice(0, 10));
+  }
+  return out;
+}
+
+function ymdOffset(daysBack: number, end = new Date()): string {
+  const d = new Date(Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()));
+  d.setUTCDate(d.getUTCDate() - daysBack);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Reset demo client food logs + body measurements to credible screenshot data:
+ * balanced ~2200 kcal days for the past week, weigh-ins every few days with body fat.
+ */
+async function seedDemoNutritionAndBody(
+  c: { query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }> },
+  clientId: string,
+  meals: Seed["meals"],
+  prog: Seed["prog"],
+) {
+  // Soft-delete prior demo/test noise so client+coach views stay consistent.
+  await c.query(
+    `UPDATE food_logs SET deleted_at = now()
+     WHERE client_id = $1 AND deleted_at IS NULL`,
+    [clientId],
+  );
+  await c.query(
+    `UPDATE measurements SET deleted_at = now()
+     WHERE client_id = $1 AND deleted_at IS NULL
+       AND mtype IN ('weight','girth','steps','water')`,
+    [clientId],
+  );
+
+  await c.query(
+    `UPDATE clients SET target_kcal=2200, target_protein=160, target_carbs=220, target_fat=70, height_cm=178
+     WHERE id=$1`,
+    [clientId],
+  );
+
+  // Build flat item list from menu (primary alternative when present).
+  const dayItems = meals.flatMap((m) =>
+    m.items.map((it) => {
+      const src = it.alts?.[0] ?? it;
+      const qtyMatch = /(\d+)\s*גרם/.exec(src.n);
+      return {
+        meal: m.n,
+        name: src.n,
+        qty: qtyMatch ? Number(qtyMatch[1]) : 100,
+        k: src.k,
+        p: src.p,
+        c: src.c,
+        f: src.f,
+      };
+    }),
+  );
+
+  // Slight day-to-day variation so the week chart is not a flat line.
+  const dayScale = [0.98, 1.02, 0.95, 1.05, 0.97, 1.01, 1.0];
+  for (let day = 6; day >= 0; day--) {
+    const on = ymdOffset(day);
+    const scale = dayScale[6 - day] ?? 1;
+    for (const it of dayItems) {
+      const k = Math.round(it.k * scale);
+      const p = Math.round(it.p * scale * 10) / 10;
+      const carb = Math.round(it.c * scale * 10) / 10;
+      const fat = Math.round(it.f * scale * 10) / 10;
+      await c.query(
+        `INSERT INTO food_logs (
+           client_id, logged_on, meal_name, name, qty_g, kcal, protein, carbs, fat,
+           fiber, sugar, sodium_mg, source, eaten
+         ) VALUES ($1,$2::date,$3,$4,$5,$6,$7,$8,$9,0,0,0,'menu',true)`,
+        [clientId, on, it.meal, it.name, it.qty, k, p, carb, fat],
+      );
+    }
+  }
+
+  // Weigh-ins every 3 days with gentle decline + body fat.
+  const weights = prog.weight.vals;
+  const wDates = spacedDates(weights.length, 3);
+  const bfStart = 20.2;
+  const bfEnd = 17.8;
+  for (let i = 0; i < weights.length; i++) {
+    const t = weights.length === 1 ? 1 : i / (weights.length - 1);
+    const bf = Math.round((bfStart + (bfEnd - bfStart) * t) * 10) / 10;
+    await c.query(
+      `INSERT INTO measurements (client_id, logged_on, mtype, value, unit, source, body_fat_pct)
+       VALUES ($1,$2::date,'weight',$3,'kg','manual',$4)`,
+      [clientId, wDates[i], weights[i], bf],
+    );
+  }
+
+  // Girths: spaced readings with gentle decline (avoid zigzag demo noise).
+  const girthSeries: Record<string, number[]> = {
+    טבור: [90.0, 89.2, 88.4, 87.6, 86.8, 86.2, 85.6],
+    ירך: [59.4, 59.1, 58.8, 58.5, 58.3, 58.1, 57.9],
+    זרוע: [34.0, 34.2, 34.3, 34.5, 34.6, 34.8, 35.0],
+    ...prog.girth.measures,
+  };
+  // Prefer smooth demo series for the three primary areas
+  girthSeries["טבור"] = [90.0, 89.2, 88.4, 87.6, 86.8, 86.2, 85.6];
+  girthSeries["ירך"] = [59.4, 59.1, 58.8, 58.5, 58.3, 58.1, 57.9];
+  girthSeries["זרוע"] = [34.0, 34.2, 34.3, 34.5, 34.6, 34.8, 35.0];
+  for (const [area, vals] of Object.entries(girthSeries)) {
+    if (!["טבור", "ירך", "זרוע"].includes(area)) continue;
+    const gDates = spacedDates(vals.length, 5);
+    for (let i = 0; i < vals.length; i++) {
+      await c.query(
+        `INSERT INTO measurements (client_id, logged_on, mtype, area, value, unit, source)
+         VALUES ($1,$2::date,'girth',$3,$4,'cm','manual')`,
+        [clientId, gDates[i], area, vals[i]],
+      );
+    }
+  }
+
+  // Steps + water last 7 days
+  for (let i = 0; i < prog.steps.vals.length; i++) {
+    const on = ymdOffset(prog.steps.vals.length - 1 - i);
+    await c.query(
+      `INSERT INTO measurements (client_id, logged_on, mtype, value, unit, source)
+       VALUES ($1,$2::date,'steps',$3,'steps','manual')`,
+      [clientId, on, prog.steps.vals[i]],
+    );
+  }
+  const waterVals = (prog as { water?: { vals: number[] } }).water?.vals ?? [
+    2.1, 1.8, 2.4, 1.5, 2.0, 2.6, 1.9,
+  ];
+  for (let i = 0; i < waterVals.length; i++) {
+    const on = ymdOffset(waterVals.length - 1 - i);
+    await c.query(
+      `INSERT INTO measurements (client_id, logged_on, mtype, value, unit, source)
+       VALUES ($1,$2::date,'water',$3,'L','manual')`,
+      [clientId, on, waterVals[i]],
+    );
+  }
 }
 
 async function seed() {
@@ -171,6 +316,21 @@ async function seed() {
       console.log(
         `seed already applied; exercise library upsert updated=${updated} inserted=${inserted}`,
       );
+      const { rows: demoClients } = await c.query(
+        `SELECT cl.id FROM clients cl
+         JOIN users u ON u.id = cl.user_id
+         WHERE u.email = 'client@avivfit.local' AND cl.deleted_at IS NULL
+         LIMIT 1`,
+      );
+      if (demoClients[0]?.id) {
+        await seedDemoNutritionAndBody(
+          c,
+          String(demoClients[0].id),
+          data.meals,
+          data.prog,
+        );
+        console.log("seed demo nutrition/body refreshed for client@avivfit.local");
+      }
       return;
     }
 
@@ -450,53 +610,7 @@ async function seed() {
           }
         }
 
-        // Recalculate live client targets from menu
-        const tot = data.meals
-          .flatMap((m) => m.items)
-          .reduce(
-            (s, i) => ({
-              k: s.k + (i.alts ? i.alts[0].k : i.k),
-              p: s.p + (i.alts ? i.alts[0].p : i.p),
-              c: s.c + (i.alts ? i.alts[0].c : i.c),
-              f: s.f + (i.alts ? i.alts[0].f : i.f),
-            }),
-            { k: 0, p: 0, c: 0, f: 0 },
-          );
-        await c.query(
-          `UPDATE clients SET target_kcal=$2, target_protein=$3, target_carbs=$4, target_fat=$5 WHERE id=$1`,
-          [clientId, Math.round(tot.k), Math.round(tot.p), Math.round(tot.c), Math.round(tot.f)],
-        );
-
-        // Weight history
-        const wDates = monthDates(data.prog.weight.vals.length);
-        for (let i = 0; i < data.prog.weight.vals.length; i++) {
-          await c.query(
-            `INSERT INTO measurements (client_id, logged_on, mtype, value, unit, source)
-             VALUES ($1,$2,'weight',$3,'kg','manual')`,
-            [clientId, wDates[i], data.prog.weight.vals[i]],
-          );
-        }
-        // Girths
-        for (const [area, vals] of Object.entries(data.prog.girth.measures)) {
-          const gDates = monthDates(vals.length);
-          for (let i = 0; i < vals.length; i++) {
-            await c.query(
-              `INSERT INTO measurements (client_id, logged_on, mtype, area, value, unit, source)
-               VALUES ($1,$2,'girth',$3,$4,'cm','manual')`,
-              [clientId, gDates[i], area, vals[i]],
-            );
-          }
-        }
-        // Steps last 7 days
-        for (let i = 0; i < data.prog.steps.vals.length; i++) {
-          const d = new Date();
-          d.setDate(d.getDate() - (data.prog.steps.vals.length - 1 - i));
-          await c.query(
-            `INSERT INTO measurements (client_id, logged_on, mtype, value, unit, source)
-             VALUES ($1,$2,'steps',$3,'steps','manual')`,
-            [clientId, d.toISOString().slice(0, 10), data.prog.steps.vals[i]],
-          );
-        }
+        await seedDemoNutritionAndBody(c, clientId, data.meals, data.prog);
       } else {
         // Minimal program + targets for other demo clients
         const t = data.templates[0];

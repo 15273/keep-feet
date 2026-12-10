@@ -3,7 +3,7 @@
  * Requires API (:3000) + web (:5173) running.
  */
 import { chromium } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
+import { mkdir, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,21 +12,28 @@ const WEB = process.env.PUBLIC_WEB_URL || "http://localhost:5173";
 const outDir = "/opt/cursor/artifacts";
 
 async function mintToken(email) {
-  const req = await fetch(`${API}/auth/request-otp`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email }),
-  });
-  const j = await req.json();
-  if (!j.devCode) throw new Error(`no devCode for ${email}: ${JSON.stringify(j)}`);
-  const ver = await fetch(`${API}/auth/verify-otp`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, code: j.devCode }),
-  });
-  const v = await ver.json();
-  if (!v.token) throw new Error(`verify failed: ${JSON.stringify(v)}`);
-  return v.token;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const req = await fetch(`${API}/auth/request-otp`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    const j = await req.json();
+    if (req.status === 429) {
+      await new Promise((r) => setTimeout(r, 2500 * (attempt + 1)));
+      continue;
+    }
+    if (!j.devCode) throw new Error(`no devCode for ${email}: ${JSON.stringify(j)}`);
+    const ver = await fetch(`${API}/auth/verify-otp`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, code: j.devCode }),
+    });
+    const v = await ver.json();
+    if (!v.token) throw new Error(`verify failed: ${JSON.stringify(v)}`);
+    return v.token;
+  }
+  throw new Error(`OTP rate-limited for ${email}`);
 }
 
 async function login(page, email) {
@@ -40,7 +47,8 @@ async function login(page, email) {
 async function shot(page, name) {
   const path = join(outDir, name);
   await page.screenshot({ path, fullPage: false });
-  console.log("saved", path);
+  const s = await stat(path);
+  console.log("saved", path, "bytes", s.size);
 }
 
 async function withViewport(browser, size, fn) {
@@ -69,13 +77,17 @@ for (const size of [
   await withViewport(browser, size, async (page) => {
     await login(page, "client@avivfit.local");
     await page.locator('#nav [data-a="tab"][data-v="nut"]').click();
-    await page.waitForTimeout(800);
-    await page.locator('[data-a="nutperiod"][data-v="week"]').click().catch(() => undefined);
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(900);
+    await page.locator('[data-a="nutperiod"][data-v="week"]').click();
+    await page.waitForTimeout(900);
+    await page.locator("#nut-report").waitFor({ state: "visible", timeout: 15_000 });
     await shot(page, `client-nutrition-report-${label}.png`);
 
     await page.locator('#nav [data-a="tab"][data-v="prog"]').click();
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(900);
+    await page.locator('[data-a="sub-prog"][data-v="weight"]').click().catch(() => undefined);
+    await page.waitForTimeout(500);
+    await page.locator("svg.chart").first().waitFor({ state: "visible", timeout: 15_000 });
     await shot(page, `client-body-charts-${label}.png`);
 
     const add = page.locator("#newval");
@@ -93,21 +105,32 @@ for (const size of [
     await page.waitForTimeout(700);
     const row = page.locator("[data-a='cdopen']").filter({ hasText: /נועם/i }).first();
     await row.click({ timeout: 15_000 });
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(1200);
+
     const nut = page.locator('[data-a="cdtab"][data-v="nut"]').first();
-    if (await nut.isVisible().catch(() => false)) {
-      await nut.click();
-      await page.waitForTimeout(900);
-      await page.locator('[data-a="cdnutperiod"][data-v="week"]').click().catch(() => undefined);
-      await page.waitForTimeout(500);
-      await shot(page, `coach-client-nutrition-report-${label}.png`);
-    }
+    await nut.click();
+    await page.waitForTimeout(900);
+    await page.locator('[data-a="cdnutperiod"][data-v="week"]').click().catch(() => undefined);
+    await page.waitForTimeout(700);
+    await page.locator("#coach-nut-report").waitFor({ state: "visible", timeout: 15_000 });
+    await shot(page, `coach-client-nutrition-report-${label}.png`);
+
+    // Measurements tab — wait for מדדים-specific content (not nutrition report)
     const body = page.locator('[data-a="cdtab"][data-v="body"]').first();
-    if (await body.isVisible().catch(() => false)) {
+    await body.click();
+    await page.waitForTimeout(500);
+    await page.locator(".coach-body-tiles, h2:has-text('שקילות')").first().waitFor({
+      state: "visible",
+      timeout: 15_000,
+    });
+    // Ensure nutrition report is gone from the view
+    const nutStill = await page.locator("#coach-nut-report").isVisible().catch(() => false);
+    if (nutStill) {
       await body.click();
-      await page.waitForTimeout(700);
-      await shot(page, `coach-client-body-${label}.png`);
+      await page.waitForTimeout(800);
+      await page.locator("h2:has-text('שקילות')").first().waitFor({ state: "visible", timeout: 10_000 });
     }
+    await shot(page, `coach-client-body-${label}.png`);
   });
 }
 

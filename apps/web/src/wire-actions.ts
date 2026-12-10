@@ -401,6 +401,10 @@ export function wireExtendedActions(A: Avivfit) {
           }
         }
 
+        if (a === "cdnutperiod" || a === "nutperiod") {
+          setTimeout(() => refreshNutritionReport(A), 0);
+        }
+
         if (role === "coach" || role === "admin") {
           if (a === "savenc") {
             setTimeout(() => createClientFromSheet(A), 0);
@@ -422,9 +426,6 @@ export function wireExtendedActions(A: Avivfit) {
           }
           if (a === "cdremind" && v) {
             setTimeout(() => saveCoachReminder(A, v), 0);
-          }
-          if (a === "cdnutperiod" || a === "nutperiod") {
-            setTimeout(() => refreshNutritionReport(A), 0);
           }
           if (a === "nutcsv") {
             e.preventDefault();
@@ -649,18 +650,25 @@ async function hydrateClientDetail(A: Avivfit, id: string) {
       if (prog.heightCm) c.height = prog.heightCm;
       if (prog.weight?.length) {
         c.wt = prog.weight.map((w) => Number(w.value));
-        c.wl = prog.weight.map((w) => String(w.logged_on).slice(5));
+        c.wl = prog.weight.map((w) => String(w.logged_on).slice(0, 10));
         c.bfVals = prog.weight
-          .map((w) => (w.bodyFatPct != null ? Number(w.bodyFatPct) : null))
-          .filter((x): x is number => x != null);
+          .filter((w) => w.bodyFatPct != null && Number(w.bodyFatPct) > 0)
+          .map((w) => Number(w.bodyFatPct));
+        c.bfLabs = prog.weight
+          .filter((w) => w.bodyFatPct != null && Number(w.bodyFatPct) > 0)
+          .map((w) => String(w.logged_on).slice(0, 10));
       }
       if (prog.girths?.length) {
         const g: Record<string, number[]> = {};
+        const gl: Record<string, string[]> = {};
         for (const row of prog.girths) {
           g[row.area] = g[row.area] || [];
+          gl[row.area] = gl[row.area] || [];
           g[row.area].push(Number(row.value));
+          gl[row.area].push(String(row.logged_on).slice(0, 10));
         }
         c.girth = g;
+        c.girthLabs = gl;
       }
     } catch {
       /* optional */

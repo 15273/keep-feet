@@ -688,26 +688,9 @@ export async function clientRoutes(app: FastifyInstance) {
       );
       const heightCm = cl[0]?.height_cm != null ? Number(cl[0].height_cm) : null;
 
-      const { rows: weight } = await c.query(
-        `SELECT id, logged_on, value, body_fat_pct FROM measurements
-         WHERE client_id=$1 AND mtype='weight' AND deleted_at IS NULL ORDER BY logged_on`,
-        [clientId],
-      );
-      const { rows: girths } = await c.query(
-        `SELECT id, logged_on, area, value FROM measurements
-         WHERE client_id=$1 AND mtype='girth' AND deleted_at IS NULL ORDER BY logged_on`,
-        [clientId],
-      );
-      const { rows: steps } = await c.query(
-        `SELECT id, logged_on, value FROM measurements
-         WHERE client_id=$1 AND mtype='steps' AND deleted_at IS NULL ORDER BY logged_on`,
-        [clientId],
-      );
-      const { rows: water } = await c.query(
-        `SELECT id, logged_on, value FROM measurements
-         WHERE client_id=$1 AND mtype='water' AND deleted_at IS NULL ORDER BY logged_on`,
-        [clientId],
-      );
+      // Prefer shared aggregator (latest per day) from tracking routes.
+      const { progressPayload } = await import("./tracking.js");
+      const base = await progressPayload(c, clientId, heightCm);
       const { rows: photos } = await c.query(
         `SELECT id, taken_on, angle, storage_key FROM progress_photos
          WHERE client_id=$1 AND deleted_at IS NULL ORDER BY taken_on DESC`,
@@ -732,54 +715,10 @@ export async function clientRoutes(app: FastifyInstance) {
         [clientId],
       );
 
-      const weightSeries = weight.map((w) => ({
-        id: w.id,
-        logged_on: formatDateInJerusalem(w.logged_on),
-        value: Number(w.value),
-        bodyFatPct: w.body_fat_pct != null ? Number(w.body_fat_pct) : null,
-        bmi: bmiFromKgCm(Number(w.value), heightCm),
-      }));
-      const girthsFmt = girths.map((g) => ({
-        ...g,
-        logged_on: formatDateInJerusalem(g.logged_on),
-      }));
-      const stepsFmt = steps.map((s) => ({
-        ...s,
-        logged_on: formatDateInJerusalem(s.logged_on),
-      }));
-      const waterFmt = water.map((w) => ({
-        ...w,
-        logged_on: formatDateInJerusalem(w.logged_on),
-      }));
-      const first = weightSeries[0];
-      const last = weightSeries.at(-1);
-      const deltas = {
-        weightFromStart:
-          first && last ? Math.round((last.value - first.value) * 10) / 10 : null,
-        weightFromPrev:
-          weightSeries.length >= 2
-            ? Math.round(
-                (weightSeries[weightSeries.length - 1].value -
-                  weightSeries[weightSeries.length - 2].value) *
-                  10,
-              ) / 10
-            : null,
-        bodyFatFromStart:
-          first?.bodyFatPct != null && last?.bodyFatPct != null
-            ? Math.round((last.bodyFatPct - first.bodyFatPct) * 10) / 10
-            : null,
-      };
-
       return {
-        heightCm,
-        weight: weightSeries,
-        girths: girthsFmt,
-        steps: stepsFmt,
-        water: waterFmt,
+        ...base,
         photos: photosWithUrls,
         exerciseHistory: exHist,
-        deltas,
-        bmi: last?.bmi ?? null,
         girthAreas: ALL_GIRTH_AREAS,
       };
     });

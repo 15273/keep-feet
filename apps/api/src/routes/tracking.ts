@@ -781,51 +781,103 @@ export async function trackingCoachRoutes(app: FastifyInstance) {
   });
 }
 
+/** Keep the latest measurement per calendar day (and area for girths). */
+function latestPerDay<T extends { logged_on: string; area?: string | null }>(
+  rows: T[],
+): T[] {
+  const map = new Map<string, T>();
+  for (const row of rows) {
+    const day = String(row.logged_on).slice(0, 10);
+    const key = (row as { area?: string | null }).area != null
+      ? `${day}|${(row as { area?: string | null }).area}`
+      : day;
+    map.set(key, row); // rows are ordered ASC → last write wins
+  }
+  return [...map.values()].sort((a, b) => {
+    const d = String(a.logged_on).localeCompare(String(b.logged_on));
+    if (d !== 0) return d;
+    const aa = (a as { area?: string | null }).area;
+    const bb = (b as { area?: string | null }).area;
+    return String(aa ?? "").localeCompare(String(bb ?? ""));
+  });
+}
+
 async function progressPayload(
   c: { query: Function },
   clientId: string,
   heightCm: number | null,
 ) {
   const { rows: weight } = await c.query(
-    `SELECT id, logged_on, value, body_fat_pct FROM measurements
-     WHERE client_id=$1 AND mtype='weight' AND deleted_at IS NULL ORDER BY logged_on`,
+    `SELECT id, logged_on, value, body_fat_pct, created_at FROM measurements
+     WHERE client_id=$1 AND mtype='weight' AND deleted_at IS NULL
+     ORDER BY logged_on, created_at`,
     [clientId],
   );
   const { rows: girths } = await c.query(
-    `SELECT id, logged_on, area, value FROM measurements
-     WHERE client_id=$1 AND mtype='girth' AND deleted_at IS NULL ORDER BY logged_on`,
+    `SELECT id, logged_on, area, value, created_at FROM measurements
+     WHERE client_id=$1 AND mtype='girth' AND deleted_at IS NULL
+     ORDER BY logged_on, created_at`,
     [clientId],
   );
   const { rows: steps } = await c.query(
-    `SELECT id, logged_on, value FROM measurements
-     WHERE client_id=$1 AND mtype='steps' AND deleted_at IS NULL ORDER BY logged_on`,
+    `SELECT id, logged_on, value, created_at FROM measurements
+     WHERE client_id=$1 AND mtype='steps' AND deleted_at IS NULL
+     ORDER BY logged_on, created_at`,
     [clientId],
   );
   const { rows: water } = await c.query(
-    `SELECT id, logged_on, value FROM measurements
-     WHERE client_id=$1 AND mtype='water' AND deleted_at IS NULL ORDER BY logged_on`,
+    `SELECT id, logged_on, value, created_at FROM measurements
+     WHERE client_id=$1 AND mtype='water' AND deleted_at IS NULL
+     ORDER BY logged_on, created_at`,
     [clientId],
   );
 
-  const weightSeries = weight.map((w: Record<string, unknown>) => ({
-    id: w.id,
-    logged_on: formatDateInJerusalem(w.logged_on as string | Date),
-    value: Number(w.value),
-    bodyFatPct: w.body_fat_pct != null ? Number(w.body_fat_pct) : null,
-    bmi: bmiFromKgCm(Number(w.value), heightCm),
-  }));
-  const girthsFmt = girths.map((g: Record<string, unknown>) => ({
-    ...g,
-    logged_on: formatDateInJerusalem(g.logged_on as string | Date),
-  }));
-  const stepsFmt = steps.map((s: Record<string, unknown>) => ({
-    ...s,
-    logged_on: formatDateInJerusalem(s.logged_on as string | Date),
-  }));
-  const waterFmt = water.map((w: Record<string, unknown>) => ({
-    ...w,
-    logged_on: formatDateInJerusalem(w.logged_on as string | Date),
-  }));
+  type WeightPt = {
+    id: unknown;
+    logged_on: string;
+    value: number;
+    bodyFatPct: number | null;
+    bmi: number | null;
+  };
+  type GirthPt = {
+    id: unknown;
+    area: string;
+    value: number;
+    logged_on: string;
+  };
+  type SimplePt = { id: unknown; value: number; logged_on: string };
+
+  const weightSeries = latestPerDay<WeightPt>(
+    weight.map((w: Record<string, unknown>) => ({
+      id: w.id,
+      logged_on: formatDateInJerusalem(w.logged_on as string | Date),
+      value: Number(w.value),
+      bodyFatPct: w.body_fat_pct != null ? Number(w.body_fat_pct) : null,
+      bmi: bmiFromKgCm(Number(w.value), heightCm),
+    })),
+  );
+  const girthsFmt = latestPerDay<GirthPt>(
+    girths.map((g: Record<string, unknown>) => ({
+      id: g.id,
+      area: g.area as string,
+      value: Number(g.value),
+      logged_on: formatDateInJerusalem(g.logged_on as string | Date),
+    })),
+  );
+  const stepsFmt = latestPerDay<SimplePt>(
+    steps.map((s: Record<string, unknown>) => ({
+      id: s.id,
+      value: Number(s.value),
+      logged_on: formatDateInJerusalem(s.logged_on as string | Date),
+    })),
+  );
+  const waterFmt = latestPerDay<SimplePt>(
+    water.map((w: Record<string, unknown>) => ({
+      id: w.id,
+      value: Number(w.value),
+      logged_on: formatDateInJerusalem(w.logged_on as string | Date),
+    })),
+  );
 
   const first = weightSeries[0];
   const last = weightSeries.at(-1);
