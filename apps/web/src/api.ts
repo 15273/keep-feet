@@ -1,4 +1,4 @@
-const API_BASE = (import.meta as ImportMeta & { env: Record<string, string> }).env.VITE_API_URL || "/api";
+import { API_BASE } from "./api-base";
 
 export type SessionUser = {
   id: string;
@@ -17,6 +17,11 @@ export function setToken(t: string | null) {
   else localStorage.removeItem("avivfit_token");
 }
 
+/** Absolute remote API needs CORS credentials so optional AUTH_COOKIE sessions work from capacitor://. */
+function useCredentials(): RequestCredentials {
+  return /^https?:\/\//i.test(API_BASE) ? "include" : "same-origin";
+}
+
 export async function api<T = unknown>(
   path: string,
   opts: RequestInit & { json?: unknown } = {},
@@ -29,7 +34,12 @@ export async function api<T = unknown>(
     headers.set("Content-Type", "application/json");
     body = JSON.stringify(opts.json);
   }
-  const res = await fetch(`${API_BASE}${path}`, { ...opts, headers, body });
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...opts,
+    headers,
+    body,
+    credentials: opts.credentials ?? useCredentials(),
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error((data as { error?: string }).error || res.statusText);

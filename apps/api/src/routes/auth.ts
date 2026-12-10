@@ -153,11 +153,16 @@ export async function authRoutes(app: FastifyInstance) {
       });
 
       if (env.authCookie) {
+        // Capacitor WKWebView origin (capacitor://localhost) is cross-site vs HTTPS API —
+        // SameSite=None; Secure is required for the cookie to be stored/sent.
+        const origin = String(req.headers.origin ?? "");
+        const capacitorOrigin =
+          origin.startsWith("capacitor:") || origin.startsWith("ionic:");
         reply.setCookie(env.cookieName, token, {
           path: "/",
           httpOnly: true,
-          secure: env.isProd,
-          sameSite: "lax",
+          secure: env.isProd || capacitorOrigin,
+          sameSite: capacitorOrigin ? "none" : "lax",
           maxAge: 30 * 24 * 60 * 60,
         });
       }
