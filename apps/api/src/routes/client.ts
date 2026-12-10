@@ -567,16 +567,37 @@ export async function clientRoutes(app: FastifyInstance) {
   });
 
   app.get("/client/foods", async (req) => {
-    const q = z.object({ q: z.string().optional() }).parse(req.query);
+    const q = z
+      .object({ q: z.string().optional(), limit: z.coerce.number().int().min(1).max(100).optional() })
+      .parse(req.query);
+    const term = (q.q || "").trim();
+    const limit = q.limit ?? 50;
     return withRls(req.auth!, async (c) => {
+      // Fast Hebrew search: prefix (text_pattern_ops) + trigram similarity when q present.
       const { rows } = await c.query(
-        `SELECT id, name, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, unit_name, unit_grams, owner_type
+        `SELECT id, name, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g,
+                fiber_per_100g, sugar_per_100g, sodium_mg_per_100g,
+                unit_name, unit_grams, servings, source, owner_type, english_name
          FROM foods
          WHERE deleted_at IS NULL
-           AND ($1::text IS NULL OR name ILIKE '%' || $1 || '%')
-         ORDER BY name
-         LIMIT 50`,
-        [q.q ?? null],
+           AND owner_type IN ('central','client','coach')
+           AND (
+             $1::text IS NULL OR $1 = ''
+             OR name ILIKE $1 || '%'
+             OR name % $1
+             OR name ILIKE '%' || $1 || '%'
+             OR COALESCE(english_name,'') ILIKE '%' || $1 || '%'
+           )
+         ORDER BY
+           CASE
+             WHEN $1::text IS NULL OR $1 = '' THEN 0
+             WHEN name ILIKE $1 || '%' THEN 0
+             ELSE 1
+           END,
+           CASE WHEN $1::text IS NULL OR $1 = '' THEN 0 ELSE similarity(name, $1) END DESC,
+           name
+         LIMIT $2`,
+        [term || null, limit],
       );
       return { foods: rows };
     });

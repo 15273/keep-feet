@@ -203,7 +203,7 @@ requestAnimationFrame(animFrame);
 /* ---------- libraries (sample data) ---------- */
 /* ---------- libraries (sample data) ---------- */
 const MUSCLES=['חזה','גב','כתפיים','יד קדמית','יד אחורית','רגליים','ישבן','שוקיים','בטן'];
-const EQUIP=['מוט','משקולות','כבל','מכונה','משקל גוף'];
+const EQUIP=['מוט','משקולות','כבל','מכונה','משקל גוף','קטלבל','גומיות'];
 const ANIMS={bench:'לחיצה בשכיבה',incline:'לחיצה בשיפוע',chestfly:'מעבר פרפר בשכיבה',cablefly:'קרוס אובר בכבל',pushup:'שכיבות סמיכה',dips:'מקבילים',pushdown:'פשיטה בכבל',ovext:'פשיטה מעל הראש',skull:'פשיטה בשכיבה',row:'חתירה בכיפוף',seatedrow:'חתירה בכבל בישיבה',pulldown:'משיכה עליונה',pullup:'מתח',deadlift:'דדליפט',curl:'כפיפת מרפקים',squat:'סקוואט',goblet:'סקוואט גובלט',lunge:'לאנג׳ / בולגרי',rdl:'דדליפט רומני',hipthrust:'הרמת אגן',legpress:'מכבש רגליים',legext:'פשיטת ברכיים',legcurl:'כפיפת ברכיים',calf:'הרמת עקבים',ohp:'לחיצת כתפיים',fraise:'הרמה קדמית',latraise:'הרמה צידית',facepull:'משיכה לפנים',shrug:'שראגס',crunch:'כפיפות בטן',plank:'פלאנק',legraise:'הרמת רגליים בתלייה'};
 const LIB={ex:[
  {id:'e1',n:'לחיצת חזה בשכיבה עם מוט',en:'Barbell Bench Press',m:'חזה',eq:'מוט',an:'bench',w:100,sets:5,reps:'8-12',rest:90,hist:[100,100,100,105,99,104,105,112,92,84,86,100],how:['שכב על הספסל כשהעיניים מתחת למוט.','אחוז במוט ברוחב מעט רחב מהכתפיים.','משוך את השכמות לאחור ושקע אותן לתוך הספסל.','הורד את המוט באיטיות עד מגע קל בחלק התחתון של החזה.','דחוף למעלה עד יישור מלא של המרפקים.','נשוף בזמן הדחיפה.']},
@@ -292,7 +292,7 @@ const S={
   booked:new Set(['9-17:00']),waitlist:new Set(),invoices:[{d:'08/12/2026',t:'מנוי דו-שבועי, 3 חודשים',p:1600}],
   health:{done:false,a:{}},
   program:LIB.tpl.map((t,i)=>makeInst(t,['היום · ג׳ 8/12','ה׳ 10/12','ו׳ 11/12','א׳ 13/12'][i])),
-  run:null,justDone:null,flash:null,restLeft:0,detail:null,q:'',mf:'הכל',te:null,
+  run:null,justDone:null,flash:null,restLeft:0,detail:null,q:'',mf:'הכל',ef:'הכל',te:null,
   notifs:[],cd:null,cq:'',cf:'הכל',ps:null,pr:null,sl:null,att:{},orders:[],excNotified:false,sold:{p1:14,p2:9,p3:21,p4:6}
 };
 const wk=id=>S.program.find(w=>w.id===id);
@@ -576,14 +576,16 @@ function progView(){
 
 /* ---------- coach screens ---------- */
 function libListHTML(){
-  const q=S.q.trim(),L=LIB.ex.filter(x=>(S.mf==='הכל'||x.m===S.mf)&&(!q||x.n.includes(q)||x.en.toLowerCase().includes(q.toLowerCase())));
-  if(!L.length)return '<div class="card muted" style="text-align:center">לא נמצאו תרגילים</div>';
+  const q=S.q.trim(),eq=S.ef||'הכל',L=LIB.ex.filter(x=>(S.mf==='הכל'||x.m===S.mf)&&(eq==='הכל'||x.eq===eq)&&(!q||x.n.includes(q)||(x.en||'').toLowerCase().includes(q.toLowerCase())));
+  if(!L.length)return '<div class="card muted" style="text-align:center">לא נמצאו תרגילים. נסו לשנות סינון שריר / ציוד או את מילת החיפוש.</div>';
   return L.map(x=>`<div class="card libitem ex-card"><button class="thumb" style="width:84px" data-a="exdetail" data-v="${x.id}" aria-label="${esc(x.n)}">${anim(x.an,'',x.n,x.id)}</button><div style="min-width:0"><div style="font-weight:700">${esc(x.n)}</div><div class="small muted">${esc(x.m)} · ${esc(x.eq)} · <span class="num">${x.sets}×${x.reps}</span></div></div><button class="btn sm soft" data-a="editex" data-v="${x.id}">עריכה</button></div>`).join('');
 }
 function libView(){
-  return `<div class="row between"><div><h2 style="margin:0;font-size:18px">מאגר תרגילים</h2><div class="small muted">${LIB.ex.length} תרגילים</div></div><button class="btn" data-a="newex">תרגיל חדש</button></div>
-  <input id="q" class="search" placeholder="חיפוש תרגיל" value="${esc(S.q)}" aria-label="חיפוש תרגיל">
-  <div class="chips">${['הכל',...MUSCLES].map(m=>`<button class="chip" data-a="mf" data-v="${m}" aria-pressed="${S.mf===m}">${m}</button>`).join('')}</div>
+  if(S.ef==null)S.ef='הכל';
+  return `<div class="row between"><div><h2 style="margin:0;font-size:18px">מאגר תרגילים</h2><div class="small muted">${LIB.ex.length} תרגילים · סינון לפי שריר וציוד</div></div><button class="btn" data-a="newex">תרגיל חדש</button></div>
+  <input id="q" class="search" placeholder="חיפוש תרגיל (עברית / אנגלית)" value="${esc(S.q)}" aria-label="חיפוש תרגיל">
+  <div class="chips" aria-label="סינון שריר">${['הכל',...MUSCLES].map(m=>`<button class="chip" data-a="mf" data-v="${m}" aria-pressed="${S.mf===m}">${m}</button>`).join('')}</div>
+  <div class="chips" aria-label="סינון ציוד" style="margin-top:6px">${['הכל',...EQUIP].map(m=>`<button class="chip" data-a="ef" data-v="${m}" aria-pressed="${S.ef===m}">${m}</button>`).join('')}</div>
   <div id="liblist" class="cg">${libListHTML()}</div>`;
 }
 function tplView(){
@@ -855,6 +857,7 @@ document.addEventListener('click',e=>{
   else if(a==='addval'){const raw=$('#newval').value,x=parseFloat(raw.replace(',','.'));if(raw===''||!(x>=0)){toast('הזן ערך מספרי');return}const P=PROG[S.sub.prog],arr=S.sub.prog==='girth'?P.measures[P.cur]:P.vals;arr.push(x);P.labs.push('היום');notify('weight',`עדכן ${P.label}${S.sub.prog==='girth'?' '+P.cur:''}: ${x} ${P.unit}`);render(true);toast('העדכון נשמר');}
   /* coach: exercises */
   else if(a==='mf'){S.mf=v;render(true);}
+  else if(a==='ef'){S.ef=v;render(true);}
   else if(a==='newex'){exSheet(null);}
   else if(a==='editex'){exSheet(EXO(v));}
   else if(a==='saveex'){
@@ -988,8 +991,8 @@ function mediaView(){const m=S.media;
   return `<div class="note">בהדגמה התמונות נשמרות רק עד סגירת הדף. בגרסה האמיתית הן יישמרו בשרת.</div>
   <section class="card"><h2>תמונת רקע לדף הבית</h2>${m.home?imgTag(m.home):'<div class="muted small">לא נבחרה תמונה. מוצג רקע ברירת מחדל.</div>'}<div class="row" style="margin-top:10px"><button class="btn" data-a="imgpick" data-v="home">${m.home?'החלפת תמונה':'העלאת תמונה'}</button>${m.home?'<button class="btn danger" data-a="imgdel" data-v="home">הסרה</button>':''}</div></section>
   <section class="card"><h2>גלריה</h2>${m.gallery.length?`<div class="galg">${m.gallery.map((u,i)=>`<div class="gi"><img src="${u}" alt=""><button class="mini" data-a="imgdel" data-v="gal:${i}" aria-label="הסרת תמונה">${svgI('x').replace('<svg','<svg style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.4"')}</button></div>`).join('')}</div>`:'<div class="muted small">אין תמונות בגלריה</div>'}<button class="btn" style="margin-top:10px" data-a="imgpick" data-v="gal">הוספת תמונה לגלריה</button></section>`+
-  `<section class="card"><h2>מיתוג והרשאות</h2><div class="small muted">העלאת לוגו / תמונת גיבור והרשאות מאמנים (אדמין).</div><div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn soft" data-a="brandup">העלאת מיתוג</button><button class="btn soft" data-a="permsui">הרשאות מאמנים</button></div></section>
-  <div class="note">תמונה לכל סוג מנוי ולכל מוצר מוגדרת בעריכת המנוי או המוצר.</div>`}
+  `<section class="card"><h2>מיתוג והרשאות (אדמין)</h2><div class="small muted">M26 לוגו / ספלאש / גלריה · M27 הרשאות מאמנים · M28 ייצוא ומחיקה ממסך הלקוח.</div><div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn soft" data-a="brandingui">ניהול מיתוג</button><button class="btn soft" data-a="brandup" data-v="logo">העלאת לוגו</button><button class="btn soft" data-a="brandup" data-v="splash">העלאת ספלאש</button><button class="btn soft" data-a="brandup" data-v="gallery">הוספה לגלריה</button><button class="btn soft" data-a="permsui">הרשאות מאמנים</button></div></section>
+  <div class="note">תמונה לכל סוג מנוי ולכל מוצר מוגדרת בעריכת המנוי או המוצר. ייצוא CSV לכל הלקוחות זמין במסך הלקוחות; ייצוא מלא ומחיקה — בכרטיס הלקוח.</div>`}
 const imgField=(k,u)=>`<div class="field"><label>תמונה</label>${imgTag(u)}<div class="row"><button class="btn sm soft" data-a="imgpick" data-v="${k}">${u?'החלפת תמונה':'העלאת תמונה'}</button>${u?`<button class="btn sm danger" data-a="imgdel" data-v="${k}">הסרה</button>`:''}</div></div>`;
 function planSheet(){const p=S.ps,card=p.kind==='card';
   sheet(`<h3>${p.id?'עריכת מנוי':'מנוי חדש'}</h3>
@@ -1037,7 +1040,7 @@ function ncSheet(){const n=S.nc;
 function cdInvited(c){
   return `<div class="layer"><div class="lh"><button class="back" data-a="cdclose" aria-label="חזרה">${svgI('back')}</button><span class="av">${ini(c.n)}</span><h2>${esc(c.n)}</h2></div><div class="lb cdwrap">
   <section class="card"><div class="row between"><h2 style="margin:0">ממתין להצטרפות</h2><span class="pill warn">הוזמן</span></div><div class="small muted" style="margin:8px 0">מייל: <span dir="ltr">${esc(c.email||'—')}</span> · טלפון: <span dir="ltr">${esc(c.phone||'—')}</span><br>קוד הצטרפות: <b class="num">${c.code}</b></div>
-  <div class="row" style="flex-wrap:wrap"><button class="btn" data-a="invsend" data-v="${c.id}">שליחת הזמנה</button><button class="btn ghost" data-a="joindemo" data-v="${c.id}">פתיחת מסך ההצטרפות (הדגמה)</button><button class="btn danger" data-a="delclient" data-v="${c.id}">מחיקת לקוח</button></div></section></div></div>`}
+  <div class="row" style="flex-wrap:wrap"><button class="btn" data-a="invsend" data-v="${c.id}">שליחת הזמנה</button><button class="btn ghost" data-a="joindemo" data-v="${c.id}">פתיחת מסך ההצטרפות (הדגמה)</button><button class="btn soft" data-a="exportclient" data-v="${c.id}">ייצוא נתוני לקוח</button><button class="btn danger" data-a="delclient" data-v="${c.id}">מחיקת לקוח וכל הנתונים</button></div></section></div></div>`}
 
 /* weekly summary */
 function summaryText(c){const s=cstat(c),d=s.d,tk=d.target.k,w=d.wt,chg=w.at(-1)-w[0];
@@ -1185,7 +1188,10 @@ document.addEventListener('click',e=>{
     CL.push({id,n:n.n.trim(),email:em,phone:(n.phone||'').trim(),planId:n.planId,until:'',invited:true,code:randCode(),entries:null,frozen:false,target:{k:0,p:0,c:0,f:0},kcal:z,steps:z,work:{done:0,plan:0},wt:[],wl:[],girth:{'טבור':[0]},water:z,notes:'',inv:[],photos:[],menu:null,height:170,mult:1});
     S.nc=null;closeSheet();render(true);inviteSheet(id)}
   else if(a==='invsend'){inviteSheet(v)}
-  else if(a==='delclient'){CL.splice(CL.findIndex(x=>x.id===v),1);S.cd=null;toast('הלקוח נמחק');render(true)}
+  else if(a==='delclient'){/* API-wired path in main.ts handles admin delete+confirm; demo fallback only without session */
+    if(window.__API_MAP__?.user){return}
+    if(!confirm('למחוק את הלקוח ואת כל הנתונים?'))return;
+    CL.splice(CL.findIndex(x=>x.id===v),1);S.cd=null;toast('הלקוח נמחק');render(true)}
   else if(a==='joindemo'){const c=CL.find(x=>x.id===v);closeSheet();S.role='client';S.tab='home';S.cd=null;S.join={code:c.code,email:c.email||''};render()}
   else if(a==='joinok'){const j=S.join;j.err='';
     if(!/^\S+@\S+\.\S+$/.test(j.email||''))j.err='כתובת המייל לא תקינה';else if((j.pw||'').length<6)j.err='הסיסמה צריכה להכיל לפחות 6 תווים';else if(j.pw!==j.pw2)j.err='הסיסמאות לא זהות';else if(!j.ok)j.err='יש לאשר את תנאי השימוש';

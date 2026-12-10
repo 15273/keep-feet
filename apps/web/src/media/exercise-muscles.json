@@ -4,8 +4,8 @@
       "chest"
     ],
     "secondary": [
-      "triceps",
-      "front-deltoids"
+      "front-deltoids",
+      "triceps"
     ],
     "anim": "bench"
   },
@@ -14,8 +14,8 @@
       "chest"
     ],
     "secondary": [
-      "triceps",
-      "front-deltoids"
+      "front-deltoids",
+      "triceps"
     ],
     "anim": "incline"
   },
@@ -39,7 +39,8 @@
     ],
     "secondary": [
       "biceps",
-      "lower-back"
+      "lower-back",
+      "back-deltoids"
     ],
     "anim": "row"
   },
@@ -48,7 +49,9 @@
       "upper-back"
     ],
     "secondary": [
-      "biceps"
+      "biceps",
+      "forearm",
+      "upper-back"
     ],
     "anim": "pulldown"
   },
@@ -72,20 +75,22 @@
   },
   "e9": {
     "primary": [
-      "quadriceps",
-      "gluteal"
+      "gluteal",
+      "quadriceps"
     ],
     "secondary": [
-      "hamstring"
+      "adductor",
+      "lower-back"
     ],
     "anim": "squat"
   },
   "e10": {
     "primary": [
-      "hamstring",
-      "gluteal"
+      "gluteal",
+      "hamstring"
     ],
     "secondary": [
+      "forearm",
       "lower-back"
     ],
     "anim": "rdl"
@@ -95,6 +100,7 @@
       "front-deltoids"
     ],
     "secondary": [
+      "trapezius",
       "triceps"
     ],
     "anim": "ohp"
@@ -103,7 +109,9 @@
     "primary": [
       "front-deltoids"
     ],
-    "secondary": [],
+    "secondary": [
+      "chest"
+    ],
     "anim": "fraise"
   },
   "e13": {
@@ -111,8 +119,8 @@
       "chest"
     ],
     "secondary": [
-      "triceps",
-      "front-deltoids"
+      "front-deltoids",
+      "triceps"
     ],
     "anim": "incline"
   },
@@ -121,6 +129,7 @@
       "chest"
     ],
     "secondary": [
+      "front-deltoids",
       "triceps"
     ],
     "anim": "bench"
@@ -148,18 +157,18 @@
       "chest"
     ],
     "secondary": [
-      "triceps",
-      "front-deltoids"
+      "front-deltoids",
+      "triceps"
     ],
     "anim": "pushup"
   },
   "e18": {
     "primary": [
-      "chest",
-      "triceps"
+      "chest"
     ],
     "secondary": [
-      "front-deltoids"
+      "front-deltoids",
+      "triceps"
     ],
     "anim": "dips"
   },
@@ -168,8 +177,8 @@
       "chest"
     ],
     "secondary": [
-      "triceps",
-      "front-deltoids"
+      "front-deltoids",
+      "triceps"
     ],
     "anim": "bench"
   },
@@ -178,7 +187,9 @@
       "upper-back"
     ],
     "secondary": [
-      "biceps"
+      "biceps",
+      "forearm",
+      "upper-back"
     ],
     "anim": "pullup"
   },
@@ -187,7 +198,10 @@
       "upper-back"
     ],
     "secondary": [
-      "biceps"
+      "biceps",
+      "forearm",
+      "lower-back",
+      "back-deltoids"
     ],
     "anim": "row"
   },
@@ -197,17 +211,18 @@
     ],
     "secondary": [
       "biceps",
-      "lower-back"
+      "back-deltoids"
     ],
     "anim": "seatedrow"
   },
   "e22": {
     "primary": [
-      "lower-back",
       "gluteal",
       "hamstring"
     ],
     "secondary": [
+      "forearm",
+      "lower-back",
       "quadriceps",
       "trapezius"
     ],
@@ -218,7 +233,9 @@
       "upper-back"
     ],
     "secondary": [
-      "biceps"
+      "biceps",
+      "forearm",
+      "upper-back"
     ],
     "anim": "pulldown"
   },
@@ -227,6 +244,7 @@
       "front-deltoids"
     ],
     "secondary": [
+      "trapezius",
       "triceps"
     ],
     "anim": "ohp"
@@ -235,31 +253,38 @@
     "primary": [
       "front-deltoids"
     ],
-    "secondary": [],
+    "secondary": [
+      "front-deltoids",
+      "trapezius"
+    ],
     "anim": "latraise"
   },
   "e26": {
     "primary": [
       "back-deltoids",
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
       "trapezius"
     ],
-    "secondary": [],
     "anim": "facepull"
   },
   "e27": {
     "primary": [
       "trapezius"
     ],
-    "secondary": [],
+    "secondary": [
+      "forearm"
+    ],
     "anim": "shrug"
   },
   "e28": {
     "primary": [
-      "biceps"
-    ],
-    "secondary": [
+      "biceps",
       "forearm"
     ],
+    "secondary": [],
     "anim": "curl"
   },
   "e29": {
@@ -289,8 +314,8 @@
   },
   "e32": {
     "primary": [
-      "triceps",
-      "chest"
+      "chest",
+      "triceps"
     ],
     "secondary": [
       "front-deltoids"
@@ -299,30 +324,32 @@
   },
   "e33": {
     "primary": [
-      "quadriceps",
-      "gluteal"
+      "gluteal",
+      "quadriceps"
     ],
     "secondary": [
+      "adductor",
       "hamstring"
     ],
     "anim": "lunge"
   },
   "e34": {
     "primary": [
-      "quadriceps",
-      "gluteal"
+      "gluteal",
+      "quadriceps"
     ],
     "secondary": [
-      "hamstring"
+      "adductor"
     ],
     "anim": "goblet"
   },
   "e35": {
     "primary": [
+      "gluteal",
       "quadriceps"
     ],
     "secondary": [
-      "gluteal",
+      "adductor",
       "hamstring"
     ],
     "anim": "legpress"
@@ -338,35 +365,40 @@
     "primary": [
       "hamstring"
     ],
-    "secondary": [],
+    "secondary": [
+      "calves"
+    ],
     "anim": "legcurl"
   },
   "e38": {
     "primary": [
-      "quadriceps",
-      "gluteal"
+      "gluteal",
+      "quadriceps"
     ],
     "secondary": [
-      "hamstring"
+      "adductor",
+      "upper-back"
     ],
     "anim": "squat"
   },
   "e39": {
     "primary": [
-      "quadriceps",
-      "gluteal"
+      "gluteal",
+      "quadriceps"
     ],
     "secondary": [
+      "adductor",
       "hamstring"
     ],
     "anim": "lunge"
   },
   "e46": {
     "primary": [
-      "hamstring",
-      "gluteal"
+      "gluteal",
+      "hamstring"
     ],
     "secondary": [
+      "forearm",
       "lower-back"
     ],
     "anim": "rdl"
@@ -398,22 +430,2708 @@
     "primary": [
       "abs"
     ],
-    "secondary": [],
+    "secondary": [
+      "obliques"
+    ],
     "anim": "crunch"
   },
   "e44": {
     "primary": [
-      "abs",
+      "abs"
+    ],
+    "secondary": [
+      "gluteal",
       "obliques"
     ],
-    "secondary": [],
     "anim": "plank"
   },
   "e45": {
     "primary": [
       "abs"
     ],
-    "secondary": [],
+    "secondary": [
+      "quadriceps"
+    ],
     "anim": "legraise"
+  },
+  "e48": {
+    "primary": [
+      "front-deltoids",
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "hamstring",
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "barbell-clean-and-press"
+  },
+  "e49": {
+    "primary": [
+      "gluteal",
+      "quadriceps",
+      "trapezius"
+    ],
+    "secondary": [
+      "forearm",
+      "hamstring",
+      "lower-back"
+    ],
+    "anim": "barbell-clean-pull"
+  },
+  "e50": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "barbell-decline-bench-press"
+  },
+  "e51": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "barbell-decline-reverse-grip-bench-press"
+  },
+  "e52": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "barbell-decline-wide-grip-bench-press"
+  },
+  "e53": {
+    "primary": [
+      "chest",
+      "triceps"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "barbell-incline-close-grip-bench-press"
+  },
+  "e54": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "barbell-incline-reverse-grip-bench-press"
+  },
+  "e55": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "lower-back"
+    ],
+    "anim": "barbell-narrow-stance-squat"
+  },
+  "e56": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "barbell-pause-bench-press"
+  },
+  "e57": {
+    "primary": [
+      "chest",
+      "upper-back"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "barbell-pullover-to-press"
+  },
+  "e58": {
+    "primary": [
+      "front-deltoids",
+      "quadriceps"
+    ],
+    "secondary": [
+      "gluteal",
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "barbell-push-press"
+  },
+  "e59": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "barbell-reverse-grip-bench-press"
+  },
+  "e60": {
+    "primary": [
+      "chest",
+      "triceps"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "barbell-reverse-grip-close-grip-bench-press"
+  },
+  "e61": {
+    "primary": [
+      "gluteal",
+      "quadriceps",
+      "trapezius"
+    ],
+    "secondary": [
+      "forearm",
+      "hamstring",
+      "lower-back"
+    ],
+    "anim": "barbell-snatch-pull"
+  },
+  "e62": {
+    "primary": [
+      "gluteal",
+      "hamstring",
+      "upper-back"
+    ],
+    "secondary": [
+      "forearm",
+      "lower-back",
+      "quadriceps",
+      "trapezius"
+    ],
+    "anim": "barbell-snatch-grip-deadlift"
+  },
+  "e63": {
+    "primary": [
+      "gluteal",
+      "hamstring",
+      "trapezius"
+    ],
+    "secondary": [
+      "quadriceps",
+      "front-deltoids",
+      "upper-back"
+    ],
+    "anim": "barbell-sumo-deadlift-high-pull"
+  },
+  "e64": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "barbell-wide-grip-bench-press"
+  },
+  "e65": {
+    "primary": [
+      "chest",
+      "triceps"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "ez-bar-close-grip-bench-press"
+  },
+  "e66": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "barbell-behind-the-neck-press"
+  },
+  "e67": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "lower-back"
+    ],
+    "anim": "barbell-box-squat"
+  },
+  "e68": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "barbell-bradford-press"
+  },
+  "e69": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "hamstring"
+    ],
+    "anim": "barbell-bulgarian-split-squat"
+  },
+  "e70": {
+    "primary": [
+      "gluteal",
+      "hamstring",
+      "quadriceps"
+    ],
+    "secondary": [
+      "calves",
+      "lower-back",
+      "trapezius"
+    ],
+    "anim": "barbell-clean"
+  },
+  "e71": {
+    "primary": [
+      "front-deltoids",
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "hamstring",
+      "lower-back",
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "barbell-clean-and-jerk"
+  },
+  "e72": {
+    "primary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "trapezius"
+    ],
+    "anim": "barbell-close-grip-overhead-press"
+  },
+  "e73": {
+    "primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "forearm",
+      "lower-back",
+      "trapezius"
+    ],
+    "anim": "barbell-deficit-deadlift"
+  },
+  "e74": {
+    "primary": [
+      "chest",
+      "triceps"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "barbell-floor-press"
+  },
+  "e75": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "hamstring"
+    ],
+    "anim": "barbell-forward-lunge"
+  },
+  "e76": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "upper-back"
+    ],
+    "anim": "barbell-frankenstein-squat"
+  },
+  "e77": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "upper-back"
+    ],
+    "anim": "barbell-front-box-squat"
+  },
+  "e78": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "barbell-guillotine-press"
+  },
+  "e79": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "forearm",
+      "hamstring"
+    ],
+    "anim": "barbell-hack-squat"
+  },
+  "e80": {
+    "primary": [
+      "gluteal",
+      "hamstring",
+      "quadriceps"
+    ],
+    "secondary": [
+      "calves",
+      "lower-back",
+      "trapezius"
+    ],
+    "anim": "barbell-hang-clean"
+  },
+  "e81": {
+    "primary": [
+      "gluteal",
+      "quadriceps",
+      "trapezius"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "hamstring"
+    ],
+    "anim": "barbell-hang-high-pull"
+  },
+  "e82": {
+    "primary": [
+      "gluteal",
+      "hamstring",
+      "quadriceps"
+    ],
+    "secondary": [
+      "calves",
+      "lower-back",
+      "trapezius"
+    ],
+    "anim": "barbell-hang-power-clean"
+  },
+  "e83": {
+    "primary": [
+      "gluteal",
+      "hamstring",
+      "quadriceps"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "lower-back",
+      "trapezius",
+      "upper-back"
+    ],
+    "anim": "barbell-hang-power-snatch"
+  },
+  "e84": {
+    "primary": [
+      "gluteal",
+      "hamstring",
+      "quadriceps"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "lower-back",
+      "trapezius",
+      "upper-back"
+    ],
+    "anim": "barbell-hang-snatch"
+  },
+  "e85": {
+    "primary": [
+      "biceps",
+      "front-deltoids"
+    ],
+    "secondary": [
+      "forearm",
+      "triceps"
+    ],
+    "anim": "dumbbell-alternating-hammer-curl-to-press"
+  },
+  "e86": {
+    "primary": [
+      "front-deltoids",
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "hamstring",
+      "lower-back",
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "dumbbell-clean-and-press"
+  },
+  "e87": {
+    "primary": [
+      "chest",
+      "triceps"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "dumbbell-close-grip-bench-press"
+  },
+  "e88": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "dumbbell-decline-bench-press"
+  },
+  "e89": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "dumbbell-decline-neutral-grip-bench-press"
+  },
+  "e90": {
+    "primary": [
+      "gluteal"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "dumbbell-hip-thrust"
+  },
+  "e91": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "dumbbell-incline-alternating-bench-press"
+  },
+  "e92": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "dumbbell-incline-neutral-grip-bench-press"
+  },
+  "e93": {
+    "primary": [
+      "biceps",
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "forearm",
+      "hamstring"
+    ],
+    "anim": "dumbbell-lunge-to-curl"
+  },
+  "e94": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "dumbbell-neutral-grip-bench-press"
+  },
+  "e95": {
+    "primary": [
+      "front-deltoids",
+      "quadriceps"
+    ],
+    "secondary": [
+      "gluteal",
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "dumbbell-push-press"
+  },
+  "e96": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "dumbbell-reverse-grip-bench-press"
+  },
+  "e97": {
+    "primary": [
+      "biceps",
+      "front-deltoids"
+    ],
+    "secondary": [
+      "forearm",
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "dumbbell-seated-curl-to-press"
+  },
+  "e98": {
+    "primary": [
+      "obliques",
+      "back-deltoids"
+    ],
+    "secondary": [
+      "abductors",
+      "abs",
+      "upper-back"
+    ],
+    "anim": "dumbbell-side-plank-rear-delt-fly"
+  },
+  "e99": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "obliques",
+      "triceps"
+    ],
+    "anim": "dumbbell-single-arm-bench-press"
+  },
+  "e100": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "dumbbell-single-arm-decline-bench-press"
+  },
+  "e101": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "dumbbell-single-arm-incline-bench-press"
+  },
+  "e102": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "obliques",
+      "triceps"
+    ],
+    "anim": "dumbbell-single-arm-reverse-grip-bench-press"
+  },
+  "e103": {
+    "primary": [
+      "gluteal"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "dumbbell-single-leg-hip-thrust"
+  },
+  "e104": {
+    "primary": [
+      "biceps",
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "forearm",
+      "hamstring"
+    ],
+    "anim": "dumbbell-squat-to-curl"
+  },
+  "e105": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "dumbbell-alternating-shoulder-press"
+  },
+  "e106": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "dumbbell-arnold-press"
+  },
+  "e107": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "forearm",
+      "lower-back",
+      "back-deltoids"
+    ],
+    "anim": "dumbbell-bent-over-row"
+  },
+  "e108": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "hamstring"
+    ],
+    "anim": "dumbbell-box-squat"
+  },
+  "e109": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "hamstring"
+    ],
+    "anim": "dumbbell-bulgarian-split-squat"
+  },
+  "e110": {
+    "primary": [
+      "gluteal",
+      "hamstring",
+      "quadriceps"
+    ],
+    "secondary": [
+      "forearm",
+      "front-deltoids",
+      "lower-back",
+      "trapezius"
+    ],
+    "anim": "dumbbell-clean"
+  },
+  "e111": {
+    "primary": [
+      "chest",
+      "triceps"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "dumbbell-close-grip-push-up"
+  },
+  "e112": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "hamstring",
+      "obliques"
+    ],
+    "anim": "dumbbell-contralateral-forward-lunge"
+  },
+  "e113": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "hamstring"
+    ],
+    "anim": "dumbbell-cossack-squat"
+  },
+  "e114": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "dumbbell-cuban-press"
+  },
+  "e115": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "abductors",
+      "adductor",
+      "hamstring"
+    ],
+    "anim": "dumbbell-curtsy-lunge"
+  },
+  "e116": {
+    "primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "forearm",
+      "lower-back",
+      "quadriceps",
+      "trapezius"
+    ],
+    "anim": "dumbbell-deadlift"
+  },
+  "e117": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "dumbbell-deficit-push-up"
+  },
+  "e118": {
+    "primary": [
+      "front-deltoids",
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "chest",
+      "hamstring",
+      "lower-back",
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "dumbbell-devil-press"
+  },
+  "e119": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "dumbbell-floor-press"
+  },
+  "e120": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "abs",
+      "upper-back"
+    ],
+    "anim": "dumbbell-front-squat"
+  },
+  "e121": {
+    "primary": [
+      "biceps"
+    ],
+    "secondary": [
+      "forearm"
+    ],
+    "anim": "dumbbell-incline-bench-single-arm-preacher-curl"
+  },
+  "e122": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "dumbbell-incline-reverse-grip-row"
+  },
+  "e123": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "dumbbell-incline-row"
+  },
+  "e124": {
+    "primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "lower-back"
+    ],
+    "anim": "dumbbell-kickstand-deadlift"
+  },
+  "e125": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "hamstring"
+    ],
+    "anim": "dumbbell-lateral-lunge"
+  },
+  "e126": {
+    "primary": [
+      "back-deltoids",
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "trapezius"
+    ],
+    "anim": "dumbbell-lying-rear-delt-row"
+  },
+  "e127": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "dumbbell-neutral-grip-shoulder-press"
+  },
+  "e128": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "hamstring"
+    ],
+    "anim": "dumbbell-pistol-squat"
+  },
+  "e129": {
+    "primary": [
+      "back-deltoids",
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "lower-back",
+      "trapezius"
+    ],
+    "anim": "dumbbell-rear-delt-row"
+  },
+  "e130": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "abs",
+      "biceps",
+      "obliques",
+      "triceps"
+    ],
+    "anim": "dumbbell-renegade-row"
+  },
+  "e131": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "hamstring"
+    ],
+    "anim": "dumbbell-reverse-lunge"
+  },
+  "e132": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "lower-back",
+      "back-deltoids"
+    ],
+    "anim": "dumbbell-reverse-grip-bent-over-row"
+  },
+  "e133": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "dumbbell-seated-alternating-shoulder-press"
+  },
+  "e134": {
+    "primary": [
+      "calves"
+    ],
+    "secondary": [],
+    "anim": "dumbbell-seated-calf-raise"
+  },
+  "e135": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "forearm",
+      "upper-back"
+    ],
+    "anim": "alternating-lat-pulldown"
+  },
+  "e136": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "forearm",
+      "upper-back"
+    ],
+    "anim": "behind-the-neck-lat-pulldown"
+  },
+  "e137": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "cable-bench-press"
+  },
+  "e138": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "upper-back"
+    ],
+    "anim": "cable-crossover-lat-pulldown"
+  },
+  "e139": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "cable-decline-bench-press"
+  },
+  "e140": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "cable-incline-bench-press"
+  },
+  "e141": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "obliques",
+      "triceps"
+    ],
+    "anim": "cable-single-arm-decline-bench-press"
+  },
+  "e142": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "cable-single-arm-incline-bench-press"
+  },
+  "e143": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "forearm",
+      "upper-back"
+    ],
+    "anim": "cable-single-arm-lat-pulldown"
+  },
+  "e144": {
+    "primary": [
+      "quadriceps",
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "gluteal",
+      "upper-back"
+    ],
+    "anim": "cable-squat-to-row"
+  },
+  "e145": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "forearm",
+      "upper-back"
+    ],
+    "anim": "reverse-grip-lat-pulldown"
+  },
+  "e146": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "cable-alternating-shoulder-press"
+  },
+  "e147": {
+    "primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "lower-back",
+      "quadriceps",
+      "upper-back"
+    ],
+    "anim": "cable-deadlift"
+  },
+  "e148": {
+    "primary": [
+      "biceps"
+    ],
+    "secondary": [
+      "forearm"
+    ],
+    "anim": "cable-high-pulley-curl"
+  },
+  "e149": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "cable-incline-row"
+  },
+  "e150": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "chest",
+      "triceps"
+    ],
+    "anim": "cable-incline-straight-arm-pulldown"
+  },
+  "e151": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "cable-kneeling-high-row"
+  },
+  "e152": {
+    "primary": [
+      "back-deltoids",
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "trapezius"
+    ],
+    "anim": "cable-kneeling-rear-delt-row"
+  },
+  "e153": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "obliques",
+      "back-deltoids"
+    ],
+    "anim": "cable-kneeling-single-arm-high-row"
+  },
+  "e154": {
+    "primary": [
+      "abs",
+      "obliques"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "cable-pallof-press"
+  },
+  "e155": {
+    "primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "lower-back"
+    ],
+    "anim": "cable-pull-through"
+  },
+  "e156": {
+    "primary": [
+      "back-deltoids",
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "trapezius"
+    ],
+    "anim": "cable-rear-delt-row"
+  },
+  "e157": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "obliques",
+      "back-deltoids"
+    ],
+    "anim": "cable-seated-alternating-row"
+  },
+  "e158": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "cable-seated-chest-press"
+  },
+  "e159": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "cable-seated-high-row"
+  },
+  "e160": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "cable-seated-reverse-grip-high-row"
+  },
+  "e161": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "forearm",
+      "back-deltoids"
+    ],
+    "anim": "cable-seated-single-arm-row"
+  },
+  "e162": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "cable-seated-wide-grip-row"
+  },
+  "e163": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "cable-shoulder-press"
+  },
+  "e164": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "lower-back",
+      "back-deltoids"
+    ],
+    "anim": "cable-single-arm-bent-over-row"
+  },
+  "e165": {
+    "primary": [
+      "back-deltoids",
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "trapezius"
+    ],
+    "anim": "cable-single-arm-rear-delt-row"
+  },
+  "e166": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "obliques",
+      "back-deltoids"
+    ],
+    "anim": "cable-single-arm-rotational-row"
+  },
+  "e167": {
+    "primary": [
+      "calves"
+    ],
+    "secondary": [],
+    "anim": "cable-single-leg-calf-raise"
+  },
+  "e168": {
+    "primary": [
+      "gluteal"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "machine-hip-thrust"
+  },
+  "e169": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "upper-back"
+    ],
+    "anim": "machine-lat-pulldown"
+  },
+  "e170": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "forearm",
+      "upper-back"
+    ],
+    "anim": "machine-reverse-grip-lat-pulldown"
+  },
+  "e171": {
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "quadriceps"
+    ],
+    "anim": "machine-seated-leg-raise-crunch"
+  },
+  "e172": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "upper-back"
+    ],
+    "anim": "machine-single-arm-lat-pulldown"
+  },
+  "e173": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "smith-machine-bench-press"
+  },
+  "e174": {
+    "primary": [
+      "chest",
+      "triceps"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "smith-machine-close-grip-bench-press"
+  },
+  "e175": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "smith-machine-decline-bench-press"
+  },
+  "e176": {
+    "primary": [
+      "chest",
+      "triceps"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "smith-machine-decline-close-grip-bench-press"
+  },
+  "e177": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "smith-machine-decline-reverse-grip-bench-press"
+  },
+  "e178": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "smith-machine-decline-wide-grip-bench-press"
+  },
+  "e179": {
+    "primary": [
+      "gluteal"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "smith-machine-hip-thrust"
+  },
+  "e180": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "smith-machine-incline-bench-press"
+  },
+  "e181": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "smith-machine-incline-reverse-grip-bench-press"
+  },
+  "e182": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "smith-machine-reverse-grip-bench-press"
+  },
+  "e183": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "smith-machine-wide-grip-bench-press"
+  },
+  "e184": {
+    "primary": [
+      "calves"
+    ],
+    "secondary": [],
+    "anim": "hack-squat-calf-raise"
+  },
+  "e185": {
+    "primary": [
+      "calves"
+    ],
+    "secondary": [],
+    "anim": "leg-press-calf-raise"
+  },
+  "e186": {
+    "primary": [
+      "calves"
+    ],
+    "secondary": [],
+    "anim": "machine-calf-press"
+  },
+  "e187": {
+    "primary": [
+      "gluteal",
+      "hamstring",
+      "quadriceps"
+    ],
+    "secondary": [
+      "forearm",
+      "lower-back",
+      "trapezius"
+    ],
+    "anim": "machine-deadlift"
+  },
+  "e188": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "machine-decline-chest-press"
+  },
+  "e189": {
+    "primary": [
+      "calves"
+    ],
+    "secondary": [],
+    "anim": "machine-donkey-calf-raise"
+  },
+  "e190": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids",
+      "trapezius"
+    ],
+    "anim": "machine-high-row"
+  },
+  "e191": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "machine-incline-chest-press"
+  },
+  "e192": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "machine-reverse-grip-high-row"
+  },
+  "e193": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "machine-reverse-grip-t-bar-row"
+  },
+  "e194": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "machine-seated-alternating-close-grip-row"
+  },
+  "e195": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "machine-seated-close-grip-row"
+  },
+  "e196": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "machine-seated-row"
+  },
+  "e197": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "machine-seated-single-arm-row"
+  },
+  "e198": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "machine-shoulder-press"
+  },
+  "e199": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids",
+      "trapezius"
+    ],
+    "anim": "machine-single-arm-high-row"
+  },
+  "e200": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "machine-single-arm-shoulder-press"
+  },
+  "e201": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "machine-standing-chest-press"
+  },
+  "e202": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "machine-t-bar-row"
+  },
+  "e203": {
+    "primary": [
+      "triceps"
+    ],
+    "secondary": [
+      "chest",
+      "front-deltoids"
+    ],
+    "anim": "bench-dip"
+  },
+  "e204": {
+    "primary": [
+      "abs"
+    ],
+    "secondary": [],
+    "anim": "bench-lying-leg-raise"
+  },
+  "e205": {
+    "primary": [
+      "gluteal",
+      "lower-back"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "bench-reverse-hyperextension"
+  },
+  "e206": {
+    "primary": [
+      "gluteal"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "bodyweight-hip-thrust"
+  },
+  "e207": {
+    "primary": [
+      "abs"
+    ],
+    "secondary": [],
+    "anim": "incline-straight-leg-hip-raise"
+  },
+  "e208": {
+    "primary": [
+      "chest",
+      "obliques"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "push-up-to-side-plank"
+  },
+  "e209": {
+    "primary": [
+      "obliques"
+    ],
+    "secondary": [
+      "abs",
+      "abductors",
+      "gluteal"
+    ],
+    "anim": "side-plank-dip"
+  },
+  "e210": {
+    "primary": [
+      "abductors",
+      "obliques"
+    ],
+    "secondary": [
+      "abs",
+      "gluteal"
+    ],
+    "anim": "side-plank-hip-abduction"
+  },
+  "e211": {
+    "primary": [
+      "adductor",
+      "obliques"
+    ],
+    "secondary": [
+      "gluteal"
+    ],
+    "anim": "side-plank-hip-adduction"
+  },
+  "e212": {
+    "primary": [
+      "triceps"
+    ],
+    "secondary": [
+      "chest",
+      "front-deltoids"
+    ],
+    "anim": "single-arm-bench-dip"
+  },
+  "e213": {
+    "primary": [
+      "gluteal"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "single-leg-hip-thrust"
+  },
+  "e214": {
+    "primary": [
+      "triceps"
+    ],
+    "secondary": [
+      "chest",
+      "front-deltoids"
+    ],
+    "anim": "weighted-bench-dip"
+  },
+  "e215": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "forearm",
+      "back-deltoids",
+      "upper-back"
+    ],
+    "anim": "archer-pull-up"
+  },
+  "e216": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "archer-push-up"
+  },
+  "e217": {
+    "primary": [
+      "gluteal",
+      "lower-back"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "back-extension"
+  },
+  "e218": {
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "quadriceps"
+    ],
+    "anim": "bear-plank"
+  },
+  "e219": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "forearm",
+      "upper-back"
+    ],
+    "anim": "behind-the-neck-pull-up"
+  },
+  "e220": {
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "quadriceps"
+    ],
+    "anim": "bench-knee-tuck"
+  },
+  "e221": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "bent-knee-inverted-row"
+  },
+  "e222": {
+    "primary": [
+      "abs",
+      "obliques"
+    ],
+    "secondary": [
+      "quadriceps"
+    ],
+    "anim": "bicycle-crunch"
+  },
+  "e223": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "bodyweight-single-arm-standing-row"
+  },
+  "e224": {
+    "primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "calves",
+      "lower-back"
+    ],
+    "anim": "bodyweight-single-leg-deadlift"
+  },
+  "e225": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor"
+    ],
+    "anim": "bodyweight-squat"
+  },
+  "e226": {
+    "primary": [
+      "calves"
+    ],
+    "secondary": [],
+    "anim": "bodyweight-standing-calf-raise"
+  },
+  "e227": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "bodyweight-standing-row"
+  },
+  "e228": {
+    "primary": [
+      "adductor",
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "hamstring"
+    ],
+    "anim": "bodyweight-sumo-squat"
+  },
+  "e229": {
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "gluteal",
+      "obliques"
+    ],
+    "anim": "bosu-ball-plank"
+  },
+  "e230": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "abs",
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "bosu-ball-push-up"
+  },
+  "e231": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "calves"
+    ],
+    "anim": "bosu-ball-squat"
+  },
+  "e232": {
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "quadriceps",
+      "obliques"
+    ],
+    "anim": "butterfly-sit-up"
+  },
+  "e233": {
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "quadriceps",
+      "obliques"
+    ],
+    "anim": "captains-chair-knee-raise"
+  },
+  "e234": {
+    "primary": [
+      "abs"
+    ],
+    "secondary": [],
+    "anim": "captains-chair-leg-raise"
+  },
+  "e235": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "forearm",
+      "back-deltoids"
+    ],
+    "anim": "chest-to-bar-pull-up"
+  },
+  "e236": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "forearm",
+      "upper-back"
+    ],
+    "anim": "chin-up"
+  },
+  "e237": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "clock-push-up"
+  },
+  "e238": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "forearm",
+      "upper-back"
+    ],
+    "anim": "close-grip-chin-up"
+  },
+  "e239": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "forearm",
+      "upper-back"
+    ],
+    "anim": "close-grip-neutral-grip-pull-up"
+  },
+  "e240": {
+    "primary": [
+      "chest",
+      "triceps"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "close-grip-push-up"
+  },
+  "e241": {
+    "primary": [
+      "front-deltoids",
+      "quadriceps"
+    ],
+    "secondary": [
+      "gluteal",
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "kettlebell-double-push-press"
+  },
+  "e242": {
+    "primary": [
+      "front-deltoids",
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "abs",
+      "quadriceps",
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "kettlebell-single-arm-clean-and-press"
+  },
+  "e243": {
+    "primary": [
+      "front-deltoids",
+      "quadriceps"
+    ],
+    "secondary": [
+      "gluteal",
+      "obliques",
+      "triceps"
+    ],
+    "anim": "kettlebell-single-arm-push-press"
+  },
+  "e244": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "lower-back",
+      "back-deltoids"
+    ],
+    "anim": "kettlebell-alternating-bent-over-row"
+  },
+  "e245": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "kettlebell-alternating-floor-press"
+  },
+  "e246": {
+    "primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "forearm",
+      "quadriceps",
+      "trapezius"
+    ],
+    "anim": "kettlebell-alternating-hang-clean"
+  },
+  "e247": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "kettlebell-alternating-overhead-press"
+  },
+  "e248": {
+    "primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "abs",
+      "front-deltoids",
+      "lower-back",
+      "trapezius"
+    ],
+    "anim": "kettlebell-american-swing"
+  },
+  "e249": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "kettlebell-arnold-press"
+  },
+  "e250": {
+    "primary": [
+      "front-deltoids",
+      "obliques"
+    ],
+    "secondary": [
+      "gluteal",
+      "triceps"
+    ],
+    "anim": "kettlebell-bent-press"
+  },
+  "e251": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "lower-back",
+      "back-deltoids"
+    ],
+    "anim": "kettlebell-bent-over-row"
+  },
+  "e252": {
+    "primary": [
+      "forearm",
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "biceps",
+      "front-deltoids",
+      "trapezius"
+    ],
+    "anim": "kettlebell-bottoms-up-hang-clean"
+  },
+  "e253": {
+    "primary": [
+      "forearm",
+      "front-deltoids"
+    ],
+    "secondary": [
+      "abs",
+      "triceps"
+    ],
+    "anim": "kettlebell-bottoms-up-press"
+  },
+  "e254": {
+    "primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "forearm",
+      "lower-back",
+      "quadriceps"
+    ],
+    "anim": "kettlebell-deadlift"
+  },
+  "e255": {
+    "primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "forearm",
+      "lower-back",
+      "quadriceps",
+      "trapezius"
+    ],
+    "anim": "kettlebell-double-clean"
+  },
+  "e256": {
+    "primary": [
+      "front-deltoids",
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "hamstring",
+      "lower-back",
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "kettlebell-double-clean-and-jerk"
+  },
+  "e257": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "kettlebell-double-overhead-press"
+  },
+  "e258": {
+    "primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "forearm",
+      "front-deltoids",
+      "quadriceps",
+      "trapezius"
+    ],
+    "anim": "kettlebell-double-snatch"
+  },
+  "e259": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "kettlebell-floor-press"
+  },
+  "e260": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "upper-back"
+    ],
+    "anim": "kettlebell-front-squat"
+  },
+  "e261": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "upper-back"
+    ],
+    "anim": "kettlebell-goblet-squat"
+  },
+  "e262": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "forearm",
+      "gluteal",
+      "lower-back",
+      "back-deltoids"
+    ],
+    "anim": "kettlebell-gorilla-row"
+  },
+  "e263": {
+    "primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "forearm",
+      "quadriceps",
+      "trapezius"
+    ],
+    "anim": "kettlebell-hang-clean"
+  },
+  "e264": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "hamstring"
+    ],
+    "anim": "kettlebell-lunge-pass-through"
+  },
+  "e265": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "calves"
+    ],
+    "anim": "kettlebell-pistol-squat"
+  },
+  "e266": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "abs",
+      "biceps",
+      "obliques",
+      "triceps"
+    ],
+    "anim": "kettlebell-renegade-row"
+  },
+  "e267": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "hamstring"
+    ],
+    "anim": "kettlebell-reverse-lunge"
+  },
+  "e268": {
+    "primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "forearm",
+      "lower-back"
+    ],
+    "anim": "kettlebell-romanian-deadlift"
+  },
+  "e269": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "kettlebell-seated-overhead-press"
+  },
+  "e270": {
+    "primary": [
+      "front-deltoids",
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "forearm",
+      "hamstring",
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "kettlebell-single-arm-clean-and-jerk"
+  },
+  "e271": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "band-bench-press"
+  },
+  "e272": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "forearm",
+      "upper-back"
+    ],
+    "anim": "band-close-grip-pulldown"
+  },
+  "e273": {
+    "primary": [
+      "gluteal"
+    ],
+    "secondary": [
+      "abs",
+      "hamstring"
+    ],
+    "anim": "band-kneeling-hip-thrust"
+  },
+  "e274": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "obliques",
+      "upper-back"
+    ],
+    "anim": "band-kneeling-single-arm-pulldown"
+  },
+  "e275": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "forearm",
+      "upper-back"
+    ],
+    "anim": "band-reverse-grip-pulldown"
+  },
+  "e276": {
+    "primary": [
+      "quadriceps",
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "gluteal",
+      "upper-back"
+    ],
+    "anim": "band-squat-to-row"
+  },
+  "e277": {
+    "primary": [
+      "abs",
+      "obliques"
+    ],
+    "secondary": [
+      "quadriceps"
+    ],
+    "anim": "band-bicycle-crunch"
+  },
+  "e278": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "adductor",
+      "hamstring"
+    ],
+    "anim": "band-bulgarian-split-squat"
+  },
+  "e279": {
+    "primary": [
+      "chest",
+      "triceps"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "band-close-grip-push-up"
+  },
+  "e280": {
+    "primary": [
+      "back-deltoids",
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "trapezius"
+    ],
+    "anim": "band-face-pull"
+  },
+  "e281": {
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "quadriceps"
+    ],
+    "anim": "band-lying-leg-raise"
+  },
+  "e282": {
+    "primary": [
+      "abs",
+      "obliques"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "band-overhead-pallof-press"
+  },
+  "e283": {
+    "primary": [
+      "abs",
+      "obliques"
+    ],
+    "secondary": [
+      "front-deltoids"
+    ],
+    "anim": "band-pallof-press"
+  },
+  "e284": {
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "quadriceps"
+    ],
+    "anim": "band-press-sit-up"
+  },
+  "e285": {
+    "primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "secondary": [
+      "lower-back"
+    ],
+    "anim": "band-pull-through"
+  },
+  "e286": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "abs",
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "band-push-up"
+  },
+  "e287": {
+    "primary": [
+      "back-deltoids",
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "trapezius"
+    ],
+    "anim": "band-rear-delt-row"
+  },
+  "e288": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "obliques",
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "band-rotational-overhead-press"
+  },
+  "e289": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "band-row"
+  },
+  "e290": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "triceps"
+    ],
+    "anim": "band-seated-chest-press"
+  },
+  "e291": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "anim": "band-seated-row"
+  },
+  "e292": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "band-seated-shoulder-press"
+  },
+  "e293": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "obliques",
+      "back-deltoids"
+    ],
+    "anim": "band-seated-single-arm-rotational-row"
+  },
+  "e294": {
+    "primary": [
+      "front-deltoids"
+    ],
+    "secondary": [
+      "trapezius",
+      "triceps"
+    ],
+    "anim": "band-shoulder-press"
+  },
+  "e295": {
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front-deltoids",
+      "obliques",
+      "triceps"
+    ],
+    "anim": "band-single-arm-rotational-chest-press"
+  },
+  "e296": {
+    "primary": [
+      "upper-back"
+    ],
+    "secondary": [
+      "biceps",
+      "obliques",
+      "back-deltoids"
+    ],
+    "anim": "band-single-arm-row"
+  },
+  "e297": {
+    "primary": [
+      "calves"
+    ],
+    "secondary": [],
+    "anim": "band-single-leg-calf-raise"
+  },
+  "e298": {
+    "primary": [],
+    "secondary": [],
+    "anim": "band-single-leg-reverse-calf-raise"
+  },
+  "e299": {
+    "primary": [
+      "quadriceps"
+    ],
+    "secondary": [
+      "gluteal"
+    ],
+    "anim": "band-spanish-squat"
+  },
+  "e300": {
+    "primary": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondary": [
+      "abductors",
+      "adductor"
+    ],
+    "anim": "band-squat"
   }
 }

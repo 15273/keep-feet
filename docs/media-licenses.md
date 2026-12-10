@@ -6,9 +6,9 @@ All exercise media shipped with the PWA is **properly licensed**. Do **not** cop
 
 | Asset | Path | License | Attribution |
 |-------|------|---------|-------------|
-| Animated WebP (512×384) | `apps/web/public/exercises/oed/{id}.webp` | **CC BY 4.0** | [Open Exercises Dataset](https://github.com/laurentwu/open-exercises-dataset) by Laurent Wu |
-| First-frame stills | `apps/web/public/exercises/oed/{id}-still.webp` | **CC BY 4.0** | same (extracted for `prefers-reduced-motion`) |
-| Catalog | `apps/web/public/exercises/oed/catalog.json` | same (index) | — |
+| Animated WebP (optimized, ~480px) | `apps/api/static/exercises/oed/{id}.webp` served at `/media/exercises/oed/` | **CC BY 4.0** | [Open Exercises Dataset](https://github.com/laurentwu/open-exercises-dataset) by Laurent Wu |
+| First-frame stills | `apps/api/static/exercises/oed/{id}-still.webp` | **CC BY 4.0** | same (extracted for `prefers-reduced-motion`) |
+| Catalog | `apps/web/public/exercises/oed/catalog.json` (+ copy under API static) | same (index) | — |
 | NOTICE | `apps/web/public/exercises/oed/NOTICE.md` | — | Full attribution text |
 
 **Required credit:** Open Exercises Dataset by Laurent Wu, CC BY 4.0  
@@ -18,7 +18,7 @@ Links: https://github.com/laurentwu/open-exercises-dataset · https://creativeco
 
 **Provenance (AI-generated):** upstream animation files carry OpenAI C2PA Content Credentials with `digitalSourceType` / action metadata indicating `trainedAlgorithmicMedia` (generative AI media). Conversion or recompression may strip that binary metadata from bundled copies; the provenance is disclosed here and in the in-app credits screen.
 
-All **47** seeded exercises currently map to an OED WebP.
+About **300** seeded common gym exercises map to an OED WebP. Media is served from the API static store (not the JS bundle) and cacheable offline via the service worker (`/media/exercises/`).
 
 ## Bundled exercise illustrations (CC0 fallback)
 

@@ -3,6 +3,7 @@ import { initNativeShell } from "./native";
 import {
   enhanceSummaryApi,
   hydrateCoachClasses,
+  hydrateExerciseLibrary,
   hydrateFoods,
   wireExtendedActions,
   wireOptimisticBooking,
@@ -717,6 +718,10 @@ async function hydrateCoach(A: Avivfit, user: SessionUser) {
   }));
 
   await hydrateCoachClasses(A);
+  await hydrateExerciseLibrary(A);
+  if (user.role === "admin") {
+    (A.S as { isAdmin?: boolean }).isAdmin = true;
+  }
   window.__API_MAP__ = { ...(window.__API_MAP__ || { programIds: {}, menuItemIds: {} }), user };
 }
 
@@ -869,8 +874,22 @@ function wireApiActions(A: Avivfit) {
             await api("/coach/notifications/read-all", { method: "POST" }).catch(() => undefined);
           }
           if (a === "delclient" && v) {
-            if (map.user.role === "admin") {
-              await api(`/admin/clients/${v}`, { method: "DELETE" }).catch(() => undefined);
+            if (map.user.role !== "admin") {
+              A.toast("רק אדמין יכול למחוק לקוח לצמיתות");
+              return;
+            }
+            const ok = window.confirm(
+              "למחוק את הלקוח ואת כל הנתונים שלו? פעולה זו לסימון מחיקה במערכת (M28) ואינה ניתנת לביטול בקלות.",
+            );
+            if (!ok) return;
+            try {
+              await api(`/admin/clients/${v}`, { method: "DELETE" });
+              A.toast("הלקוח סומן כמחוק");
+              A.CL = A.CL.filter((c) => c.id !== v);
+              A.S.cd = null;
+              A.render(true);
+            } catch (err) {
+              A.toast((err as Error).message || "מחיקת לקוח נכשלה");
             }
           }
           if (a === "invsend" && v) {
@@ -974,17 +993,30 @@ async function bootApp(user: SessionUser, opts: { skipHydrate?: boolean } = {}) 
 }
 
 async function start() {
-  // Offline visual demo (no API): /?demo=visual — used for media QA screenshots
-  if (new URLSearchParams(location.search).get("demo") === "visual") {
+  const demo = new URLSearchParams(location.search).get("demo");
+  // Offline visual demos (no API): /?demo=visual|coach|admin — used for QA screenshots
+  if (demo === "visual" || demo === "coach" || demo === "admin") {
+    const isAdmin = demo === "admin";
+    const isCoach = demo === "coach" || isAdmin;
     await bootApp(
       {
-        id: "demo-client",
-        name: "נועם",
-        email: "client@avivfit.local",
-        role: "client",
+        id: isCoach ? "demo-coach" : "demo-client",
+        name: isAdmin ? "אביב" : isCoach ? "מאמן" : "נועם",
+        email: isAdmin ? "admin@avivfit.local" : isCoach ? "coach@avivfit.local" : "client@avivfit.local",
+        role: isAdmin ? "admin" : isCoach ? "coach" : "client",
       } as SessionUser,
       { skipHydrate: true },
     );
+    const A = window.__AVIVFIT__;
+    if (A && isCoach) {
+      A.S.role = "coach";
+      A.S.tab = "clients";
+      if (isAdmin) (A.S as { isAdmin?: boolean }).isAdmin = true;
+      A.S.hideRoleSwitch = false;
+      const rb = document.querySelector(".rolebox") as HTMLElement | null;
+      if (rb) rb.style.display = "";
+      A.render?.(true);
+    }
     return;
   }
 

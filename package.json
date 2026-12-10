@@ -19,6 +19,8 @@
     "dev:web": "npm run dev -w @avivfit/web",
     "migrate": "npm run migrate -w @avivfit/api",
     "seed": "npm run seed -w @avivfit/api",
+    "import:tzameret": "node scripts/import-tzameret.mjs",
+    "build:oed": "node scripts/build-oed-library.mjs",
     "ios:sync": "bash scripts/ios-sync.sh",
     "ios:open": "npx cap open ios"
   },

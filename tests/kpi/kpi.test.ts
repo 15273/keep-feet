@@ -60,12 +60,15 @@ describe("KPI: licensed media + load budget signals", () => {
     expect(existsSync(oedPath)).toBe(true);
     const oed = JSON.parse(readRepo("apps/web/public/exercises/oed/catalog.json"));
     expect(oed.license).toMatch(/CC-BY-4/);
-    expect(oed.matchedCount).toBe(47);
+    expect(oed.matchedCount).toBeGreaterThanOrEqual(280);
     expect(existsSync(resolve(root, "apps/web/public/exercises/oed/NOTICE.md"))).toBe(true);
-    expect(existsSync(resolve(root, "apps/web/public/exercises/oed/barbell-bench-press.webp"))).toBe(true);
-    expect(existsSync(resolve(root, "apps/web/public/exercises/oed/barbell-bench-press-still.webp"))).toBe(
+    // Media is served from API static (/media), not the web JS bundle
+    expect(existsSync(resolve(root, "apps/api/static/exercises/oed/barbell-bench-press.webp"))).toBe(true);
+    expect(existsSync(resolve(root, "apps/api/static/exercises/oed/barbell-bench-press-still.webp"))).toBe(
       true,
     );
+    const sample = Object.values(oed.byCode || {})[0] as { src?: string };
+    expect(sample?.src || "").toMatch(/^\/media\/exercises\/oed\//);
 
     const catalogPath = resolve(root, "apps/web/public/exercises/everkinetic/catalog.json");
     expect(existsSync(catalogPath)).toBe(true);

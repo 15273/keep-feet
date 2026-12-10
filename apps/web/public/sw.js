@@ -1,5 +1,5 @@
-/* AVIVFIT offline shell — precache app shell; cache-first /assets/*; network-first pages */
-const CACHE = "avivfit-shell-v5";
+/* AVIVFIT offline shell — precache app shell; cache-first /assets/* + /media/exercises; network-first pages */
+const CACHE = "avivfit-shell-v6";
 const PRECACHE = [
   "/",
   "/index.html",
@@ -36,8 +36,8 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api")) return;
 
-  // Hashed Vite assets — cache-first
-  if (url.pathname.startsWith("/assets/")) {
+  // Hashed Vite assets + OED/API exercise media — cache-first (offline-friendly)
+  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/media/exercises/")) {
     event.respondWith(
       caches.open(CACHE).then(async (cache) => {
         const hit = await cache.match(req);

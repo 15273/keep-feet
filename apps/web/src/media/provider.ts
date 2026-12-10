@@ -114,7 +114,7 @@ const overrides = new Map<string, MediaOverride>();
 
 const CC0_CREDIT = "איורים מקוריים AVIVFIT (CC0)";
 const CC0_CREDIT_EN = "Original AVIVFIT illustrations (CC0)";
-const TOTAL_SEEDED = 47;
+const TOTAL_SEEDED = 300;
 
 export async function loadOedCatalog(): Promise<OedCatalog> {
   if (oedCatalog) return oedCatalog;
