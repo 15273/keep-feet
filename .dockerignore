@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+**/dist
+.git
+.env
+coverage
+*.log
+.tmp
+minio-data
+postgres-data
+apps/web/dist
+apps/api/dist
+apps/worker/dist
+packages/shared/dist

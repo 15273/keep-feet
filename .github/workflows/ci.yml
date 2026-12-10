@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "cursor/**"]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: avivfit
+          POSTGRES_PASSWORD: avivfit_dev_password
+          POSTGRES_DB: avivfit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U avivfit -d avivfit"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      mailpit:
+        image: axllent/mailpit:v1.21.8
+        ports:
+          - 1025:1025
+
+    env:
+      DATABASE_URL: postgres://avivfit:avivfit_dev_password@localhost:5432/avivfit
+      APP_DATABASE_URL: postgres://avivfit_app:avivfit_app_password@localhost:5432/avivfit
+      JWT_SECRET: ci-jwt-secret-not-for-production-use-32
+      SMTP_HOST: localhost
+      SMTP_PORT: 1025
+      SMTP_FROM: AVIVFIT <noreply@avivfit.local>
+      S3_ENDPOINT: http://127.0.0.1:9
+      NODE_ENV: test
+      WEB_ORIGIN: http://localhost:5173
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install
+        run: npm install
+      - name: Create app DB role
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          PGPASSWORD=avivfit_dev_password psql -h localhost -U avivfit -d avivfit -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'avivfit_app') THEN
+              CREATE ROLE avivfit_app LOGIN PASSWORD 'avivfit_app_password';
+            END IF;
+          END $$;
+          GRANT CONNECT ON DATABASE avivfit TO avivfit_app;
+          SQL
+      - name: Build shared
+        run: npm run build -w @avivfit/shared
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Migrate + seed
+        run: npm run migrate && npm run seed
+      - name: Test
+        run: npm test
+      - name: Build apps
+        run: npm run build -w @avivfit/api && npm run build -w @avivfit/worker && npm run build -w @avivfit/web

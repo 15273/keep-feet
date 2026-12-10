@@ -1,0 +1,26 @@
+import PgBoss from "pg-boss";
+import { env } from "../config.js";
+
+let boss: PgBoss | null = null;
+
+export async function getBoss(): Promise<PgBoss> {
+  if (boss) return boss;
+  boss = new PgBoss({ connectionString: env.databaseUrl, application_name: "avivfit-api" });
+  boss.on("error", (err: Error) => console.error("pg-boss error", err));
+  await boss.start();
+  await boss.createQueue("notify");
+  await boss.createQueue("cleanup");
+  return boss;
+}
+
+export async function enqueueNotify(payload: Record<string, unknown>) {
+  const b = await getBoss();
+  return b.send("notify", payload);
+}
+
+export async function stopBoss() {
+  if (boss) {
+    await boss.stop({ graceful: true, timeout: 5_000 });
+    boss = null;
+  }
+}
