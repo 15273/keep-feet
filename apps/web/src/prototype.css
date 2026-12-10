@@ -234,7 +234,8 @@ svg.anim{background:radial-gradient(circle at 50% 35%,#F8FBFD,#E0E7EC)}
 .nm4 .ft4 .btn{flex:1}
 .sheet>*{flex-shrink:0}
 .mediael{width:100%;aspect-ratio:4/3;object-fit:contain;background:radial-gradient(circle at 50% 30%,#1a2228,#0e1216);border-radius:14px;display:block;color:#D7DEE4}
-.thumb .mediael{height:100%;aspect-ratio:auto;border-radius:0}
+/* Library / workout thumbs: frame matches media (no tall empty dark box) */
+.thumb .mediael{height:auto;aspect-ratio:4/3;border-radius:0;min-height:0;background:#fff}
 .flipbox{position:relative;overflow:hidden;isolation:isolate}
 .flipbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
 .flipbox img.a{opacity:1;animation:flpA 2.4s ease-in-out infinite}
@@ -247,10 +248,11 @@ svg.anim{background:radial-gradient(circle at 50% 35%,#F8FBFD,#E0E7EC)}
   .flipbox img.b{opacity:0}
 }
 .ex-card{overflow:hidden}
-.ex-card .thumb{box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+.ex-card .thumb{box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);background:#fff}
 .ex-sheet{display:flex;flex-direction:column;gap:12px}
 .ex-hero{display:flex;flex-direction:column;gap:4px}
-.ex-hero-anim,.ex-media{border-radius:18px;border:1px solid var(--line);min-height:200px}
+.ex-hero-anim,.ex-hero .ex-media{border-radius:18px;border:1px solid var(--line);min-height:200px}
+.ex-media{border-radius:18px;border:1px solid var(--line)}
 .ex-meta{padding:2px 2px 0}
 .mmap{padding-bottom:12px}
 .mmap-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
@@ -264,8 +266,10 @@ svg.anim{background:radial-gradient(circle at 50% 35%,#F8FBFD,#E0E7EC)}
 .mmap-dot.primary{background:#E53935}
 .mmap-dot.secondary{background:#EF9A9A}
 .ex-cues .how{margin:0;padding-inline-start:1.2em}
-.thumb-media{min-height:64px}
+.thumb-media{min-height:0;aspect-ratio:4/3;background:#fff}
+.thumb .ex-media{min-height:0;border:0;border-radius:0}
 .webpbox{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 35%,#1a2228,#0e1216)}
+.thumb .webpbox,.webpbox.thumb-media{background:#fff}
 .webpbox img{display:block;width:100%;height:100%;object-fit:contain}
 .webpbox .webp-still{display:none;position:absolute;inset:0}
 @media (prefers-reduced-motion:reduce){
