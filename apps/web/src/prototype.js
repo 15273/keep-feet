@@ -986,7 +986,7 @@ function attSheet(k){const[d,t]=k.split('-'),names=namesFor(+d,t);
 const WIDE=()=>S.role==='coach';
 
 /* ---------- render ---------- */
-const CLIENT_TABS=[['home','בית','home'],['sched','תורים','cal'],['work','אימונים','dumb'],['nut','תזונה','food'],['prog','התקדמות','chart']];
+const CLIENT_TABS=[['home','בית','home'],['sched','יומן','cal'],['work','אימונים','dumb'],['nut','תזונה','food'],['prog','התקדמות','chart']];
 const COACH_TABS=[['clients','לקוחות','users'],['notifs','התראות','bell'],['train','אימונים','dumb'],['cls','שיעורים','cal'],['biz','עסק','bag']];
 const unread=()=>S.notifs.filter(n=>!n.read).length;
 function render(keep){

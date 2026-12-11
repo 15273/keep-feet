@@ -5,7 +5,6 @@ import { adminPool, withRls } from "../src/db/pool.js";
 import { generateOtpCode, hashToken } from "../src/lib/crypto.js";
 import { bookClass, cancelBooking } from "../src/services/booking.js";
 import { freezeMembership } from "../src/services/membership.js";
-import { ensureClassesForRange } from "../src/services/classes.js";
 import {
   computeClientSummary,
   defaultPeriod,
@@ -184,18 +183,13 @@ describe("AVIVFIT v1.0 MVP gaps", () => {
   });
 
   it("late cancel consumes punch entry; early cancel refunds", async () => {
-    // Create punch membership for client
-    const { rows: punchPlans } = await adminPool.query(
-      `SELECT id FROM plans WHERE kind='punch' AND deleted_at IS NULL LIMIT 1`,
+    // Punch plan with no day/week caps — isolates entry refund semantics
+    const { rows: punch } = await adminPool.query(
+      `INSERT INTO plans (name, kind, price_ils, entries, valid_days, limit_per_day, limit_per_week, active)
+       VALUES ('כרטיסיית ביטול', 'punch', 1, 10, 90, 0, 0, true)
+       RETURNING id`,
     );
-    let planId = punchPlans[0]?.id as string | undefined;
-    if (!planId) {
-      const { rows } = await adminPool.query(
-        `INSERT INTO plans (code, name, price_ils, kind, entries, valid_days, limit_per_day, limit_per_week)
-         VALUES ('test-punch','כרטיסיית בדיקה',100,'punch',5,90,2,5) RETURNING id`,
-      );
-      planId = rows[0].id;
-    }
+    const planId = punch[0].id as string;
     await adminPool.query(
       `UPDATE memberships SET deleted_at=now() WHERE client_id=$1 AND deleted_at IS NULL`,
       [clientId],
@@ -205,21 +199,20 @@ describe("AVIVFIT v1.0 MVP gaps", () => {
        VALUES ($1,$2,CURRENT_DATE, CURRENT_DATE + 60, 3, 'active') RETURNING id`,
       [clientId, planId],
     );
+    await adminPool.query(`UPDATE clients SET frozen=false WHERE id=$1`, [clientId]);
 
-    const from = new Date().toISOString().slice(0, 10);
-    const to = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
-    await ensureClassesForRange(null, from, to);
-
-    // Far-future class for early cancel refund
+    const uniq = `cancel-${Date.now()}`;
     const { rows: far } = await adminPool.query(
-      `SELECT id FROM classes
-       WHERE class_date > CURRENT_DATE + 2 AND cancelled=false
-       ORDER BY class_date LIMIT 1`,
+      `INSERT INTO classes (class_date, starts_at, class_type, coach_name, capacity, cancel_cutoff_minutes)
+       VALUES (CURRENT_DATE + 10, '10:00', 'ביטול מוקדם', $1, 12, 480)
+       RETURNING id`,
+      [uniq],
     );
     expect(far[0]?.id).toBeTruthy();
 
     await withRls({ id: clientUserId, role: "client" }, async (c) => {
       const booked = await bookClass(c, { clientId, classId: far[0].id });
+      if (!booked.ok) throw new Error(`early book failed: ${booked.code} ${booked.message}`);
       expect(booked.ok).toBe(true);
       const { rows: afterBook } = await c.query(
         `SELECT entries_left FROM memberships WHERE id=$1`,
