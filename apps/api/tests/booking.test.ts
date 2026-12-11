@@ -36,28 +36,61 @@ describe("booking + plan limits", () => {
   });
 
   it("blocks booking when over daily plan limit after filling day", async () => {
+    // Dedicated period plan: daily=1, no weekly/monthly caps (avoids pollution from other suites)
+    const { rows: period } = await adminPool.query(
+      `INSERT INTO plans (name, kind, price_ils, months, limit_per_day, limit_per_week, limit_per_month, active)
+       VALUES ('בדיקת יום', 'period', 1, 1, 1, 0, 0, true)
+       RETURNING id`,
+    );
+    await adminPool.query(
+      `UPDATE memberships SET deleted_at=now() WHERE client_id=$1 AND deleted_at IS NULL`,
+      [clientId],
+    );
+    await adminPool.query(
+      `INSERT INTO memberships (client_id, plan_id, starts_at, ends_at, entries_left, status)
+       VALUES ($1,$2,CURRENT_DATE, CURRENT_DATE + 60, NULL, 'active')`,
+      [clientId, period[0].id],
+    );
+    await adminPool.query(`UPDATE clients SET frozen=false WHERE id=$1`, [clientId]);
+    // Clear all active bookings so weekly history cannot interfere
+    await adminPool.query(
+      `UPDATE bookings SET status='cancelled', cancelled_at=now()
+       WHERE client_id=$1 AND status IN ('confirmed','waitlist','attended') AND deleted_at IS NULL`,
+      [clientId],
+    );
+
     await withRls({ id: userId, role: "client" }, async (c) => {
       const { rows: cls } = await c.query(
         `SELECT class_date::text AS class_date FROM classes WHERE id=$1`,
         [classId],
       );
       const day = String(cls[0].class_date).slice(0, 10);
-      // clear existing confirmed that day
-      await c.query(
-        `UPDATE bookings SET status='cancelled', cancelled_at=now()
-         WHERE client_id=$1 AND status IN ('confirmed','waitlist')
-           AND class_id IN (SELECT id FROM classes WHERE class_date=$2)`,
-        [clientId, day],
-      );
       const first = await bookClass(c, { clientId, classId });
-      expect(first.ok).toBe(true);
+      if (!first.ok) {
+        throw new Error(`expected book ok, got ${first.code}: ${first.message}`);
+      }
       const msg = await checkPlanLimits(c, clientId, day);
-      // seeded plan is period with limit_per_day=1
-      expect(msg).toMatch(/ביום|מכסה|כרטיסייה|מנוי|שיעורים/);
+      expect(typeof msg).toBe("string");
+      expect(msg as string).toMatch(/ביום|מכסה|כרטיסייה|מנוי|שיעורים/);
     });
   });
 
   it("cancels and can rebook after cancel", async () => {
+    // Fresh unlimited-week period membership for rebook path
+    const { rows: period } = await adminPool.query(
+      `INSERT INTO plans (name, kind, price_ils, months, limit_per_day, limit_per_week, active)
+       VALUES ('בדיקת ביטול', 'period', 1, 1, 2, 0, true)
+       RETURNING id`,
+    );
+    await adminPool.query(
+      `UPDATE memberships SET deleted_at=now() WHERE client_id=$1 AND deleted_at IS NULL`,
+      [clientId],
+    );
+    await adminPool.query(
+      `INSERT INTO memberships (client_id, plan_id, starts_at, ends_at, status)
+       VALUES ($1,$2,CURRENT_DATE, CURRENT_DATE + 60, 'active')`,
+      [clientId, period[0].id],
+    );
     await withRls({ id: userId, role: "client" }, async (c) => {
       const { rows: b } = await c.query(
         `SELECT id FROM bookings WHERE client_id=$1 AND class_id=$2 AND status='confirmed'`,
@@ -72,7 +105,9 @@ describe("booking + plan limits", () => {
         expect(r.ok).toBe(true);
       }
       const again = await bookClass(c, { clientId, classId });
-      expect(again.ok).toBe(true);
+      if (!again.ok) {
+        throw new Error(`expected rebook ok, got ${again.code}: ${again.message}`);
+      }
     });
   });
 });
@@ -139,7 +174,7 @@ describe("RLS phase2 tables", () => {
       const r = await c.query(`SELECT cancel_cutoff_minutes FROM gym_settings WHERE id=1`);
       return r.rows[0]?.cancel_cutoff_minutes;
     });
-    expect(settings).toBe(60);
+    expect(settings).toBe(480); // v1.0 default cancel window = 8 hours
 
     const admin = await userByEmail("admin@avivfit.local");
     const perms = await withRls({ id: admin.id, role: "admin" }, async (c) => {

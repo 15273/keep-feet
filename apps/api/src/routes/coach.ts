@@ -15,11 +15,17 @@ export async function coachRoutes(app: FastifyInstance) {
       .parse(req.query);
 
     return withRls(req.auth!, async (c) => {
+      const tagFilter = (req.query as { tag?: string }).tag;
       const { rows } = await c.query(
-        `SELECT cl.id, u.name, u.email, u.phone, cl.frozen, cl.target_kcal,
-                m.status AS membership_status, m.ends_at, p.name AS plan_name,
+        `SELECT cl.id, u.name, u.email, u.phone, cl.frozen, cl.target_kcal, cl.tags,
+                cl.weekly_summary_enabled,
+                m.status AS membership_status, m.ends_at, m.entries_left, p.name AS plan_name, p.kind AS plan_kind,
                 (SELECT COUNT(*) FROM programs pr WHERE pr.client_id=cl.id AND pr.status='done'
                    AND pr.completed_at >= date_trunc('week', now()))::int AS workouts_week,
+                (SELECT COALESCE(SUM(kcal),0) FROM food_logs
+                   WHERE client_id=cl.id AND eaten AND logged_on=CURRENT_DATE AND deleted_at IS NULL)::float AS today_kcal,
+                (SELECT value FROM measurements WHERE client_id=cl.id AND mtype='weight' AND deleted_at IS NULL
+                   ORDER BY logged_on DESC LIMIT 1) AS current_weight,
                 (SELECT COALESCE(AVG(fl.day_kcal),0) FROM (
                    SELECT logged_on, SUM(kcal) AS day_kcal FROM food_logs
                    WHERE client_id=cl.id AND eaten AND logged_on >= CURRENT_DATE - 6 AND deleted_at IS NULL
@@ -33,9 +39,10 @@ export async function coachRoutes(app: FastifyInstance) {
          ) m ON true
          LEFT JOIN plans p ON p.id = m.plan_id
          WHERE cl.deleted_at IS NULL
-           AND ($1::text IS NULL OR u.name ILIKE '%'||$1||'%' OR u.email ILIKE '%'||$1||'%')
+           AND ($1::text IS NULL OR u.name ILIKE '%'||$1||'%' OR u.email ILIKE '%'||$1||'%' OR u.phone ILIKE '%'||$1||'%')
+           AND ($2::text IS NULL OR $2::text = ANY(cl.tags))
          ORDER BY u.name`,
-        [q.q ?? null],
+        [q.q ?? null, tagFilter ?? null],
       );
 
       const { rows: logDays } = await c.query(

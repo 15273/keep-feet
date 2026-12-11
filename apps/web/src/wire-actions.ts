@@ -24,6 +24,10 @@ export type Avivfit = {
     apiCoachClasses?: unknown;
     liveHome?: {
       stepsYesterday?: number;
+      stepsTarget?: number;
+      waterToday?: number;
+      waterTarget?: number;
+      loggingStreak?: number;
       todayNutrition?: unknown;
       targets?: unknown;
       workoutsThisWeek?: number;
@@ -31,7 +35,16 @@ export type Avivfit = {
       nextWorkout?: unknown;
       nextClass?: [string, string];
       nextClassMeta?: string;
+      coach?: { name?: string; phone?: string | null; whatsappUrl?: string | null } | null;
+      client?: { coach?: { name?: string; phone?: string | null; whatsappUrl?: string | null } | null };
     };
+    weeklySummary?: unknown;
+    weeklyWeeks?: unknown;
+    membershipCard?: unknown;
+    mysummary?: boolean;
+    bcSel?: Record<string, boolean>;
+    dashTiles?: unknown;
+    cftag?: string;
     hideRoleSwitch?: boolean;
   };
   MEALS: Array<{
@@ -42,7 +55,7 @@ export type Avivfit = {
   EXTRA: unknown[];
   PROG: {
     weight: { vals: number[]; labs: string[] };
-    steps: { vals: number[]; labs: string[] };
+    steps: { vals: number[]; labs: string[]; goal?: number };
     water?: { label?: string; unit?: string; vals: number[]; labs: string[]; goal?: number };
     girth: { measures: Record<string, number[]>; labs: string[]; cur: string };
   };
@@ -399,6 +412,14 @@ export function wireExtendedActions(A: Avivfit) {
             // prototype adds local photo; upload when data URL appears
             setTimeout(() => uploadLatestBodyPhoto(A), 120);
           }
+          if (a === "mysummary" || a === "wsumweek") {
+            e.preventDefault();
+            const period = a === "wsumweek" && v ? String(v).split("|") : null;
+            setTimeout(() => fetchClientWeeklySummary(A, period).catch(() => undefined), 0);
+          }
+          if (a === "addwater") {
+            setTimeout(() => postAddWater(A).catch(() => undefined), 40);
+          }
         }
 
         if (a === "cdnutperiod" || a === "nutperiod") {
@@ -485,6 +506,46 @@ export function wireExtendedActions(A: Avivfit) {
           }
           if (a === "bcsendall" || a === "bcall") {
             // handled by API hook
+          }
+          if (a === "cdfreeze") {
+            setTimeout(() => freezeMembershipApi(A).catch(() => undefined), 0);
+          }
+          if (a === "billingui") {
+            e.preventDefault();
+            showBillingUi(A);
+          }
+          if (a === "paylinkui") {
+            e.preventDefault();
+            showPayLinkUi(A);
+          }
+          if (a === "recordpay" && v) {
+            e.preventDefault();
+            api(`/coach/billing/${v}/record-payment`, { method: "POST", json: {} })
+              .then(() => {
+                A.toast("התשלום נרשם");
+                showBillingUi(A);
+              })
+              .catch((err) => A.toast((err as Error).message || "רישום תשלום נכשל"));
+          }
+          if (a === "setpaylink" && v) {
+            e.preventDefault();
+            const url = window.prompt("קישור תשלום (URL)");
+            if (url === null) return;
+            const [kind, id] = String(v).split(":");
+            const endpoint =
+              kind === "prod" ? `/admin/products/${id}/payment-link` : `/admin/plans/${id}/payment-link`;
+            const serverId =
+              kind === "prod"
+                ? window.__API_MAP__?.productServerIds?.[id] || id
+                : window.__API_MAP__?.planServerIds?.[id] || id;
+            const ep =
+              kind === "prod"
+                ? `/admin/products/${serverId}/payment-link`
+                : `/admin/plans/${serverId}/payment-link`;
+            void endpoint;
+            api(ep, { method: "PATCH", json: { paymentLinkUrl: url || null } })
+              .then(() => A.toast("קישור התשלום נשמר"))
+              .catch((err) => A.toast((err as Error).message || "שמירת קישור נכשלה"));
           }
         }
         if (a === "retryhydrate") {
@@ -1352,6 +1413,127 @@ export async function hydrateCoachClasses(A: Avivfit) {
   }
 }
 
+async function fetchClientWeeklySummary(A: Avivfit, period: string[] | null) {
+  A.S.mysummary = true;
+  A.toast("טוען סיכום שבועי…");
+  try {
+    if (!A.S.weeklyWeeks) {
+      const weeks = await api<{ weeks?: unknown[]; default?: { start: string; end: string } }>(
+        "/client/weekly-summary/weeks",
+      );
+      A.S.weeklyWeeks = weeks.weeks || (weeks.default ? [weeks.default] : []);
+    }
+    const qs =
+      period && period[0] && period[1]
+        ? `?periodStart=${encodeURIComponent(period[0])}&periodEnd=${encodeURIComponent(period[1])}`
+        : "";
+    const r = await api<Record<string, unknown>>(`/client/weekly-summary${qs}`);
+    A.S.weeklySummary = r;
+    A.render(true);
+  } catch (err) {
+    A.toast((err as Error).message || "טעינת סיכום נכשלה");
+    A.render(true);
+  }
+}
+
+async function postAddWater(A: Avivfit) {
+  const lh = (A.S.liveHome || {}) as { waterToday?: number };
+  const value = Number(lh.waterToday);
+  if (!(value >= 0)) return;
+  try {
+    await api("/client/measurements", { method: "POST", json: { mtype: "water", value } });
+  } catch (err) {
+    A.toast((err as Error).message || "שמירת מים נכשלה");
+  }
+}
+
+async function freezeMembershipApi(A: Avivfit) {
+  const cd = A.S.cd as { id?: string } | null;
+  const id = cd?.id;
+  if (!id) return;
+  const c = A.CL.find((x) => x.id === id);
+  const freeze = !!c?.frozen;
+  try {
+    await api(`/coach/clients/${id}/membership/freeze`, {
+      method: "POST",
+      json: { freeze },
+    });
+  } catch (err) {
+    if (c) c.frozen = !freeze;
+    A.toast((err as Error).message || "הקפאת מנוי נכשלה");
+    A.render(true);
+  }
+}
+
+async function showBillingUi(A: Avivfit) {
+  try {
+    const r = await api<{
+      orders?: Array<{ id: string; client_name?: string; amount_ils?: string | number; status?: string; created_at?: string }>;
+      debts?: Array<{ id: string; client_name?: string; amount_ils?: string | number }>;
+      metrics?: { revenue?: number; pending?: number; collectionRate?: number };
+    }>("/coach/billing");
+    const orders = r.orders || [];
+    const debts = r.debts || [];
+    A.sheet?.(
+      `<h3>לוח חיובים</h3>
+      <div class="tiles"><div class="tile"><b>₪${Math.round(r.metrics?.revenue || 0)}</b><span>גבייה החודש</span></div><div class="tile"><b>₪${Math.round(r.metrics?.pending || 0)}</b><span>ממתין</span></div><div class="tile"><b>${r.metrics?.collectionRate ?? "—"}%</b><span>שיעור גבייה</span></div></div>
+      <h2 style="margin:8px 0 0;font-size:15px">חובות פתוחים</h2>
+      ${
+        debts.length
+          ? debts
+              .slice(0, 12)
+              .map(
+                (d) =>
+                  `<div class="item"><div class="nm"><b>${String(d.client_name || "").replace(/</g, "&lt;")}</b></div><span class="num">₪${Math.round(Number(d.amount_ils) || 0)}</span><button class="btn sm soft" data-a="recordpay" data-v="${d.id}">רשום תשלום</button></div>`,
+              )
+              .join("")
+          : '<div class="muted small">אין חובות פתוחים</div>'
+      }
+      <h2 style="margin:8px 0 0;font-size:15px">הזמנות אחרונות</h2>
+      ${orders
+        .slice(0, 10)
+        .map(
+          (o) =>
+            `<div class="item"><div class="nm"><b>${String(o.client_name || "").replace(/</g, "&lt;")}</b><div class="small muted">${String(o.status || "")} · ${String(o.created_at || "").slice(0, 10)}</div></div><b class="num">₪${Math.round(Number(o.amount_ils) || 0)}</b></div>`,
+        )
+        .join("")}
+      <button class="btn ghost" data-a="closesheet">סגירה</button>`,
+    );
+  } catch (err) {
+    A.toast((err as Error).message || "טעינת חיובים נכשלה");
+  }
+}
+
+async function showPayLinkUi(A: Avivfit) {
+  const plans = A.LIB?.plans || [];
+  const products = A.LIB?.products || [];
+  const linkStatus = (p: { paymentLinkUrl?: string; payment_link_url?: string; payUrl?: string }) => {
+    const has = !!(p.paymentLinkUrl || p.payment_link_url || p.payUrl);
+    return has
+      ? '<span class="pill good">קישור תשלום מוגדר</span>'
+      : '<span class="pill mute">אין קישור תשלום</span>';
+  };
+  A.sheet?.(
+    `<h3>קישורי תשלום</h3>
+    <div class="small muted">עדכון קישור תשלום חיצוני למנוי או מוצר (Bit / Sumit).</div>
+    <h2 style="margin:8px 0 0;font-size:15px">מנויים</h2>
+    ${plans
+      .map(
+        (p) =>
+          `<div class="item"><div class="nm"><b>${String(p.n || "").replace(/</g, "&lt;")}</b><div class="small muted">${linkStatus(p as { paymentLinkUrl?: string })}</div></div><button class="btn sm soft" data-a="setpaylink" data-v="plan:${p.id}">הגדרת קישור</button></div>`,
+      )
+      .join("")}
+    <h2 style="margin:8px 0 0;font-size:15px">מוצרים</h2>
+    ${products
+      .map(
+        (p) =>
+          `<div class="item"><div class="nm"><b>${String(p.n || "").replace(/</g, "&lt;")}</b><div class="small muted">${linkStatus(p as { paymentLinkUrl?: string })}</div></div><button class="btn sm soft" data-a="setpaylink" data-v="prod:${p.id}">הגדרת קישור</button></div>`,
+      )
+      .join("")}
+    <button class="btn ghost" data-a="closesheet">סגירה</button>`,
+  );
+}
+
 export function enhanceSummaryApi(A: Avivfit) {
   const prev = window.__AVIVFIT_API__ || {};
   window.__AVIVFIT_API__ = {
@@ -1359,24 +1541,62 @@ export function enhanceSummaryApi(A: Avivfit) {
     genSummaries: async () => {
       try {
         A.toast("מייצר סיכומים…");
-        const r = await api<{
-          summaries: Array<{
-            id: string;
-            client_name?: string;
-            send_text?: string;
-            imageUrl?: string;
-          }>;
-        }>("/coach/weekly-summaries/generate", { method: "POST", json: {} });
-        A.S.weeklySummaries = r.summaries;
-        A.toast(`נוצרו ${r.summaries.length} סיכומים`);
+        const sel = A.S.bcSel || {};
+        const selectedIds = Object.keys(sel).filter((id) => sel[id]);
+        const body: Record<string, unknown> = {};
+        if (selectedIds.length) body.clientIds = selectedIds;
+        let r: {
+          queue?: Array<{ name?: string; waUrl?: string | null; isPartial?: boolean; sendId?: string }>;
+          message?: string;
+        };
+        try {
+          r = await api("/coach/weekly-summaries/queue", { method: "POST", json: body });
+        } catch {
+          const gen = await api<{
+            summaries: Array<{ id: string; client_name?: string; send_text?: string; imageUrl?: string }>;
+          }>("/coach/weekly-summaries/generate", { method: "POST", json: {} });
+          A.S.weeklySummaries = gen.summaries;
+          A.toast(`נוצרו ${gen.summaries.length} סיכומים`);
+          A.bcSheet?.();
+          A.render(true);
+          return;
+        }
+        A.S.weeklySummaries = (r.queue || []).map((q) => ({
+          client_name: q.name,
+          send_text: q.isPartial ? "נתונים חלקיים" : "",
+          imageUrl: undefined,
+          waUrl: q.waUrl,
+          sendId: q.sendId,
+        }));
+        A.toast(r.message || `תור מוכן · ${(r.queue || []).length} לקוחות`);
         A.bcSheet?.();
         A.render(true);
       } catch (err) {
         A.toast((err as Error).message || "יצירה נכשלה");
       }
     },
+    queueSummaries: async () => {
+      await (window.__AVIVFIT_API__ as { genSummaries?: () => Promise<void> }).genSummaries?.();
+    },
     sendSummaries: async () => {
       try {
+        const queued = (A.S.weeklySummaries || []) as Array<{ waUrl?: string; sendId?: string }>;
+        const sendIds = queued.map((q) => q.sendId).filter(Boolean) as string[];
+        if (sendIds.length) {
+          const r = await api<{ links?: Array<{ url: string; name: string }> }>(
+            "/coach/weekly-summaries/queue/send",
+            { method: "POST", json: { sendIds } },
+          );
+          const links = r.links?.length
+            ? r.links
+            : queued.filter((q) => q.waUrl).map((q) => ({ url: q.waUrl!, name: "" }));
+          A.toast(`פותח ${links.length} קישורי WhatsApp…`);
+          for (const link of links) {
+            window.open(link.url, "_blank", "noopener");
+            await new Promise((res) => setTimeout(res, 500));
+          }
+          return;
+        }
         const r = await api<{ links: Array<{ url: string; name: string }> }>(
           "/coach/weekly-summaries/send-all",
           { method: "POST", json: {} },
@@ -1392,6 +1612,31 @@ export function enhanceSummaryApi(A: Avivfit) {
         }
       } catch (err) {
         A.toast((err as Error).message || "שליחה נכשלה");
+      }
+    },
+    clientWeeklySummary: async (c: Record<string, unknown>) => {
+      const id = String(c.id || "");
+      if (!id) return;
+      try {
+        A.toast("מייצר סיכום שבועי…");
+        const r = await api<{ summary?: { imageUrl?: string; send_text?: string; chartUrls?: Record<string, string> } }>(
+          `/coach/clients/${id}/weekly-summary`,
+          { method: "POST", json: {} },
+        );
+        A.closeSheet?.();
+        const img = r.summary?.imageUrl;
+        const text = r.summary?.send_text || "";
+        A.sheet?.(
+          `<h3>סיכום שבועי ל${String(c.n || "").replace(/</g, "&lt;")}</h3>
+          ${img ? `<img src="${img}" alt="סיכום שבועי" style="width:100%;border-radius:14px">` : '<div class="muted small">נוצר סיכום בשרת</div>'}
+          <div class="row" style="flex-wrap:wrap;margin-top:8px">${img ? `<a class="btn" href="${img}" target="_blank" rel="noopener" download>הורדת תמונה</a>` : ""}
+          ${c.phone ? `<a class="btn soft" target="_blank" rel="noopener" href="https://wa.me/${String(c.phone).replace(/\D/g, "").replace(/^0/, "972")}?text=${encodeURIComponent(text)}">וואטסאפ</a>` : ""}</div>
+          <textarea class="search" style="min-height:120px;margin-top:8px">${text.replace(/</g, "&lt;")}</textarea>
+          <button class="btn ghost" data-a="closesheet">סגירה</button>`,
+        );
+      } catch (err) {
+        A.toast((err as Error).message || "סיכום שבועי נכשל");
+        A.bcSheet?.();
       }
     },
   };

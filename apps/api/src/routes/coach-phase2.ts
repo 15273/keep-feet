@@ -10,8 +10,12 @@ import {
   fillTemplate,
   loadLogoBuffer,
   renderSummaryPng,
+  renderAllChartPngs,
   storeSummaryImage,
+  storeSummaryCharts,
   summaryImageUrl,
+  CHART_BLURBS,
+  pilotOpeningMessage,
 } from "../services/weekly-summary.js";
 import { importMenuCsv, importProgramCsv, normalizeRepDbExercise } from "../services/imports.js";
 import { suggestFoodAlternatives } from "../services/food-parse.js";
@@ -168,6 +172,7 @@ export async function coachPhase2Routes(app: FastifyInstance) {
           ORDER BY created_at DESC LIMIT 1
         ) m ON true
         WHERE cl.deleted_at IS NULL AND cl.frozen=false
+          AND COALESCE(cl.weekly_summary_enabled, true)=true
           AND u.status='active'
           AND (m.status = 'active')
           AND (m.ends_at IS NULL OR m.ends_at >= CURRENT_DATE)
@@ -185,7 +190,10 @@ export async function coachPhase2Routes(app: FastifyInstance) {
         if (!computed) continue;
         const sendText = fillTemplate(tpl, computed, "");
         let imageKey: string | null = null;
+        let chartKeys: Record<string, string | null> = {};
         try {
+          const charts = await renderAllChartPngs(computed);
+          chartKeys = await storeSummaryCharts(cl.id, start, charts);
           const png = await renderSummaryPng(computed, {
             logoBuf,
             brand: settings[0]?.brand_name || "AVIVFIT",
@@ -201,15 +209,33 @@ export async function coachPhase2Routes(app: FastifyInstance) {
         );
         const { rows } = await c.query(
           `INSERT INTO weekly_summaries (
-             client_id, period_start, period_end, computed, image_key, send_text, channel, send_status
-           ) VALUES ($1,$2,$3,$4::jsonb,$5,$6,'wa.me','draft')
+             client_id, period_start, period_end, computed, image_key, chart_images,
+             send_text, channel, send_status, is_partial, logged_days
+           ) VALUES ($1,$2,$3,$4::jsonb,$5,$6::jsonb,$7,'wa.me','draft',$8,$9)
            RETURNING *`,
-          [cl.id, start, end, JSON.stringify(computed), imageKey, sendText],
+          [
+            cl.id,
+            start,
+            end,
+            JSON.stringify(computed),
+            imageKey,
+            JSON.stringify(chartKeys),
+            sendText,
+            computed.isPartial,
+            computed.loggedDays,
+          ],
         );
         const summary = rows[0];
+        const chartUrls: Record<string, string | null> = {};
+        for (const [k, key] of Object.entries(chartKeys)) {
+          chartUrls[k] = await summaryImageUrl(key);
+        }
         created.push({
           ...summary,
           imageUrl: await summaryImageUrl(imageKey),
+          chartUrls,
+          blurbs: CHART_BLURBS,
+          openingMessage: pilotOpeningMessage(computed),
         });
       }
       await writeAudit(c, {
@@ -268,7 +294,7 @@ export async function coachPhase2Routes(app: FastifyInstance) {
 
     return withRls(req.auth!, async (c) => {
       const { rows } = await c.query(
-        `SELECT ws.id, ws.send_text, u.name, u.phone, cl.id AS client_id,
+        `SELECT ws.id, ws.send_text, ws.computed, u.name, u.phone, cl.id AS client_id,
                 m.status AS membership_status, m.ends_at, cl.frozen
          FROM weekly_summaries ws
          JOIN clients cl ON cl.id = ws.client_id
@@ -280,6 +306,7 @@ export async function coachPhase2Routes(app: FastifyInstance) {
          ) m ON true
          WHERE ws.period_start=$1 AND ws.period_end=$2 AND ws.deleted_at IS NULL
            AND cl.frozen=false
+           AND COALESCE(cl.weekly_summary_enabled, true)=true
            AND m.status='active'
            AND (m.ends_at IS NULL OR m.ends_at >= CURRENT_DATE)
            AND u.phone IS NOT NULL
@@ -289,12 +316,19 @@ export async function coachPhase2Routes(app: FastifyInstance) {
 
       const links = rows.map((r) => {
         const phone = String(r.phone).replace(/\D/g, "").replace(/^0/, "972");
+        const opening =
+          r.computed && typeof r.computed === "object"
+            ? pilotOpeningMessage(r.computed as never)
+            : "";
+        const text = [opening, r.send_text || ""].filter(Boolean).join("\n\n");
         return {
           summaryId: r.id,
           clientId: r.client_id,
           name: r.name,
           phone: r.phone,
-          url: `https://wa.me/${phone}?text=${encodeURIComponent(r.send_text || "")}`,
+          selected: true,
+          url: `https://wa.me/${phone}?text=${encodeURIComponent(text)}`,
+          blurbs: CHART_BLURBS,
         };
       });
 

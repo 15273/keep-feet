@@ -125,12 +125,25 @@ export async function bookClass(
   const limitMsg = await checkPlanLimits(c, opts.clientId, classDate);
   if (limitMsg) return { ok: false, code: "plan_limit", message: limitMsg };
 
+  // Plan must still be valid on the class date (renewal prompt otherwise)
+  const membership = await getActiveMembership(c, opts.clientId);
+  if (membership?.ends_at && membership.ends_at < classDate) {
+    return {
+      ok: false,
+      code: "membership_expires",
+      message: "המנוי פג לפני מועד השיעור. אפשר לחדש בחנות.",
+    };
+  }
+  if (membership?.status === "frozen") {
+    return { ok: false, code: "frozen", message: "המנוי מוקפא — לא ניתן להירשם לשיעורים." };
+  }
+
+  // SECURITY DEFINER count — RLS would hide other clients' bookings and break capacity
   const { rows: counts } = await c.query(
-    `SELECT COUNT(*) FILTER (WHERE status='confirmed')::int AS confirmed
-     FROM bookings WHERE class_id=$1 AND deleted_at IS NULL`,
+    `SELECT class_confirmed_count($1) AS confirmed`,
     [opts.classId],
   );
-  const confirmed = counts[0]?.confirmed ?? 0;
+  const confirmed = Number(counts[0]?.confirmed) || 0;
   const full = confirmed >= Number(cl.capacity);
 
   if (full && !opts.preferWaitlist) {
@@ -162,10 +175,23 @@ export async function bookClass(
   if (status === "confirmed") {
     const m = await getActiveMembership(c, opts.clientId);
     if (m?.plan_kind === "punch" && m.entries_left != null) {
-      await c.query(
-        `UPDATE memberships SET entries_left = GREATEST(entries_left - 1, 0) WHERE id=$1`,
+      // Atomic non-negative decrement (concurrency-safe with advisory lock above)
+      const { rows: dec } = await c.query(
+        `UPDATE memberships SET entries_left = entries_left - 1
+         WHERE id=$1 AND entries_left IS NOT NULL AND entries_left > 0
+         RETURNING entries_left`,
         [m.id],
       );
+      if (!dec.length) {
+        await c.query(`UPDATE bookings SET status='cancelled', cancelled_at=now() WHERE id=$1`, [
+          bookingId,
+        ]);
+        return {
+          ok: false,
+          code: "no_entries",
+          message: "אין לך כניסות בכרטיסייה. אפשר לרכוש כרטיסייה בחנות.",
+        };
+      }
     }
   }
 
@@ -205,15 +231,10 @@ export async function cancelBooking(
   if (b.status === "cancelled") return { ok: true, bookingId: b.id, status: "waitlist" };
 
   const when = classDateTime(formatDateInJerusalem(b.class_date), String(b.starts_at));
-  const cutoffMin = Number(b.cancel_cutoff_minutes) || 60;
+  // Default 8 hours (480 min) per v1.0; late cancel is allowed but consumes punch-card entry
+  const cutoffMin = Number(b.cancel_cutoff_minutes) || 480;
   const cutoffAt = when.getTime() - cutoffMin * 60_000;
-  if (Date.now() > cutoffAt && b.status === "confirmed") {
-    return {
-      ok: false,
-      code: "cutoff",
-      message: `לא ניתן לבטל פחות מ-${cutoffMin} דקות לפני תחילת השיעור.`,
-    };
-  }
+  const lateCancel = Date.now() > cutoffAt && b.status === "confirmed";
 
   const wasConfirmed = b.status === "confirmed";
   await c.query(
@@ -221,7 +242,7 @@ export async function cancelBooking(
     [b.id],
   );
 
-  if (wasConfirmed) {
+  if (wasConfirmed && !lateCancel) {
     const m = await getActiveMembership(c, opts.clientId);
     if (m?.plan_kind === "punch" && m.entries_left != null) {
       await c.query(
@@ -230,6 +251,7 @@ export async function cancelBooking(
       );
     }
   }
+  // lateCancel: entry already consumed at booking time — do not refund
 
   const { rows: u } = await c.query(
     `SELECT u.name FROM clients cl JOIN users u ON u.id=cl.user_id WHERE cl.id=$1`,
@@ -257,56 +279,26 @@ export async function promoteWaitlist(
   classId: string,
 ): Promise<string | null> {
   await c.query(`SELECT pg_advisory_xact_lock(hashtext($1::text))`, [classId]);
-  const { rows: counts } = await c.query(
-    `SELECT cl.capacity,
-            (SELECT COUNT(*)::int FROM bookings WHERE class_id=cl.id AND status='confirmed' AND deleted_at IS NULL) AS confirmed
-     FROM classes cl WHERE cl.id=$1`,
+  // SECURITY DEFINER: peer waitlist rows & memberships are invisible under client RLS
+  const { rows } = await c.query(
+    `SELECT booking_id, client_id, user_id, class_date, starts_at
+     FROM promote_next_waitlist($1)`,
     [classId],
   );
-  if (!counts.length) return null;
-  if (counts[0].confirmed >= counts[0].capacity) return null;
+  const w = rows[0];
+  if (!w?.booking_id) return null;
 
-  const { rows: waiting } = await c.query(
-    `SELECT b.id, b.client_id, u.id AS user_id, u.name, cl.class_date, cl.starts_at
-     FROM bookings b
-     JOIN clients c2 ON c2.id = b.client_id
-     JOIN users u ON u.id = c2.user_id
-     JOIN classes cl ON cl.id = b.class_id
-     WHERE b.class_id=$1 AND b.status='waitlist' AND b.deleted_at IS NULL
-     ORDER BY b.created_at ASC`,
-    [classId],
-  );
+  const classDate = formatDateInJerusalem(w.class_date);
+  const time = String(w.starts_at).slice(0, 5);
+  await notifyUser(c, {
+    userId: w.user_id,
+    clientId: w.client_id,
+    type: "book",
+    title: "התפנה מקום",
+    body: `התפנה מקום בשיעור ${time} ב-${classDate} — נרשמת אוטומטית מרשימת ההמתנה.`,
+    linkEntityType: "booking",
+    linkEntityId: w.booking_id,
+  });
 
-  for (const w of waiting) {
-    const classDate = formatDateInJerusalem(w.class_date);
-    const limitMsg = await checkPlanLimits(c, w.client_id, classDate);
-    if (limitMsg) {
-      // Plan/membership blocks this client — leave on waitlist, try the next person
-      continue;
-    }
-
-    await c.query(`UPDATE bookings SET status='confirmed' WHERE id=$1`, [w.id]);
-    const m = await getActiveMembership(c, w.client_id);
-    if (m?.plan_kind === "punch" && m.entries_left != null) {
-      await c.query(
-        `UPDATE memberships SET entries_left = GREATEST(entries_left - 1, 0) WHERE id=$1`,
-        [m.id],
-      );
-    }
-
-    const time = String(w.starts_at).slice(0, 5);
-    await notifyUser(c, {
-      userId: w.user_id,
-      clientId: w.client_id,
-      type: "book",
-      title: "התפנה מקום",
-      body: `התפנה מקום בשיעור ${time} ב-${classDate} — נרשמת אוטומטית מרשימת ההמתנה.`,
-      linkEntityType: "booking",
-      linkEntityId: w.id,
-    });
-
-    return w.id as string;
-  }
-
-  return null;
+  return w.booking_id as string;
 }

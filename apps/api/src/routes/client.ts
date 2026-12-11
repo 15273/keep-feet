@@ -27,15 +27,19 @@ export async function clientRoutes(app: FastifyInstance) {
       const { rows: clients } = await c.query(
         `SELECT cl.*, u.name, u.email, u.phone,
                 m.id AS membership_id, m.ends_at, m.entries_left, m.status AS membership_status,
-                p.name AS plan_name, p.kind AS plan_kind, p.limit_per_week, p.limit_per_day
+                p.name AS plan_name, p.kind AS plan_kind, p.limit_per_week, p.limit_per_day,
+                coach.name AS coach_name, coach.phone AS coach_phone,
+                gs.steps_target AS gym_steps_target
          FROM clients cl
          JOIN users u ON u.id = cl.user_id
+         LEFT JOIN users coach ON coach.id = cl.coach_id
+         CROSS JOIN gym_settings gs
          LEFT JOIN LATERAL (
            SELECT * FROM memberships WHERE client_id = cl.id AND deleted_at IS NULL
            ORDER BY created_at DESC LIMIT 1
          ) m ON true
          LEFT JOIN plans p ON p.id = m.plan_id
-         WHERE cl.id = $1`,
+         WHERE cl.id = $1 AND gs.id=1`,
         [clientId],
       );
       const client = clients[0];
@@ -58,9 +62,54 @@ export async function clientRoutes(app: FastifyInstance) {
       );
 
       const { rows: steps } = await c.query(
-        `SELECT value FROM measurements
+        `SELECT value, logged_on FROM measurements
          WHERE client_id=$1 AND mtype='steps' AND deleted_at IS NULL
          ORDER BY logged_on DESC LIMIT 1`,
+        [clientId],
+      );
+
+      const { rows: waterToday } = await c.query(
+        `SELECT COALESCE(SUM(value),0)::float AS v FROM measurements
+         WHERE client_id=$1 AND mtype='water' AND deleted_at IS NULL AND logged_on=$2`,
+        [clientId, today],
+      );
+
+      // Logging streak: consecutive days with any food log or measurement ending today/yesterday
+      const { rows: logDays } = await c.query(
+        `SELECT d::text AS d FROM (
+           SELECT DISTINCT logged_on AS d FROM food_logs
+             WHERE client_id=$1 AND deleted_at IS NULL AND eaten
+           UNION
+           SELECT DISTINCT logged_on FROM measurements
+             WHERE client_id=$1 AND deleted_at IS NULL
+         ) x ORDER BY d DESC LIMIT 60`,
+        [clientId],
+      );
+      let streak = 0;
+      {
+        let cursor = today;
+        const set = new Set(logDays.map((r) => String(r.d).slice(0, 10)));
+        // Allow streak to start from yesterday if today not logged yet
+        if (!set.has(cursor)) {
+          const y = new Date(cursor + "T12:00:00Z");
+          y.setUTCDate(y.getUTCDate() - 1);
+          cursor = y.toISOString().slice(0, 10);
+        }
+        while (set.has(cursor)) {
+          streak += 1;
+          const y = new Date(cursor + "T12:00:00Z");
+          y.setUTCDate(y.getUTCDate() - 1);
+          cursor = y.toISOString().slice(0, 10);
+        }
+      }
+
+      const { rows: nextMeal } = await c.query(
+        `SELECT m.id, m.name, m.meal_time
+         FROM menus mn
+         JOIN meals m ON m.menu_id = mn.id
+         WHERE mn.client_id=$1 AND mn.deleted_at IS NULL
+         ORDER BY m.meal_time NULLS LAST, m.sort_order
+         LIMIT 1`,
         [clientId],
       );
 
@@ -103,6 +152,12 @@ export async function clientRoutes(app: FastifyInstance) {
         [clientId],
       );
 
+      const coachPhone = client.coach_phone
+        ? String(client.coach_phone).replace(/\D/g, "").replace(/^0/, "972")
+        : null;
+      const stepsTarget = Number(client.steps_target) || Number(client.gym_steps_target) || 10000;
+      const stepsVal = steps[0] ? Number(steps[0].value) : 0;
+
       return {
         client: {
           id: client.id,
@@ -129,6 +184,13 @@ export async function clientRoutes(app: FastifyInstance) {
               }
             : null,
           healthDone: !!hd.length,
+          coach: client.coach_name
+            ? {
+                name: client.coach_name,
+                phone: client.coach_phone,
+                whatsappUrl: coachPhone ? `https://wa.me/${coachPhone}` : null,
+              }
+            : null,
         },
         branding: {
           name: settings[0]?.brand_name ?? "AVIVFIT",
@@ -136,8 +198,21 @@ export async function clientRoutes(app: FastifyInstance) {
         },
         programs,
         todayNutrition: eaten[0],
-        stepsYesterday: steps[0] ? Number(steps[0].value) : 0,
+        stepsYesterday: stepsVal,
+        stepsToday: stepsVal,
+        stepsTarget,
+        waterToday: Number(waterToday[0]?.v) || 0,
+        waterTarget: Number(client.water_target_l) || 2.5,
+        loggingStreak: streak,
         workoutsThisWeek: weekWorkouts[0]?.n ?? 0,
+        workoutsPlan: programs.length || 4,
+        nextMeal: nextMeal[0]
+          ? {
+              id: nextMeal[0].id,
+              name: nextMeal[0].name,
+              time: nextMeal[0].meal_time ? String(nextMeal[0].meal_time).slice(0, 5) : null,
+            }
+          : null,
         nextWorkout: nextProg[0]
           ? {
               id: nextProg[0].id,

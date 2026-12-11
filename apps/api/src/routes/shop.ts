@@ -21,16 +21,26 @@ export async function shopRoutes(app: FastifyInstance) {
     return withRls(req.auth!, async (c) => {
       const { rows: plans } = await c.query(
         `SELECT id, code, name, price_ils, kind, months, entries, valid_days,
-                limit_per_day, limit_per_week, limit_per_month, limit_total, image_key, active
+                limit_per_day, limit_per_week, limit_per_month, limit_total, image_key, active,
+                payment_link_url
          FROM plans WHERE active AND deleted_at IS NULL ORDER BY price_ils`,
       );
       const { rows: products } = await c.query(
-        `SELECT id, code, name, description, price_ils, stock, image_key, active
+        `SELECT id, code, name, description, price_ils, stock, image_key, active,
+                payment_link_url
          FROM products WHERE active AND deleted_at IS NULL ORDER BY name`,
       );
       return {
-        plans: plans.map((p) => ({ ...p, imageUrl: mediaUrl(p.image_key) })),
-        products: products.map((p) => ({ ...p, imageUrl: mediaUrl(p.image_key) })),
+        plans: plans.map((p) => ({
+          ...p,
+          imageUrl: mediaUrl(p.image_key),
+          paymentLinkUrl: p.payment_link_url ?? null,
+        })),
+        products: products.map((p) => ({
+          ...p,
+          imageUrl: mediaUrl(p.image_key),
+          paymentLinkUrl: p.payment_link_url ?? null,
+        })),
       };
     });
   });

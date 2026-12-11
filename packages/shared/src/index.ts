@@ -54,11 +54,20 @@ export const HEALTH_DECLARATION_TEXT = `הצהרת בריאות – AVIVFIT
 אני מסכים/ה לעיבוד נתונים רפואיים ותזונתיים לצורך ליווי אימונים ותזונה בלבד.
 גרסת טקסט: 2026-12-10-v1`;
 
-/** Circumference areas (Hebrew) — neck, chest, waist, hips, arms, thighs, calf. */
+/** Circumference areas (Hebrew) — Client App v1.0 MVP list. */
 export const GIRTH_AREAS = [
-  "צוואר",
   "חזה",
   "מותן",
+  "טבור",
+  "אגן",
+  "בטן תחתונה",
+  "צוואר",
+] as const;
+
+/** Legacy / extended labels kept for seeded demo data compatibility. */
+export const GIRTH_AREAS_LEGACY = [
+  "ירך",
+  "זרוע",
   "ירכיים",
   "זרוע שמאל",
   "זרוע ימין",
@@ -67,7 +76,23 @@ export const GIRTH_AREAS = [
   "שוק",
 ] as const;
 
-/** Legacy prototype labels kept for seeded demo data compatibility. */
-export const GIRTH_AREAS_LEGACY = ["טבור", "ירך", "זרוע", "חזה", "מותן"] as const;
-
 export const ALL_GIRTH_AREAS = [...GIRTH_AREAS, ...GIRTH_AREAS_LEGACY] as const;
+
+export const DEFAULT_NOTIFICATION_PREFS = {
+  meal_reminder: true,
+  workout_reminder: true,
+  class_reminder: true,
+  waitlist_opened: true,
+  membership_expiring: true,
+  weekly_summary: true,
+} as const;
+
+export const BUSINESS_PREF_KEYS = [
+  "nutrition_targets",
+  "portion_split",
+  "hide_meal_times",
+  "hide_workout_days",
+  "clients_choose_workout",
+  "self_body_fat",
+  "screenshot_protection",
+] as const;

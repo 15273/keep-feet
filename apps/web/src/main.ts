@@ -66,6 +66,8 @@ declare global {
       confirmBuy?: (id: string) => void;
       sendSummaries?: () => void;
       genSummaries?: () => void;
+      queueSummaries?: () => void;
+      clientWeeklySummary?: (c: Record<string, unknown>) => void;
     };
   }
 }
@@ -193,14 +195,22 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
         until: string;
         entries: number | null;
         status: string;
+        expired?: boolean;
         limit: number;
         perDay: number;
       } | null;
+      coach?: { name: string; phone?: string | null; whatsappUrl?: string | null } | null;
     };
     programs: Array<{ id: string; name: string; day_label: string; status: string; sort_order: number }>;
     todayNutrition: { k: number; p: number; c: number; f: number };
     stepsYesterday: number;
+    stepsToday?: number;
+    stepsTarget?: number;
+    waterToday?: number;
+    waterTarget?: number;
+    loggingStreak?: number;
     workoutsThisWeek?: number;
+    workoutsPlan?: number;
     nextWorkout?: { id: string; name: string; dayLabel?: string; status: string; exCount?: number } | null;
     nextClass?: {
       id: string;
@@ -337,11 +347,17 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
     null;
   A.S.liveHome = {
     stepsYesterday: home.stepsYesterday,
+    stepsTarget: home.stepsTarget ?? 10000,
+    waterToday: home.waterToday ?? 0,
+    waterTarget: home.waterTarget ?? 2.5,
+    loggingStreak: home.loggingStreak ?? 0,
     todayNutrition: home.todayNutrition,
     targets: home.client.targets,
+    client: { coach: home.client.coach || null },
+    coach: home.client.coach || null,
     workoutsThisWeek:
       home.workoutsThisWeek ?? (home.programs || []).filter((p) => p.status === "done").length,
-    workoutsPlan: (home.programs || []).length,
+    workoutsPlan: home.workoutsPlan ?? (home.programs || []).length,
     nextWorkout: nextProg
       ? {
           name: nextProg.name,
@@ -355,6 +371,15 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
         }
       : null,
   };
+  if (home.stepsTarget != null && A.PROG.steps) {
+    (A.PROG.steps as { goal?: number }).goal = home.stepsTarget;
+  }
+  if (home.waterTarget != null && A.PROG.water) {
+    (A.PROG.water as { goal?: number }).goal = home.waterTarget;
+  }
+  if (home.waterToday != null && A.PROG.water) {
+    A.PROG.water.vals = [...(A.PROG.water.vals || []).slice(0, -1), Number(home.waterToday)];
+  }
   if (home.nextClass?.date && /^\d{4}-\d{2}-\d{2}$/.test(home.nextClass.date)) {
     A.S.liveHome.nextClass = [home.nextClass.date, String(home.nextClass.startsAt).slice(0, 5)];
     A.S.liveHome.nextClassMeta = `${home.nextClass.type} · ${home.nextClass.coach}`;
@@ -369,6 +394,27 @@ async function hydrateClient(A: Avivfit, user: SessionUser) {
   }
   if (home.stepsYesterday != null) {
     A.PROG.steps.vals = [...(A.PROG.steps.vals || []).slice(0, -1), Number(home.stepsYesterday)];
+  }
+
+  try {
+    const card = await api<{
+      membership: {
+        typeLabel?: string;
+        planName?: string;
+        status?: string;
+        badge?: string;
+        bigNumber?: number | string;
+        bigLabel?: string;
+        progress?: number | null;
+        endsAt?: string | null;
+        daysLeft?: number | null;
+        expired?: boolean;
+        active?: boolean;
+      } | null;
+    }>("/client/membership-card");
+    A.S.membershipCard = card.membership;
+  } catch {
+    A.S.membershipCard = null;
   }
 
   // schedule + shop from API
@@ -750,6 +796,7 @@ async function hydrateCoach(A: Avivfit, user: SessionUser) {
       daysLogged?: number;
       expired: boolean;
       frozen: boolean;
+      tags?: string[];
     }>;
   }>("/coach/clients");
 
@@ -791,6 +838,7 @@ async function hydrateCoach(A: Avivfit, user: SessionUser) {
       planId: "p1",
       until: c.ends_at ? String(c.ends_at).slice(0, 10).split("-").reverse().join("/") : "",
       frozen: c.frozen,
+      tags: Array.isArray((c as { tags?: string[] }).tags) ? (c as { tags?: string[] }).tags : [],
       target: { k: c.target_kcal, p: 0, c: 0, f: 0 },
       kcal: Array(7).fill(c.avg_kcal || c.target_kcal),
       steps: Array(7).fill(6000),
@@ -799,7 +847,7 @@ async function hydrateCoach(A: Avivfit, user: SessionUser) {
       work: { done: c.workouts_week, plan: 4 },
       wt: [70],
       wl: ["היום"],
-      girth: { טבור: [80], ירך: [55], זרוע: [32] },
+      girth: { חזה: [100], מותן: [85], טבור: [80], אגן: [95], "בטן תחתונה": [88], צוואר: [38] },
       notes: "",
       inv: [],
       mult: 1,
@@ -819,6 +867,14 @@ async function hydrateCoach(A: Avivfit, user: SessionUser) {
 
   await hydrateCoachClasses(A);
   await hydrateExerciseLibrary(A);
+  try {
+    const dash = await api<{ tiles?: Array<{ id: string; label: string; value: number; filter?: string }> }>(
+      "/coach/dashboard",
+    );
+    A.S.dashTiles = dash.tiles || null;
+  } catch {
+    A.S.dashTiles = null;
+  }
   if (user.role === "admin") {
     (A.S as { isAdmin?: boolean }).isAdmin = true;
   }
