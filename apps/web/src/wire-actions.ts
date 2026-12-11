@@ -1507,6 +1507,12 @@ async function showBillingUi(A: Avivfit) {
 async function showPayLinkUi(A: Avivfit) {
   const plans = A.LIB?.plans || [];
   const products = A.LIB?.products || [];
+  const linkStatus = (p: { paymentLinkUrl?: string; payment_link_url?: string; payUrl?: string }) => {
+    const has = !!(p.paymentLinkUrl || p.payment_link_url || p.payUrl);
+    return has
+      ? '<span class="pill good">קישור תשלום מוגדר</span>'
+      : '<span class="pill mute">אין קישור תשלום</span>';
+  };
   A.sheet?.(
     `<h3>קישורי תשלום</h3>
     <div class="small muted">עדכון קישור תשלום חיצוני למנוי או מוצר (Bit / Sumit).</div>
@@ -1514,14 +1520,14 @@ async function showPayLinkUi(A: Avivfit) {
     ${plans
       .map(
         (p) =>
-          `<div class="item"><div class="nm"><b>${String(p.n || "").replace(/</g, "&lt;")}</b></div><button class="btn sm soft" data-a="setpaylink" data-v="plan:${p.id}">הגדרת קישור</button></div>`,
+          `<div class="item"><div class="nm"><b>${String(p.n || "").replace(/</g, "&lt;")}</b><div class="small muted">${linkStatus(p as { paymentLinkUrl?: string })}</div></div><button class="btn sm soft" data-a="setpaylink" data-v="plan:${p.id}">הגדרת קישור</button></div>`,
       )
       .join("")}
     <h2 style="margin:8px 0 0;font-size:15px">מוצרים</h2>
     ${products
       .map(
         (p) =>
-          `<div class="item"><div class="nm"><b>${String(p.n || "").replace(/</g, "&lt;")}</b></div><button class="btn sm soft" data-a="setpaylink" data-v="prod:${p.id}">הגדרת קישור</button></div>`,
+          `<div class="item"><div class="nm"><b>${String(p.n || "").replace(/</g, "&lt;")}</b><div class="small muted">${linkStatus(p as { paymentLinkUrl?: string })}</div></div><button class="btn sm soft" data-a="setpaylink" data-v="prod:${p.id}">הגדרת קישור</button></div>`,
       )
       .join("")}
     <button class="btn ghost" data-a="closesheet">סגירה</button>`,

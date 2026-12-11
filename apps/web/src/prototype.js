@@ -9,7 +9,7 @@ const r1=n=>Math.round(n*10)/10;
 const ratioHtml=(a,b,unit='')=>{
   const A=typeof a==='number'?fmt(a):String(a??'');
   const B=typeof b==='number'?fmt(b):String(b??'');
-  return `<span class="ratio num" dir="ltr"><bdi>${A}</bdi> / <bdi>${B}</bdi>${unit?` ${unit}`:''}</span>`;
+  return `<span class="ratio num" style="white-space:nowrap" dir="ltr"><bdi>${A}</bdi> / <bdi>${B}</bdi>${unit?` ${unit}`:''}</span>`;
 };
 const gUnit=n=>`<span class="num" dir="ltr"><bdi>${typeof n==='number'?r1(n):n}</bdi> גר׳</span>`;
 const DAYN=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
@@ -530,7 +530,7 @@ function homeView(){
   const memExpired=!!mem.expired||mstat(CL[0]).k==='bad';
   return `${heroHTML()}
   <button class="btn full" data-a="mysummary" style="margin-bottom:4px;font-size:16px;min-height:52px">הסיכום השבועי שלי</button>
-  ${coach?`<section class="card"><div class="row between"><div style="min-width:0"><div class="small muted">המאמן שלך</div><h2 style="margin:2px 0 0">${esc(coach.name||'')}</h2></div>${coach.whatsappUrl?`<a class="btn soft" href="${esc(coach.whatsappUrl)}" target="_blank" rel="noopener">וואטסאפ</a>`:coach.phone?`<a class="btn soft" href="https://wa.me/${String(coach.phone).replace(/\D/g,'').replace(/^0/,'972')}" target="_blank" rel="noopener">וואטסאפ</a>`:''}</div></section>`:''}
+  ${coach?`<section class="card"><div class="row between"><div style="min-width:0"><div class="small muted">המאמן שלך</div><h2 style="margin:2px 0 0">${esc(coach.name||'')}</h2></div>${coach.whatsappUrl||coach.phone?`<a class="btn soft wa-btn" href="${esc(coach.whatsappUrl||('https://wa.me/'+String(coach.phone).replace(/\D/g,'').replace(/^0/,'972')))}" target="_blank" rel="noopener">וואטסאפ</a>`:''}</div></section>`:''}
   <section class="card"><div class="row between"><div style="min-width:0"><div class="small muted">האימון הבא</div>${nw?`<h2 style="margin:2px 0 0">${esc(nw.name)}</h2><div class="small muted">${(nw.exs&&nw.exs.length)||nw.exCount||0} תרגילים · כ-${nw.estMin||estMin(nw)} דקות · ${esc(nw.day||'')}</div>`:`<h2 style="margin:2px 0 0">כל האימונים השבוע בוצעו</h2>`}</div><button class="btn" data-a="tab" data-v="work">${nw?(nw.status==='active'?'המשך':'התחל'):'לתוכנית'}</button></div></section>
   <div class="grid2">
     <section class="card"><div class="small muted">אימונים השבוע</div><div class="big" style="margin:6px 0"><span class="ratio" dir="ltr"><bdi>${weekDone}</bdi><span class="muted" style="font-size:16px">/</span><bdi class="muted" style="font-size:16px">${weekPlan||n||1}</bdi></span></div><div class="bar good"><i style="width:${(weekPlan?weekDone/weekPlan:0)*100}%"></i></div></section>
@@ -538,7 +538,7 @@ function homeView(){
   </div>
   <div class="grid2">
     <section class="card"><div class="small muted">צעדים מול יעד</div><div class="big" style="margin:6px 0">${ratioHtml(stepsY,stepsTarget)}</div><div class="bar"><i style="width:${Math.min(100,stepsTarget?stepsY/stepsTarget*100:0)}%"></i></div></section>
-    <section class="card"><div class="row between" style="align-items:flex-start"><div style="min-width:0"><div class="small muted">מים היום</div><div class="big" style="margin:6px 0">${ratioHtml(r1(waterToday),r1(waterTarget),'ל׳')}</div></div><button class="btn sm" data-a="addwater" aria-label="הוספת מים">+</button></div><div class="bar good"><i style="width:${Math.min(100,waterTarget?waterToday/waterTarget*100:0)}%"></i></div></section>
+    <section class="card"><div class="row between" style="align-items:flex-start"><div style="min-width:0;overflow:hidden"><div class="small muted">מים היום</div><div class="big water-ratio" style="margin:6px 0;font-size:20px;white-space:nowrap;overflow:hidden"><span class="num" dir="ltr"><bdi>${r1(waterToday)}</bdi> / <bdi>${r1(waterTarget)}</bdi></span> ל׳</div></div><button class="btn sm" data-a="addwater" aria-label="הוספת מים">+</button></div><div class="bar good"><i style="width:${Math.min(100,waterTarget?waterToday/waterTarget*100:0)}%"></i></div></section>
   </div>
   <section class="card"><h2>קלוריות להיום</h2><div class="row" style="gap:16px">${ring(T.k?left/T.k:0,112,fmt(left),'נותרו')}<div style="flex:1;display:flex;flex-direction:column;gap:9px">${macroBar('חלבון',e.p,T.p)}${macroBar('פחמימות',e.c,T.c)}${macroBar('שומן',e.f,T.f)}</div></div></section>
   <section class="card"><div class="row between"><div style="min-width:0"><div class="small muted">השיעור הקרוב</div>${nxt?`<h2 class="truncate" style="margin:2px 0 0"><span class="num">${esc(nxtLabel)}</span></h2><div class="small muted truncate">${esc(nxtMeta)}</div>`:`<h2 style="margin:2px 0 0">אין שיעור קרוב</h2>`}</div><button class="btn ${nxt?'ghost':''}" data-a="tab" data-v="sched">${nxt?'ליומן':'הזמן שיעור'}</button></div></section>
@@ -572,7 +572,9 @@ function weeklySummaryView(){
   const summary=ws&&ws.summary,urls=(summary&&summary.chartUrls)||(ws&&ws.chartUrls)||{};
   const periodStart=(ws&&ws.periodStart)||(summary&&summary.period_start)||'';
   const periodEnd=(ws&&ws.periodEnd)||(summary&&summary.period_end)||'';
-  const isPartial=!!(charts&&charts.isPartial)||!!(summary&&summary.is_partial);
+  const minLogged=Number((ws&&ws.minLoggedDays)||(charts&&charts.minLoggedDays)||(S.settings&&S.settings.minLoggedDays)||4);
+  const loggedDays=charts?(charts.loggedKcalDays!=null?Number(charts.loggedKcalDays):(charts.dailyKcal||[]).filter(v=>v!=null).length):null;
+  const isPartial=loggedDays!=null?loggedDays<minLogged:!!(charts&&charts.isPartial)||!!(summary&&summary.is_partial);
   const isEmpty=!!(ws&&ws.empty)||!!(charts&&charts.isEmpty);
   const periodLabel=periodStart&&periodEnd?`${String(periodStart).slice(5).split('-').reverse().join('/') } – ${String(periodEnd).slice(5).split('-').reverse().join('/')}`:'';
   let weekPick='';
@@ -581,9 +583,17 @@ function weeklySummaryView(){
       const ps=w.period_start||w.start,pe=w.period_end||w.end;
       const lab=`${String(ps).slice(5).split('-').reverse().join('/')}`;
       const on=ps===periodStart;
-      return `<button class="chip" data-a="wsumweek" data-v="${esc(ps)}|${esc(pe)}" aria-pressed="${on}">${lab}${w.is_partial?' · חלקי':''}</button>`;
+      const partialChip=!!w.is_partial;
+      return `<button class="chip" data-a="wsumweek" data-v="${esc(ps)}|${esc(pe)}" aria-pressed="${on}">${lab}${partialChip?' · חלקי':''}</button>`;
     }).join('')}</div>`;
   }
+  const weightRow=(r)=>{
+    const start=+r.startWeight||0,end=+r.endWeight||0,chg=r.changeKg!=null?+r.changeKg:(end-start);
+    const pct=r.changePct!=null?+r.changePct:(start? (chg/start)*100 : 0);
+    const sign=chg>0?'+':''
+    const pctSign=pct>0?'+':'';
+    return `<div class="item"><div class="nm"><b>${esc(r.name)}</b><div class="small muted" dir="rtl"><span class="num" dir="ltr">${r1(start)}</span> ק״ג → <span class="num" dir="ltr">${r1(end)}</span> ק״ג (<span class="num" dir="ltr">${sign}${r1(chg)}</span> ק״ג · <span class="num" dir="ltr">${pctSign}${r1(pct)}%</span>)</div></div><span class="pill ${chg>=0?'good':'warn'} num" dir="ltr">${sign}${r1(chg)} ק״ג</span></div>`;
+  };
   const card=(kind)=>{
     const title=WS_CHART_TITLES[kind]||kind;
     const url=urls[kind];
@@ -593,14 +603,14 @@ function weeklySummaryView(){
     else if(kind==='calories'){
       const vals=(charts.dailyKcal||[]).map(v=>v==null?null:v);
       const has=vals.some(v=>v!=null);
-      body=has?bars(vals.map(v=>v==null?0:v),charts.dayLabels||WDAY,{line:charts.targetKcal,color:v=>v>charts.targetKcal*1.1?'var(--bad)':v<charts.targetKcal*.85?'var(--warn)':'var(--accent)',name:title})+`<div class="small muted" style="margin-top:6px">ממוצע: ${charts.avgKcal!=null?`<b class="num">${fmt(charts.avgKcal)}</b>`:'לא תועד'}</div>`:`<div class="muted small">לא תועד</div>`;
+      body=has?bars(vals,charts.dayLabels||WDAY,{line:charts.targetKcal,color:v=>v>charts.targetKcal*1.1?'var(--bad)':v<charts.targetKcal*.85?'var(--warn)':'var(--accent)',name:title})+`<div class="small muted" style="margin-top:6px">ממוצע: ${charts.avgKcal!=null?`<b class="num">${fmt(charts.avgKcal)}</b>`:'לא תועד'}</div>`:`<div class="muted small">לא תועד</div>`;
     }else if(kind==='steps'){
       const vals=(charts.dailySteps||[]).map(v=>v==null?null:v);
       const has=vals.some(v=>v!=null);
-      body=has?bars(vals.map(v=>v==null?0:v),charts.dayLabels||WDAY,{line:charts.stepsTarget,color:v=>v>=charts.stepsTarget?'var(--good)':'var(--accent)',name:title})+`<div class="small muted" style="margin-top:6px">ממוצע: ${charts.avgSteps!=null?`<b class="num">${fmt(charts.avgSteps)}</b>`:'לא תועד'}</div>`:`<div class="muted small">לא תועד</div>`;
+      body=has?bars(vals,charts.dayLabels||WDAY,{line:charts.stepsTarget,color:v=>v>=charts.stepsTarget?'var(--good)':'var(--accent)',name:title})+`<div class="small muted" style="margin-top:6px">ממוצע: ${charts.avgSteps!=null?`<b class="num">${fmt(charts.avgSteps)}</b>`:'לא תועד'}</div>`:`<div class="muted small">לא תועד</div>`;
     }else if(kind==='weights'){
       const rows=charts.workingWeightChanges||[];
-      body=rows.length?rows.slice(0,6).map(r=>`<div class="item"><div class="nm"><b>${esc(r.name)}</b><div class="small muted num" dir="ltr">${r1(r.startWeight)} ← ${r1(r.endWeight)}</div></div><span class="pill ${r.changeKg>=0?'good':'warn'} num" dir="ltr">${r.changeKg>0?'+':''}${r1(r.changeKg)}</span></div>`).join(''):`<div class="muted small">לא תועד</div>`;
+      body=rows.length?rows.slice(0,6).map(weightRow).join(''):`<div class="muted small">לא תועד</div>`;
     }else if(kind==='bodyWeight'){
       const vals=(charts.dailyBodyWeight||[]).filter(v=>v!=null);
       body=vals.length?`<div class="big" style="margin:4px 0">${charts.bodyWeight!=null?`<span class="num" dir="ltr"><bdi>${r1(charts.bodyWeight)}</bdi></span> ק״ג`:'לא תועד'}</div>
@@ -610,11 +620,11 @@ function weeklySummaryView(){
       const rows=charts.girthChanges||[];
       body=rows.length?rows.map(g=>`<div class="item"><div class="nm"><b>${esc(g.area)}</b><div class="small muted">${g.measuredThisWeek?'השבוע':'לא תועד השבוע'} · ${esc(g.latestDate||'')}</div></div><span class="num" dir="ltr">${r1(g.from)}←${r1(g.to)} <span class="${g.change<=0?'pill good':'pill warn'}">${g.change>0?'+':''}${r1(g.change)}</span></span></div>`).join(''):`<div class="muted small">לא תועד</div>`;
     }
-    return `<section class="card"><div class="row between"><h2 style="margin:0">${esc(title)}</h2>${isPartial?'<span class="pill warn">נתונים חלקיים</span>':''}</div>${body}</section>`;
+    return `<section class="card"><h2 style="margin:0 0 8px">${esc(title)}</h2>${body}</section>`;
   };
   return `<div class="layer"><div class="lh"><button class="back" data-a="mysumclose" aria-label="חזרה">${svgI('back')}</button><h2>הסיכום השבועי שלי</h2>${isPartial?'<span class="pill warn">נתונים חלקיים</span>':''}</div>
   <div class="lb">${weekPick}
-  <div class="small muted" style="margin-bottom:8px">${periodLabel?`שבוע ${periodLabel}`:'השבוע האחרון'}${isEmpty?' · אין נתונים':''}</div>
+  <div class="small muted" style="margin-bottom:8px">${periodLabel?`שבוע ${periodLabel}`:'השבוע האחרון'}${isEmpty?' · אין נתונים':''}${isPartial?'':''}</div>
   ${isEmpty?`<div class="card muted" style="text-align:center">${esc((ws&&ws.message)||'אין סיכום לשבוע זה')}</div>`:WS_CHART_ORDER.map(card).join('')}
   <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px"><button class="btn" data-a="wsumdl">הורדת תמונה</button><button class="btn soft" data-a="wsumshare">שיתוף תמונה</button></div>
   </div></div>`;
@@ -846,12 +856,15 @@ const bellIcon={workout:['dumb','good'],meal:['food',''],alert:['bell','bad'],bo
 
 function bars(vals,labs,o={}){
   const V=vals&&vals.length?vals:[0],Lb=labs&&labs.length===V.length?labs:V.map((_,i)=>String(i+1));
-  const W=340,H=150,L=8,R=8,T=18,B=22,n=Math.max(1,V.length),mx=Math.max(...V,o.line||0,1)*1.15,bw=(W-L-R)/n*.55,X=i=>L+(i+.5)*(W-L-R)/n,Y=v=>T+(1-v/mx)*(H-T-B);
-  const b=V.map((v,i)=>{
+  const numeric=V.map(v=>v==null?0:Number(v)||0);
+  const W=340,H=150,L=8,R=8,T=22,B=22,n=Math.max(1,V.length),mx=Math.max(...numeric,o.line||0,1)*1.15,bw=(W-L-R)/n*.55,X=i=>L+(i+.5)*(W-L-R)/n,Y=v=>T+(1-v/mx)*(H-T-B);
+  const b=V.map((raw,i)=>{
+    const gap=raw==null;
+    const v=gap?0:Number(raw)||0;
     const h=v>0?Math.max(2,H-B-Y(v)):0;
     const lab=fmtChartLab(Lb[i]||'');
-    const valTxt=v>0?`<text x="${X(i).toFixed(1)}" y="${(Y(v)-4).toFixed(1)}" text-anchor="middle">${o.f?o.f(v):fmt(Math.round(v))}</text>`:'';
-    const rect=v>0?`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${o.color?o.color(v,i):'var(--accent)'}"/>`:'';
+    const valTxt=gap?`<text x="${X(i).toFixed(1)}" y="${(H-B-14).toFixed(1)}" text-anchor="middle" fill="currentColor" opacity=".55" font-size="8">לא תועד</text>`:(v>0?`<text x="${X(i).toFixed(1)}" y="${(Y(v)-4).toFixed(1)}" text-anchor="middle">${o.f?o.f(v):fmt(Math.round(v))}</text>`:'');
+    const rect=(!gap&&v>0)?`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${o.color?o.color(v,i):'var(--accent)'}"/>`:'';
     return `${rect}${valTxt}<text x="${X(i).toFixed(1)}" y="${H-7}" text-anchor="middle">${esc(lab)}</text>`;
   }).join('');
   const ln=o.line?`<line class="gl" x1="${L}" x2="${W-R}" y1="${Y(o.line)}" y2="${Y(o.line)}"/>`:'';
@@ -880,8 +893,21 @@ function clListHTML(list){
   return list.map(({c,s})=>{
     const tags=(c.tags||[]).map(t=>`<span class="pill mute" style="font-size:11px">${esc(t)}</span>`).join('');
     const checked=!!(S.bcSel&&S.bcSel[c.id]);
-    return `<div class="card clc"><div class="row between"><div class="row" style="gap:10px;min-width:0;flex:1"><label class="row" style="gap:8px;flex-shrink:0" onclick="event.stopPropagation()"><input type="checkbox" data-a="bcsel" data-v="${c.id}" ${checked?'checked':''} style="width:20px;height:20px" aria-label="בחירה לסיכום"></label><button data-a="cdopen" data-v="${c.id}" style="display:flex;gap:10px;align-items:center;background:none;border:0;color:inherit;font:inherit;padding:0;text-align:start;min-width:0"><span class="av">${ini(c.n)}</span><span style="text-align:start;min-width:0"><b style="display:block">${esc(c.n)}</b><span class="small muted">${esc(s.pl.n||'')}</span></span></button></div><div class="row" style="gap:4px;flex-wrap:wrap;justify-content:flex-end">${tags}${s.overWeek?'<span class="pill bad">חריגה</span>':''}${c.noNutritionLog?'<span class="pill warn">בלי תזונה</span>':''}${c.farOffTarget?'<span class="pill bad">רחוק מיעד</span>':''}${s.d.work.done===0?'<span class="pill warn">לא התאמן</span>':''}${s.expired?'<span class="pill bad">מנוי פג</span>':s.exp?'<span class="pill warn">מנוי לסיום</span>':''}</div></div>
-   <button data-a="cdopen" data-v="${c.id}" style="display:block;width:100%;background:none;border:0;color:inherit;font:inherit;padding:0;text-align:start;margin-top:8px"><div class="clst"><div><b class="num">${fmt(s.avgK)}</b><span>ממוצע קק״ל · יעד ${fmt(s.d.target.k)}</span></div><div><b class="num">${fmt(s.stepsAvg)}</b><span>צעדים ביום</span></div><div><b class="num">${s.d.work.done}/${s.d.work.plan}</b><span>אימונים</span></div></div></button></div>`;
+    const statusPills=`${tags}${s.overWeek?'<span class="pill bad">חריגה</span>':''}${c.noNutritionLog?'<span class="pill warn">בלי תזונה</span>':''}${c.farOffTarget?'<span class="pill bad">רחוק מיעד</span>':''}${s.d.work.done===0?'<span class="pill warn">לא התאמן</span>':''}${s.expired?'<span class="pill bad">מנוי פג</span>':s.exp?'<span class="pill warn">מנוי לסיום</span>':''}`;
+    return `<div class="card clc">
+      <div class="row" style="gap:10px;align-items:flex-start">
+        <label class="row" style="gap:8px;flex-shrink:0;margin-top:2px" onclick="event.stopPropagation()"><input type="checkbox" data-a="bcsel" data-v="${c.id}" ${checked?'checked':''} style="width:20px;height:20px" aria-label="בחירה לסיכום"></label>
+        <button data-a="cdopen" data-v="${c.id}" style="display:flex;gap:10px;align-items:flex-start;background:none;border:0;color:inherit;font:inherit;padding:0;text-align:start;min-width:0;flex:1">
+          <span class="av" style="flex-shrink:0">${ini(c.n)}</span>
+          <span style="text-align:start;min-width:0;flex:1;overflow:hidden">
+            <b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.n)}</b>
+            <span class="small muted" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.pl.n||'')}</span>
+          </span>
+        </button>
+      </div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${statusPills}</div>
+      <button data-a="cdopen" data-v="${c.id}" style="display:block;width:100%;background:none;border:0;color:inherit;font:inherit;padding:0;text-align:start;margin-top:8px"><div class="clst"><div><b class="num">${fmt(s.avgK)}</b><span>ממוצע קק״ל · יעד ${fmt(s.d.target.k)}</span></div><div><b class="num">${fmt(s.stepsAvg)}</b><span>צעדים ביום</span></div><div><b class="num">${s.d.work.done}/${s.d.work.plan}</b><span>אימונים</span></div></div></button>
+    </div>`;
   }).join('')}
 
 function notifView(){
@@ -920,10 +946,23 @@ function bizView(){
     `<h2 style="margin:6px 0 0;font-size:15px">הזמנות אחרונות</h2>`+(S.orders.length?S.orders.map(o=>`<div class="card row between"><span>${esc(o.n)} · ${esc(o.who)}</span><b class="num">₪${fmt(o.p)}</b></div>`).join(''):'<div class="card muted small">אין הזמנות עדיין. רכישה של לקוח בחנות תופיע כאן.</div>');
   }else if(sub==='media'){h+=mediaView()}else{
     const rows=CL.filter(c=>!c.invited).map(c=>({c,s:cstat(c)})),income=rows.reduce((a,{c,s})=>a+(s.d.inv||[]).reduce((x,i)=>x+(i.p||0),0),0);
+    const prefs=S.settings.bizPrefs||{nutrition_targets:true,portion_split:true,hide_meal_times:false,hide_workout_days:false,clients_choose_workout:false,self_body_fat:true,screenshot_protection:false,min_logged_days:4};
+    const prefLabels={nutrition_targets:'יעדי תזונה',portion_split:'חלוקה למנות',hide_meal_times:'הסתרת זמני ארוחות',hide_workout_days:'הסתרת ימי אימון',clients_choose_workout:'לקוחות בוחרים אימון בעצמם',self_body_fat:'אחוזי שומן עצמיים',screenshot_protection:'הגנה מפני צילום מסך'};
+    const payRows=LIB.plans.slice(0,6).map(p=>{
+      const has=!!(p.paymentLinkUrl||p.payment_link_url||p.payUrl);
+      return `<div class="item"><div class="nm"><b>${esc(p.n)}</b><div class="small muted">${has?'קישור תשלום מוגדר':'אין קישור תשלום'}</div></div><span class="pill ${has?'good':'mute'}">${has?'מוגדר':'חסר'}</span></div>`;
+    }).join('');
     h+=`<div class="tiles"><div class="tile"><b>₪${fmt(income)}</b><span>חיובים החודש</span></div><div class="tile"><b>${rows.filter(r=>!r.s.expired).length}</b><span>מנויים פעילים</span></div><div class="tile"><b>${rows.filter(r=>r.s.exp).length}</b><span>לסיום בקרוב</span></div></div>
+    <section class="card"><h2>הגדרות חיוב</h2><div class="small muted">קישורי תשלום למנויים ומוצרים, מעקב חובות ורישום תשלום.</div>
+      <div class="cg" style="margin-top:10px">${payRows||'<div class="muted small">אין מנויים</div>'}</div>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn soft" data-a="billingui">לוח חיובים</button><button class="btn soft" data-a="paylinkui">קישורי תשלום</button></div>
+    </section>
+    <section class="card"><h2>העדפות עסק</h2><div class="small muted" style="margin-bottom:8px">שליטה בתצוגת לקוח ובסיכום השבועי.</div>
+      ${Object.keys(prefLabels).map(k=>`<label class="row between" style="gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><span>${prefLabels[k]}</span><input type="checkbox" data-bizpref="${k}" ${prefs[k]?'checked':''} style="width:20px;height:20px"></label>`).join('')}
+      <div class="field" style="margin-top:10px"><label for="biz-minlog">מינימום ימי תיעוד לסיכום מלא</label><input id="biz-minlog" data-bizpref="min_logged_days" inputmode="numeric" dir="ltr" value="${prefs.min_logged_days||4}"></div>
+    </section>
     <h2 style="margin:6px 0 0;font-size:15px">מנויים ותוקף</h2><div class="cg">${rows.sort((a,b)=>a.s.dl-b.s.dl).map(({c,s})=>`<button class="card row between" data-a="cdopen" data-v="${c.id}" style="text-align:start"><div style="min-width:0"><b>${esc(c.n)}</b><div class="small muted">${esc(s.pl.n||'')}${s.pl.kind==='card'?' · '+s.pl.entries+' כניסות':''}</div></div><div style="text-align:end"><div class="num small">${s.pl.until}</div><span class="pill ${s.expired?'bad':s.exp?'warn':'good'}">${s.expired?'פג':s.pl.frozen?'מוקפא':s.exp?'נותרו '+s.dl+' ימים':'פעיל'}</span></div></button>`).join('')}</div>
-    <h2 style="margin:6px 0 0;font-size:15px">חיובים אחרונים</h2><div class="cg">${rows.flatMap(({c,s})=>(s.d.inv||[]).map(i=>({...i,who:c.n}))).slice(0,10).map(i=>`<div class="card row between"><div><b>${esc(i.who)}</b><div class="small muted">${esc(i.t)} · ${i.d}</div></div><b class="num">₪${fmt(i.p||0)}</b></div>`).join('')}</div>
-    <section class="card"><h2>הגדרות חיוב</h2><div class="small muted">קישורי תשלום למנויים ומוצרים, מעקב חובות ורישום תשלום.</div><div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn soft" data-a="billingui">לוח חיובים</button><button class="btn soft" data-a="paylinkui">קישורי תשלום</button></div></section>`;
+    <h2 style="margin:6px 0 0;font-size:15px">חיובים אחרונים</h2><div class="cg">${rows.flatMap(({c,s})=>(s.d.inv||[]).map(i=>({...i,who:c.n}))).slice(0,10).map(i=>`<div class="card row between"><div><b>${esc(i.who)}</b><div class="small muted">${esc(i.t)} · ${i.d}</div></div><b class="num">₪${fmt(i.p||0)}</b></div>`).join('')}</div>`;
   }
   return h}
 
@@ -1670,9 +1709,22 @@ function clListHTML(list){
     const bd=`border-inline-start:5px solid var(--${s.st.k==='mute'?'line':s.st.k})`;
     const tags=(c.tags||[]).map(t=>`<span class="pill mute" style="font-size:11px">${esc(t)}</span>`).join('');
     const checked=!!(S.bcSel&&S.bcSel[c.id]);
-    if(c.invited)return `<button class="card clc" style="${bd}" data-a="cdopen" data-v="${c.id}"><div class="row between"><div class="row" style="gap:10px"><span class="av">${ini(c.n)}</span><div style="text-align:start"><b>${esc(c.n)}</b><div class="small muted">${esc(c.email||c.phone||'')}</div></div></div><span class="pill warn">הוזמן</span></div><div class="small muted">ממתין שהלקוח יצטרף לאפליקציה</div></button>`;
-    return `<div class="card clc" style="${bd}"><div class="row between"><div class="row" style="gap:10px;min-width:0;flex:1"><label class="row" style="gap:8px;flex-shrink:0" onclick="event.stopPropagation()"><input type="checkbox" data-a="bcsel" data-v="${c.id}" ${checked?'checked':''} style="width:20px;height:20px" aria-label="בחירה לסיכום"></label><button data-a="cdopen" data-v="${c.id}" style="display:flex;gap:10px;align-items:center;background:none;border:0;color:inherit;font:inherit;padding:0;text-align:start;min-width:0"><span class="av">${ini(c.n)}</span><span style="text-align:start;min-width:0"><b style="display:block">${esc(c.n)}</b><span class="small muted">${esc(s.pl.n||'')}${s.pl.until?' · עד '+s.pl.until.slice(0,5):''}</span></span></button></div><div class="row" style="gap:4px;flex-wrap:wrap;justify-content:flex-end">${tags}<span class="pill ${s.st.k}">${s.st.l}</span>${s.overWeek?'<span class="pill bad">חריגה</span>':''}${c.noNutritionLog?'<span class="pill warn">בלי תזונה</span>':''}${s.d.work.done===0&&s.active?'<span class="pill warn">לא התאמן</span>':''}</div></div>
-   <button data-a="cdopen" data-v="${c.id}" style="display:block;width:100%;background:none;border:0;color:inherit;font:inherit;padding:0;text-align:start;margin-top:8px"><div class="clst"><div><b class="num">${fmt(s.avgK)}</b><span>ממוצע קק״ל · יעד ${fmt(s.d.target.k)}</span></div><div><b class="num">${fmt(s.stepsAvg)}</b><span>צעדים ביום</span></div><div><b class="num">${s.d.work.done}/${s.d.work.plan}</b><span>אימונים</span></div></div></button></div>`;
+    const statusPills=`${tags}<span class="pill ${s.st.k}">${s.st.l}</span>${s.overWeek?'<span class="pill bad">חריגה</span>':''}${c.noNutritionLog?'<span class="pill warn">בלי תזונה</span>':''}${s.d.work.done===0&&s.active?'<span class="pill warn">לא התאמן</span>':''}`;
+    if(c.invited)return `<button class="card clc" style="${bd}" data-a="cdopen" data-v="${c.id}"><div class="row between"><div class="row" style="gap:10px;min-width:0;flex:1"><span class="av">${ini(c.n)}</span><div style="text-align:start;min-width:0;flex:1"><b style="display:block">${esc(c.n)}</b><div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.email||c.phone||'')}</div></div></div><span class="pill warn">הוזמן</span></div><div class="small muted">ממתין שהלקוח יצטרף לאפליקציה</div></button>`;
+    return `<div class="card clc" style="${bd}">
+      <div class="row" style="gap:10px;align-items:flex-start">
+        <label class="row" style="gap:8px;flex-shrink:0;margin-top:2px" onclick="event.stopPropagation()"><input type="checkbox" data-a="bcsel" data-v="${c.id}" ${checked?'checked':''} style="width:20px;height:20px" aria-label="בחירה לסיכום"></label>
+        <button data-a="cdopen" data-v="${c.id}" style="display:flex;gap:10px;align-items:flex-start;background:none;border:0;color:inherit;font:inherit;padding:0;text-align:start;min-width:0;flex:1">
+          <span class="av" style="flex-shrink:0">${ini(c.n)}</span>
+          <span style="text-align:start;min-width:0;flex:1;overflow:hidden">
+            <b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.n)}</b>
+            <span class="small muted" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.pl.n||'')}${s.pl.until?' · עד '+s.pl.until.slice(0,5):''}</span>
+          </span>
+        </button>
+      </div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${statusPills}</div>
+      <button data-a="cdopen" data-v="${c.id}" style="display:block;width:100%;background:none;border:0;color:inherit;font:inherit;padding:0;text-align:start;margin-top:8px"><div class="clst"><div><b class="num">${fmt(s.avgK)}</b><span>ממוצע קק״ל · יעד ${fmt(s.d.target.k)}</span></div><div><b class="num">${fmt(s.stepsAvg)}</b><span>צעדים ביום</span></div><div><b class="num">${s.d.work.done}/${s.d.work.plan}</b><span>אימונים</span></div></div></button>
+    </div>`;
   }).join('')}
 
 /* message template */
@@ -1750,7 +1802,7 @@ async function saveFile(bl,name){try{const d=window.claude&&await claude.use('do
 const c0ok=c=>c.phone&&!S.bc.sent[c.id];
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.nf)S.nf[t.dataset.nf]=t.value;else if(t.dataset.bc){S.settings.tpl=t.value;refreshBc()}});
 
-document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.a==='bcsel'){S.bcSel=S.bcSel||{};S.bcSel[t.dataset.v]=!!t.checked;const list=$('#cllist');if(list)list.innerHTML=clListHTML(clRows());return}if(t.id!=='ef-media')return;const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.exm={src:r.result,type:f.type.startsWith('video')?'video':'image'};toast('הקובץ נבחר. לחץ שמירה')};r.readAsDataURL(f)});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.a==='bcsel'){S.bcSel=S.bcSel||{};S.bcSel[t.dataset.v]=!!t.checked;const list=$('#cllist');if(list)list.innerHTML=clListHTML(clRows());return}if(t&&t.dataset&&t.dataset.bizpref){S.settings.bizPrefs=S.settings.bizPrefs||{};const k=t.dataset.bizpref;if(k==='min_logged_days'){S.settings.bizPrefs.min_logged_days=+t.value||4;S.settings.minLoggedDays=S.settings.bizPrefs.min_logged_days}else{S.settings.bizPrefs[k]=!!t.checked}toast('העדפה נשמרה');return}if(t.id!=='ef-media')return;const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.exm={src:r.result,type:f.type.startsWith('video')?'video':'image'};toast('הקובץ נבחר. לחץ שמירה')};r.readAsDataURL(f)});
 
 /* ---------- v6: daily log (+), meal text parser, library import ---------- */
 const NUMW={'חצי':.5,'רבע':.25,'אחד':1,'אחת':1,'שני':2,'שתי':2,'שניים':2,'שתיים':2,'שלוש':3,'שלושה':3,'ארבע':4,'ארבעה':4,'חמש':5,'חמישה':5};
