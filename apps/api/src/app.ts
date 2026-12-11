@@ -19,6 +19,7 @@ import { adminRoutes } from "./routes/admin.js";
 import { coachPhase2Routes } from "./routes/coach-phase2.js";
 import { coachEditRoutes } from "./routes/coach-edit.js";
 import { trackingClientRoutes, trackingCoachRoutes } from "./routes/tracking.js";
+import { mvpV1Routes } from "./routes/mvp-v1.js";
 import { reportServerError } from "./lib/error-report.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -83,6 +84,7 @@ export async function buildApp() {
   await app.register(coachEditRoutes);
   await app.register(trackingClientRoutes);
   await app.register(trackingCoachRoutes);
+  await app.register(mvpV1Routes);
 
   app.setErrorHandler((err, req, reply) => {
     const status = (err as { statusCode?: number }).statusCode ?? 500;

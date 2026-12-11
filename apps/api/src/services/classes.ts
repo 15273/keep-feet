@@ -46,5 +46,5 @@ export async function getCancelCutoffMinutes(c: DbClient): Promise<number> {
   const { rows } = await c.query(
     `SELECT cancel_cutoff_minutes FROM gym_settings WHERE id=1`,
   );
-  return rows[0]?.cancel_cutoff_minutes ?? 60;
+  return rows[0]?.cancel_cutoff_minutes ?? 480;
 }
